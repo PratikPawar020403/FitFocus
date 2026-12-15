@@ -210,54 +210,6 @@ export function makeGrain(seed = 7, alphaMax = 34) {
   }
 }
 
-/** Shared Calm mode preference (persisted in localStorage as UI setting only, not health data). */
-export const CALM_MODE_STORAGE_KEY = 'fitfocus-calm-mode';
-const calmListeners = new Set();
-let calmCached = null;
-
-export function isCalmMode() {
-  if (typeof window === 'undefined') return false;
-  if (calmCached === null) {
-    try {
-      calmCached = window.localStorage?.getItem(CALM_MODE_STORAGE_KEY) === 'true';
-    } catch {
-      calmCached = false;
-    }
-    if (typeof document !== 'undefined') {
-      document.documentElement?.setAttribute('data-calm-mode', calmCached ? 'true' : 'false');
-    }
-  }
-  return calmCached;
-}
-
-export function setCalmMode(enabled) {
-  const next = Boolean(enabled);
-  calmCached = next;
-  if (typeof window !== 'undefined') {
-    try {
-      window.localStorage?.setItem(CALM_MODE_STORAGE_KEY, String(next));
-    } catch {
-      // Ignore storage errors
-    }
-  }
-  if (typeof document !== 'undefined') {
-    document.documentElement?.setAttribute('data-calm-mode', next ? 'true' : 'false');
-  }
-  calmListeners.forEach((fn) => fn(next));
-  if (next && rafId) {
-    cancelAnimationFrame(rafId);
-    rafId = 0;
-    lastTime = 0;
-  } else {
-    ensureRunning();
-  }
-}
-
-export function subscribeCalmMode(fn) {
-  calmListeners.add(fn);
-  return () => calmListeners.delete(fn);
-}
-
 /** Shared single rAF ticker that pauses automatically when tab is hidden or no subscribers are active. */
 const listeners = new Set();
 let rafId = 0;
@@ -265,7 +217,7 @@ let lastTime = 0;
 let startTime = 0;
 
 function tick(now) {
-  if (document.hidden || listeners.size === 0 || isCalmMode()) {
+  if (document.hidden || listeners.size === 0) {
     rafId = 0;
     lastTime = 0;
     return;
@@ -279,7 +231,7 @@ function tick(now) {
   lastTime = now;
   const elapsed = (now - startTime) / 1000;
   listeners.forEach((fn) => fn(elapsed, dt));
-  if (listeners.size > 0 && !document.hidden && !isCalmMode()) {
+  if (listeners.size > 0 && !document.hidden) {
     rafId = requestAnimationFrame(tick);
   } else {
     rafId = 0;
@@ -287,7 +239,7 @@ function tick(now) {
 }
 
 function ensureRunning() {
-  if (!rafId && listeners.size > 0 && !document.hidden && !isCalmMode()) {
+  if (!rafId && listeners.size > 0 && !document.hidden) {
     lastTime = 0;
     rafId = requestAnimationFrame(tick);
   }

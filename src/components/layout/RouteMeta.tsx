@@ -85,9 +85,21 @@ const NOT_FOUND_META: RouteMetaEntry = {
   description: "We couldn't find that page. Head back home or browse FitFocus health calculators.",
 };
 
+const SITE_ORIGIN = "https://fit-focus.netlify.app";
+
 function setMetaContent(selector: string, content: string) {
   const el = document.querySelector<HTMLMetaElement>(selector);
   if (el) el.content = content;
+}
+
+function setCanonical(url: string) {
+  let link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!link) {
+    link = document.createElement("link");
+    link.rel = "canonical";
+    document.head.appendChild(link);
+  }
+  link.href = url;
 }
 
 export const RouteMeta = () => {
@@ -99,13 +111,16 @@ export const RouteMeta = () => {
         ? pathname.slice(0, -1)
         : pathname;
     const entry = ROUTE_META[normalized] ?? NOT_FOUND_META ?? DEFAULT_META;
+    const canonicalUrl = `${SITE_ORIGIN}${normalized === "/" ? "/" : normalized}`;
 
     document.title = entry.title;
     setMetaContent('meta[name="description"]', entry.description);
     setMetaContent('meta[property="og:title"]', entry.title);
     setMetaContent('meta[property="og:description"]', entry.description);
+    setMetaContent('meta[property="og:url"]', canonicalUrl);
     setMetaContent('meta[name="twitter:title"]', entry.title);
     setMetaContent('meta[name="twitter:description"]', entry.description);
+    setCanonical(canonicalUrl);
   }, [pathname]);
 
   return null;

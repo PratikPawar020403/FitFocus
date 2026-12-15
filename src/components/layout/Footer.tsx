@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import {
   Dialog,
@@ -10,18 +10,13 @@ import {
 import { FitFocusOrganicLogo } from "./Navbar";
 import NeoNatureFooterBackground from "./NeoNatureFooterBackground";
 import { FOOTER_POPULAR_CALCULATORS } from "@/data/calculators";
-import {
-  isCalmMode,
-  setCalmMode,
-  subscribeCalmMode,
-} from "@/components/landing/neo-nature-physics.js";
 
 type LegalTopic = "privacy" | "terms" | "disclaimer" | null;
 
 const legalCopy: Record<Exclude<LegalTopic, null>, { title: string; body: string }> = {
   privacy: {
     title: "Privacy Policy",
-    body: "FitFocus does not save any health data, measurements, or calculated metrics on your device or on any server. Your results exist only in memory while this page is open and are cleared when you refresh, open a new tab, or close the browser. The only thing kept on your device is the optional Calm mode display setting.",
+    body: "FitFocus does not save any health data, measurements, or calculated metrics on your device or on any server. Your results exist only in memory while this page is open and are cleared when you refresh, open a new tab, or close the browser.",
   },
   terms: {
     title: "Terms of Service",
@@ -40,11 +35,6 @@ interface FooterProps {
 const Footer: React.FC<FooterProps> = () => {
   const [openTopic, setOpenTopic] = useState<LegalTopic>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const [calm, setCalm] = useState<boolean>(() => isCalmMode());
-
-  useEffect(() => {
-    return subscribeCalmMode((next: boolean) => setCalm(next));
-  }, []);
 
   const linkClass =
     "inline-block py-0.5 text-sm text-[#3F453E] hover:text-[#6B873C] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7B9949] rounded-sm";
@@ -160,23 +150,7 @@ const Footer: React.FC<FooterProps> = () => {
         </div>
 
         <div className="border-t border-[#E3DEC9] mt-10 pt-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs text-[#6B7066]">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <p>© {new Date().getFullYear()} FitFocus. All rights reserved.</p>
-            <button
-              type="button"
-              aria-pressed={calm}
-              onClick={() => setCalmMode(!calm)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#D8D0B8] bg-[#FAF6EA]/80 px-3 py-1 text-xs font-medium text-[#3F453E] hover:border-[#7B9949] hover:text-[#25472F] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7B9949]"
-            >
-              <span
-                aria-hidden="true"
-                className={`h-2 w-2 rounded-full transition-colors ${
-                  calm ? "bg-[#5D7A2E]" : "bg-[#B8B09A]"
-                }`}
-              />
-              Calm mode: {calm ? "On" : "Off"}
-            </button>
-          </div>
+          <p>© {new Date().getFullYear()} FitFocus. All rights reserved.</p>
           <p className="max-w-md sm:text-right leading-relaxed">
             Medical disclaimer: FitFocus provides general wellness estimates and is not a substitute for professional medical advice.
           </p>

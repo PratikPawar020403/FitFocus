@@ -9,12 +9,10 @@ import {
   Morph,
   Spring,
   el,
-  isCalmMode,
   makeGrain,
   r1,
   seeded,
   smoothPath,
-  subscribeCalmMode,
   subscribeFrame,
 } from '../landing/neo-nature-physics.js';
 
@@ -136,7 +134,7 @@ export function mountInteractiveHeaderBlobs(container, config) {
     ? window.matchMedia('(hover: hover)')
     : { matches: true };
 
-  let reduced = reducedMotion != null ? reducedMotion : mq.matches || isCalmMode();
+  let reduced = reducedMotion != null ? reducedMotion : mq.matches;
   let visible = true;
   let destroyed = false;
   let unsubRaf = null;
@@ -230,14 +228,13 @@ export function mountInteractiveHeaderBlobs(container, config) {
 
   const syncReduced = () => {
     if (reducedMotion == null) {
-      reduced = mq.matches || isCalmMode();
+      reduced = mq.matches;
       applyMotion();
     }
   };
   mq.addEventListener
     ? mq.addEventListener('change', syncReduced)
     : mq.addListener && mq.addListener(syncReduced);
-  const unsubCalm = subscribeCalmMode(syncReduced);
 
   const io =
     typeof IntersectionObserver !== 'undefined'
@@ -451,7 +448,6 @@ export function mountInteractiveHeaderBlobs(container, config) {
     destroy() {
       destroyed = true;
       stop();
-      unsubCalm();
       cancelTouchHold();
       window.removeEventListener('pointerdown', onDown, true);
       window.removeEventListener('pointermove', onMove);

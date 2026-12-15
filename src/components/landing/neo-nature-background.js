@@ -23,12 +23,10 @@ import {
   Pull,
   Spring,
   el,
-  isCalmMode,
   makeGrain,
   r1,
   seeded,
   smoothPath,
-  subscribeCalmMode,
   subscribeFrame,
 } from './neo-nature-physics.js';
 
@@ -218,7 +216,7 @@ export function mountNeoNatureBackground(container, options = {}) {
 
   /* animation */
   const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-  let reduced = options.reducedMotion != null ? options.reducedMotion : (mq.matches || isCalmMode());
+  let reduced = options.reducedMotion != null ? options.reducedMotion : mq.matches;
   let unsubRaf = null, visible = true, destroyed = false;
 
   function motionScale() { return reduced ? 0 : (container.clientWidth < 700 ? 0.7 : 1); }
@@ -305,9 +303,8 @@ export function mountNeoNatureBackground(container, options = {}) {
     else start();
   }
 
-  const syncReduced = () => { if (options.reducedMotion == null) { reduced = mq.matches || isCalmMode(); apply(); } };
+  const syncReduced = () => { if (options.reducedMotion == null) { reduced = mq.matches; apply(); } };
   mq.addEventListener ? mq.addEventListener('change', syncReduced) : mq.addListener && mq.addListener(syncReduced);
-  const unsubCalm = subscribeCalmMode(syncReduced);
 
   const io = typeof IntersectionObserver !== 'undefined'
     ? new IntersectionObserver((e) => { visible = e[0].isIntersecting; visible ? start() : stop(); })
@@ -426,7 +423,7 @@ export function mountNeoNatureBackground(container, options = {}) {
   return {
     svg,
     destroy() {
-      destroyed = true; stop(); unsubCalm();
+      destroyed = true; stop();
       window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp, true); window.removeEventListener('pointercancel', onUp, true);
       document.documentElement.style.userSelect = prevSelect; setCursor(null); ro && ro.disconnect(); io && io.disconnect();
