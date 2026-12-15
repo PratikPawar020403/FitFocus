@@ -1,39 +1,44 @@
-
 import React from "react";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/hooks/use-theme";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 interface ThemeTogglerProps {
   className?: string;
 }
 
 const ThemeToggler: React.FC<ThemeTogglerProps> = ({ className }) => {
-  const { theme, setTheme } = useTheme();
-  
+  const { resolvedTheme, setTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
+
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className={`rounded-full border border-border bg-card text-card-foreground shadow-sm ${className}`}
-            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-          >
-            {/* Icons use transform/scale to animate between states; colors rely on CSS variables for consistency */}
-            <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0 text-foreground" />
-            <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100 text-card-foreground" />
-            <span className="sr-only">Toggle theme</span>
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>
-          <p>{theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}</p>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          onClick={() => setTheme(isDark ? "light" : "dark")}
+          className={cn(
+            "rounded-full border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground transition-colors",
+            className
+          )}
+          aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+        >
+          {isDark ? (
+            <Sun className="h-4 w-4 text-foreground" />
+          ) : (
+            <Moon className="h-4 w-4 text-foreground" />
+          )}
+          <span className="sr-only">Toggle theme</span>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        <p>{isDark ? "Switch to light mode" : "Switch to dark mode"}</p>
+      </TooltipContent>
+    </Tooltip>
   );
 };
 

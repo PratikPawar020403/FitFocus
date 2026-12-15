@@ -1,43 +1,16 @@
-
 @layer components {
-  /* Responsive spacing helpers */
   .container-responsive {
-    @apply px-4 sm:px-6 md:px-8 lg:px-12 mx-auto;
+    @apply px-4 sm:px-6 lg:px-8 mx-auto max-w-7xl;
   }
-  
+
   .section-responsive {
-    @apply py-8 md:py-12 lg:py-16;
+    @apply py-12 md:py-16;
   }
-  
-  /* Mobile-friendly form controls */
-  .form-control-responsive {
-    @apply p-2 sm:p-3 text-base sm:text-sm rounded-md w-full;
-  }
-  
-  /* Responsive text sizing */
-  .text-heading-responsive {
-    @apply text-2xl sm:text-3xl md:text-4xl font-bold;
-  }
-  
-  .text-subheading-responsive {
-    @apply text-lg sm:text-xl md:text-2xl font-medium;
-  }
-  
-  /* Mobile optimized containers */
-  .mobile-container {
-    @apply px-4 sm:px-6 md:px-8 mx-auto max-w-full sm:max-w-[540px] md:max-w-[720px] lg:max-w-[960px] xl:max-w-[1140px];
-  }
-  
-  /* Bottom navigation for mobile */
-  .mobile-bottom-nav {
-    @apply fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-900 shadow-lg border-t border-gray-200 dark:border-gray-800 z-50 md:hidden;
-  }
-  
-  /* Safe area insets for mobile */
+
   .mobile-safe-bottom {
     @apply pb-[env(safe-area-inset-bottom)];
   }
-  
+
   .mobile-safe-top {
     @apply pt-[env(safe-area-inset-top)];
   }

@@ -1,42 +1,19 @@
-
 @layer base {
-  /* Improve accessibility for mobile devices */
-  input, select, textarea, button {
+  /* Prevent mobile zoom on input focus while maintaining clean desktop sizing */
+  input,
+  select,
+  textarea {
     @apply text-base md:text-sm;
   }
-  
-  /* Better tap targets on mobile */
+
+  /* Touch-friendly tap targets on mobile without distorting small radio/checkbox/switch primitives */
   @media (max-width: 768px) {
-    button, 
-    a, 
+    button:not([role="radio"]):not([role="checkbox"]):not([role="switch"]),
     [role="button"],
     input[type="submit"],
     input[type="reset"],
     input[type="button"] {
-      @apply touch-manipulation min-h-[44px] px-3;
+      @apply touch-manipulation min-h-[44px];
     }
-    
-    input,
-    select,
-    textarea {
-      @apply text-base;
-    }
-  }
-  
-  /* Fix iOS form elements */
-  input,
-  textarea,
-  select,
-  button {
-    @apply appearance-none;
-  }
-
-  /* Focus states for accessibility */
-  a:focus-visible,
-  button:focus-visible,
-  input:focus-visible,
-  select:focus-visible,
-  textarea:focus-visible {
-    @apply outline-2 outline-offset-2 outline-primary ring-2 ring-primary ring-offset-2 ring-offset-background;
   }
 }

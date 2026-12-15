@@ -1,11 +1,8 @@
-
-import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "@/hooks/use-theme";
-import LightDarkLoader from "@/components/ui-custom/LightDarkLoader";
 import Index from "./pages/Index";
 import Dashboard from "./pages/Dashboard";
 import Calculators from "./pages/Calculators";
@@ -21,17 +18,17 @@ import WilksCalculator from "./pages/calculators/WilksCalculator";
 import NotFound from "./pages/NotFound";
 import BodyFatCalculator from "./pages/calculators/BodyFatCalculator";
 import ScrollToTop from "@/components/layout/ScrollToTop";
+import RouteMeta from "@/components/layout/RouteMeta";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <ThemeProvider defaultTheme="system">
-      <LightDarkLoader />
-      <TooltipProvider>
-        <Toaster />
+      <TooltipProvider delayDuration={250}>
         <Sonner />
         <ScrollToTop />
+        <RouteMeta />
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/dashboard" element={<Dashboard />} />

@@ -1,128 +1,138 @@
-
-import React, { useState, useEffect } from "react";
-import { ArrowLeft } from "lucide-react";
-import { Link } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
+import React, { useState, useEffect, useRef } from "react";
+import { HeartPulse } from "lucide-react";
+import CalculatorLayout from "@/components/ui-custom/CalculatorLayout";
 import { storage } from "@/utils/storage";
 import HeartRateForm from "./heart-rate/HeartRateForm";
 import HeartRateResults from "./heart-rate/HeartRateResults";
-import { calculateMHR, calculateTargetHeartRate, getRHRStatus } from "@/utils/calculators/fitness";
+import {
+  calculateMHR,
+  calculateTargetHeartRate,
+  getRHRStatus,
+} from "@/utils/calculators/fitness";
 import { HealthStatus } from "@/lib/utils";
 import { toast } from "sonner";
+import {
+  NeoNatureCard,
+  scrollAndFocusResults,
+} from "@/components/calculators/NeoNatureResultPrimitives";
+
+const serifFont = {
+  fontFamily: '"Playfair Display", Georgia, serif',
+};
 
 const HeartRateCalculator = () => {
   const [age, setAge] = useState<number>(30);
   const [restingHR, setRestingHR] = useState<number>(70);
+  const [intensityLevel, setIntensityLevel] = useState<"moderate" | "vigorous">(
+    "moderate"
+  );
+
+  const [hasCalculated, setHasCalculated] = useState(false);
+  const [resultRHR, setResultRHR] = useState<number>(70);
   const [mhr, setMHR] = useState<number>(0);
-  const [targetHR, setTargetHR] = useState<{ lower: number; upper: number }>({ lower: 0, upper: 0 });
-  const [rhrStatus, setRHRStatus] = useState<HealthStatus>('neutral');
-  const [intensityLevel, setIntensityLevel] = useState<'moderate' | 'vigorous'>('moderate');
+  const [targetHR, setTargetHR] = useState<{ lower: number; upper: number }>({
+    lower: 0,
+    upper: 0,
+  });
+  const [rhrStatus, setRHRStatus] = useState<HealthStatus>("neutral");
+  const [resultIntensity, setResultIntensity] = useState<"moderate" | "vigorous">(
+    "moderate"
+  );
+  const [isSaved, setIsSaved] = useState(false);
+  const [lastCalculatedKey, setLastCalculatedKey] = useState<string>("");
+
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const resultsContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const profile = storage.getProfile();
-    const metrics = storage.getMetrics();
-    
     if (profile.age) setAge(profile.age);
     if (profile.restingHR) setRestingHR(profile.restingHR);
-    
-    if (metrics.mhr) setMHR(metrics.mhr);
-    if (metrics.targetHeartRate) setTargetHR(metrics.targetHeartRate);
-    if (metrics.restingHeartRate) {
-      setRestingHR(metrics.restingHeartRate);
-      setRHRStatus(getRHRStatus(metrics.restingHeartRate));
-    }
   }, []);
 
-  useEffect(() => {
-    if (age > 0) {
-      try {
-        // Calculate Maximum Heart Rate
-        const calculatedMHR = calculateMHR(age);
-        setMHR(calculatedMHR);
-        storage.saveMetric('mhr', calculatedMHR);
-        
-        // Calculate Target Heart Rate Zone based on intensity level
-        const calculatedTargetHR = calculateTargetHeartRate(age, intensityLevel);
-        setTargetHR(calculatedTargetHR);
-        storage.saveMetric('targetHeartRate', calculatedTargetHR);
-        
-        // Save age to profile
-        storage.saveProfile({ age });
-      } catch (error) {
-        console.error('Error calculating heart rates:', error);
-        toast.error('Error calculating heart rates. Please check your inputs.');
-      }
-    }
-  }, [age, intensityLevel]);
+  const currentKey = `${age}|${restingHR}|${intensityLevel}`;
+  const isStale = hasCalculated && lastCalculatedKey !== currentKey;
 
-  useEffect(() => {
-    if (restingHR > 0) {
-      setRHRStatus(getRHRStatus(restingHR));
-      storage.saveMetric('restingHeartRate', restingHR);
-      storage.saveProfile({ restingHR });
+  const handleCalculate = () => {
+    try {
+      const calculatedMHR = calculateMHR(age);
+      const calculatedTargetHR = calculateTargetHeartRate(age, intensityLevel);
+      const status = getRHRStatus(restingHR);
+
+      setMHR(calculatedMHR);
+      setTargetHR(calculatedTargetHR);
+      setResultRHR(restingHR);
+      setRHRStatus(status);
+      setResultIntensity(intensityLevel);
+      setHasCalculated(true);
+      setLastCalculatedKey(currentKey);
+
+      storage.saveMetric("mhr", calculatedMHR);
+      storage.saveMetric("targetHeartRate", calculatedTargetHR);
+      storage.saveMetric("restingHeartRate", restingHR);
+      storage.saveProfile({ age, restingHR });
+      setIsSaved(true);
+
+      scrollAndFocusResults(resultsContainerRef, resultHeadingRef);
+    } catch (error) {
+      console.error("Error calculating heart rates:", error);
+      toast.error("Error calculating heart rates. Please check your inputs.");
     }
-  }, [restingHR]);
+  };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      
-      <main className="flex-grow pt-24 pb-16">
-        <div className="container mx-auto px-4 md:px-6">
-          <Link to="/calculators" className="inline-flex items-center mb-6 text-sm text-muted-foreground hover:text-foreground transition-colors">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Calculators
-          </Link>
-          
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Heart Rate Calculator</CardTitle>
-                <CardDescription>
-                  Calculate your Resting Heart Rate (RHR), Maximum Heart Rate (MHR), and Target Heart Rate (THR) for optimal exercise intensity.
-                </CardDescription>
-              </CardHeader>
-              
-              <CardContent className="space-y-4">
-                <HeartRateForm
-                  age={age}
-                  setAge={setAge}
-                  restingHR={restingHR}
-                  setRestingHR={setRestingHR}
-                  intensityLevel={intensityLevel}
-                  setIntensityLevel={setIntensityLevel}
-                />
-              </CardContent>
-            </Card>
-            
-            <div className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Your Heart Rate Results</CardTitle>
-                  <CardDescription>
-                    These metrics help assess your cardiovascular health and determine optimal exercise intensity.
-                  </CardDescription>
-                </CardHeader>
-                
-                <CardContent className="space-y-6">
-                  <HeartRateResults
-                    restingHR={restingHR}
-                    mhr={mhr}
-                    targetHR={targetHR}
-                    rhrStatus={rhrStatus}
-                    intensityLevel={intensityLevel}
-                  />
-                </CardContent>
-              </Card>
+    <CalculatorLayout
+      title="Heart Rate Calculator"
+      description="Determine your Resting Heart Rate status, Maximum Heart Rate (MHR), and Target Heart Rate zones for safe training."
+      category="Heart"
+      categoryId="cardiovascular"
+      calculatorId="heart-rate"
+      icon={HeartPulse}
+    >
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start text-left">
+        <NeoNatureCard categoryId="cardiovascular" className="lg:col-span-5">
+          <div className="p-5 sm:p-6 space-y-5">
+            <div>
+              <h2
+                style={serifFont}
+                className="text-lg sm:text-xl font-bold text-[#262A27]"
+              >
+                Your Profile
+              </h2>
+              <p className="text-xs sm:text-sm text-[#5E645A] mt-0.5">
+                Enter your age, resting heart rate, and training intensity
+              </p>
             </div>
+            <HeartRateForm
+              age={age}
+              setAge={setAge}
+              restingHR={restingHR}
+              setRestingHR={setRestingHR}
+              intensityLevel={intensityLevel}
+              setIntensityLevel={setIntensityLevel}
+              onCalculate={handleCalculate}
+            />
           </div>
+        </NeoNatureCard>
+
+        <div
+          ref={resultsContainerRef}
+          className="lg:col-span-7 lg:sticky lg:top-24 min-w-0 scroll-mt-24"
+        >
+          <HeartRateResults
+            hasCalculated={hasCalculated}
+            restingHR={resultRHR}
+            mhr={mhr}
+            targetHR={targetHR}
+            rhrStatus={rhrStatus}
+            intensityLevel={resultIntensity}
+            isSaved={isSaved}
+            isStale={isStale}
+            resultHeadingRef={resultHeadingRef}
+          />
         </div>
-      </main>
-      
-      <Footer />
-    </div>
+      </div>
+    </CalculatorLayout>
   );
 };
 

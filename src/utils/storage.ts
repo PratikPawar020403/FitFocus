@@ -51,83 +51,66 @@ export interface UserProfile {
   activityLevel?: 'sedentary' | 'light' | 'moderate' | 'active' | 'very-active' | 'extra-active';
 }
 
-// Prefix for all storage keys
-const STORAGE_PREFIX = 'health-metrics-';
+// Legacy storage keys to remove once on startup so stale disk data is never read
+const LEGACY_KEYS = [
+  'health-metrics-user-metrics',
+  'health-metrics-user-profile',
+  'current-health-session',
+  'has-visited-dashboard',
+];
 
-// Storage keys
-const KEYS = {
-  METRICS: `${STORAGE_PREFIX}user-metrics`,
-  PROFILE: `${STORAGE_PREFIX}user-profile`,
-};
+function purgeLegacyStorageOnce(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    for (const key of LEGACY_KEYS) {
+      window.localStorage?.removeItem(key);
+      window.sessionStorage?.removeItem(key);
+    }
+  } catch {
+    // Ignore storage access errors in restricted environments
+  }
+}
 
-// Storage utility functions
+purgeLegacyStorageOnce();
+
+// In-memory-only store: survives client-side route navigation, resets on refresh / new tab / close
+let memoryMetrics: UserMetrics = {};
+let memoryProfile: UserProfile = {};
+
 export const storage = {
   getMetrics(): UserMetrics {
-    try {
-      const metrics = localStorage.getItem(KEYS.METRICS);
-      return metrics ? JSON.parse(metrics) : {};
-    } catch (error) {
-      console.error('Error getting metrics from localStorage', error);
-      return {};
-    }
+    return { ...memoryMetrics };
   },
 
   saveMetrics(metrics: UserMetrics): void {
-    try {
-      const currentMetrics = this.getMetrics();
-      const updatedMetrics = {
-        ...currentMetrics,
-        ...metrics,
-        lastUpdated: Date.now(),
-      };
-      localStorage.setItem(KEYS.METRICS, JSON.stringify(updatedMetrics));
-    } catch (error) {
-      console.error('Error saving metrics to localStorage', error);
-    }
+    memoryMetrics = {
+      ...memoryMetrics,
+      ...metrics,
+      lastUpdated: Date.now(),
+    };
   },
 
   saveMetric<K extends keyof UserMetrics>(key: K, value: UserMetrics[K]): void {
-    try {
-      const metrics = this.getMetrics();
-      metrics[key] = value;
-      metrics.lastUpdated = Date.now();
-      localStorage.setItem(KEYS.METRICS, JSON.stringify(metrics));
-    } catch (error) {
-      console.error(`Error saving ${String(key)} to localStorage`, error);
-    }
+    memoryMetrics = {
+      ...memoryMetrics,
+      [key]: value,
+      lastUpdated: Date.now(),
+    };
   },
 
   getProfile(): UserProfile {
-    try {
-      const profile = localStorage.getItem(KEYS.PROFILE);
-      return profile ? JSON.parse(profile) : {};
-    } catch (error) {
-      console.error('Error getting profile from localStorage', error);
-      return {};
-    }
+    return { ...memoryProfile };
   },
 
   saveProfile(profile: UserProfile): void {
-    try {
-      const currentProfile = this.getProfile();
-      const updatedProfile = {
-        ...currentProfile,
-        ...profile,
-      };
-      localStorage.setItem(KEYS.PROFILE, JSON.stringify(updatedProfile));
-    } catch (error) {
-      console.error('Error saving profile to localStorage', error);
-    }
+    memoryProfile = {
+      ...memoryProfile,
+      ...profile,
+    };
   },
 
   clearAll(): void {
-    try {
-      localStorage.removeItem(KEYS.METRICS);
-      localStorage.removeItem(KEYS.PROFILE);
-      localStorage.removeItem("has-visited-dashboard");
-      console.log('All metrics and profile data have been cleared');
-    } catch (error) {
-      console.error('Error clearing localStorage', error);
-    }
-  }
+    memoryMetrics = {};
+    memoryProfile = {};
+  },
 };

@@ -2,105 +2,124 @@ import React from "react";
 import { Link } from "react-router-dom";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import ThemeToggler from "@/components/ui-custom/ThemeToggler";
+import HeroInteractivePreview from "@/components/landing/HeroInteractivePreview";
+import NeoNatureBackground from "@/components/landing/NeoNatureBackground";
+import NeoNatureMiddleSections from "@/components/landing/NeoNatureMiddleSections";
+import { Button } from "@/components/ui/button";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Calculator,
+  Lightbulb,
+  ShieldCheck,
+} from "lucide-react";
 
-const NAVBAR_HEIGHT = 64; // px
+const serifFont = {
+  fontFamily: '"Playfair Display", Georgia, serif',
+};
+
+const trustItems = [
+  {
+    label: "10 health calculators",
+    icon: Calculator,
+    bg: "bg-[#7B9949]/18 dark:bg-emerald-500/20 text-[#5D7635] dark:text-emerald-300",
+  },
+  {
+    label: "Simple, clear insights",
+    icon: Lightbulb,
+    bg: "bg-[#F2C14E]/30 dark:bg-amber-500/20 text-[#9B7217] dark:text-amber-300",
+  },
+  {
+    label: "No health data is saved. Your results stay on this page.",
+    icon: ShieldCheck,
+    bg: "bg-[#C86D51]/20 dark:bg-rose-500/20 text-[#A14D34] dark:text-rose-300",
+  },
+];
 
 const Index = () => {
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground font-inter">
-      <Navbar />
-      {/* Add top padding to prevent content from being hidden behind fixed navbar */}
-      <main id="main-content" className="flex-1 flex flex-col gap-0" style={{paddingTop: NAVBAR_HEIGHT + 8}}>
-        {/* HERO */}
-        <section className="py-10 md:py-14 px-4 md:px-0 bg-gradient-to-br from-primary/5 to-background flex flex-col items-center text-center animate-fade-in" style={{animationDelay: '0.05s'}}>
-          <h1 className="font-inter text-4xl md:text-5xl font-extrabold tracking-tight mb-2 md:mb-4 animate-slide-up text-gray-900 dark:text-white" style={{animationDelay: '0.15s'}}>Smarter Health Starts Here</h1>
-          <p className="text-base md:text-lg text-muted-foreground mb-6 md:mb-8 max-w-2xl animate-slide-up" style={{animationDelay: '0.25s'}}>All-in-one platform to track, analyze, and improve your health metrics with personalized calculators and actionable insights.</p>
-          <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center animate-zoom-in" style={{animationDelay: '0.35s'}}>
-            <Link to="/dashboard" className="px-8 py-3 rounded-full text-base md:text-lg font-semibold bg-primary text-white shadow-md hover:bg-primary/90 transition">Get Started</Link>
-            <Link to="/calculators" className="px-8 py-3 rounded-full text-base md:text-lg font-semibold border border-primary text-primary bg-transparent hover:bg-primary/10 transition">Explore Calculators</Link>
-          </div>
-        </section>
+    <div className="min-h-screen flex flex-col bg-[#FBF8EE] dark:bg-background text-[#262A27] dark:text-foreground">
+      <Navbar variant="landing" />
 
-        {/* VALUE PROPS */}
-        <section className="py-7 md:py-10 border-b border-border/40 bg-white dark:bg-background animate-fade-in" style={{animationDelay: '0.4s'}}>
-          <div className="container mx-auto grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-8 text-center">
-            <div className="flex flex-col items-center p-4 md:p-6 rounded-xl hover:bg-primary/5 transition animate-slide-up" style={{animationDelay: '0.45s'}}>
-              <h3 className="font-inter font-semibold text-lg md:text-xl mb-1 md:mb-2 text-primary">Instant Insights</h3>
-              <p className="text-muted-foreground text-sm md:text-base">See your progress and health trends in real time.</p>
-            </div>
-            <div className="flex flex-col items-center p-4 md:p-6 rounded-xl hover:bg-primary/5 transition animate-slide-up" style={{animationDelay: '0.5s'}}>
-              <h3 className="font-inter font-semibold text-lg md:text-xl mb-1 md:mb-2 text-primary">Personalized Tools</h3>
-              <p className="text-muted-foreground text-sm md:text-base">Calculators and dashboards tailored to your needs.</p>
-            </div>
-            <div className="flex flex-col items-center p-4 md:p-6 rounded-xl hover:bg-primary/5 transition animate-slide-up" style={{animationDelay: '0.55s'}}>
-              <h3 className="font-inter font-semibold text-lg md:text-xl mb-1 md:mb-2 text-primary">Private & Secure</h3>
-              <p className="text-muted-foreground text-sm md:text-base">Your health data is always safe and confidential.</p>
-            </div>
-          </div>
-        </section>
+      <main id="main-content" className="flex-1">
+        {/* HERO SECTION — Neo-Nature / Organic Modernism with animated SVG background */}
+        <section className="relative overflow-hidden bg-[#faf5e4] min-h-[100svh] flex items-center pt-20 pb-12 sm:pt-24 sm:pb-16 lg:pt-24 lg:pb-16">
+          <NeoNatureBackground />
+          {/* Subtle readability scrim on small mobile so headline stays crisp over bottom shapes */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#faf5e4]/45 via-transparent to-[#faf5e4]/35 lg:hidden"
+          />
 
-        {/* FEATURED CALCULATORS */}
-        <section className="py-10 md:py-14 bg-gradient-to-t from-primary/5 to-background animate-fade-in" style={{animationDelay: '0.6s'}}>
-          <div className="container mx-auto text-center">
-            <h2 className="font-inter text-2xl md:text-3xl font-bold mb-3 md:mb-4 animate-slide-up text-gray-900 dark:text-white" style={{animationDelay: '0.65s'}}>Popular Health Calculators</h2>
-            <p className="text-muted-foreground mb-6 md:mb-10 text-sm md:text-base animate-fade-in" style={{animationDelay: '0.7s'}}>Quickly access our most-used tools to monitor your health metrics.</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 md:gap-5">
-              <div className="rounded-xl border border-border bg-white dark:bg-background p-3 md:p-4 flex flex-col items-center hover:shadow-lg hover:-translate-y-1 transition animate-zoom-in" style={{animationDelay: '0.75s'}}>
-                <h3 className="font-inter font-semibold text-base md:text-lg mb-1 text-primary">BMI Calculator</h3>
-                <p className="text-xs md:text-sm text-muted-foreground mb-2 md:mb-3">Calculate your Body Mass Index to understand your weight category.</p>
-                <Link to="/calculators/bmi" className="w-full px-4 py-2 rounded-full border border-primary text-primary font-semibold hover:bg-primary/10 transition text-sm md:text-base">Try it</Link>
-              </div>
-              <div className="rounded-xl border border-border bg-white dark:bg-background p-3 md:p-4 flex flex-col items-center hover:shadow-lg hover:-translate-y-1 transition animate-zoom-in" style={{animationDelay: '0.8s'}}>
-                <h3 className="font-inter font-semibold text-base md:text-lg mb-1 text-primary">TDEE Calculator</h3>
-                <p className="text-xs md:text-sm text-muted-foreground mb-2 md:mb-3">Find your Total Daily Energy Expenditure to optimize your nutrition and fitness goals.</p>
-                <Link to="/calculators/tdee" className="w-full px-4 py-2 rounded-full border border-primary text-primary font-semibold hover:bg-primary/10 transition text-sm md:text-base">Try it</Link>
-              </div>
-              <div className="rounded-xl border border-border bg-white dark:bg-background p-3 md:p-4 flex flex-col items-center hover:shadow-lg hover:-translate-y-1 transition animate-zoom-in" style={{animationDelay: '0.85s'}}>
-                <h3 className="font-inter font-semibold text-base md:text-lg mb-1 text-primary">Daily Steps</h3>
-                <p className="text-xs md:text-sm text-muted-foreground mb-2 md:mb-3">Track your daily step count and see how it impacts your health.</p>
-                <Link to="/calculators/daily-steps" className="w-full px-4 py-2 rounded-full border border-primary text-primary font-semibold hover:bg-primary/10 transition text-sm md:text-base">Try it</Link>
-              </div>
-            </div>
-          </div>
-        </section>
+          <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-center">
+              {/* Left Copy */}
+              <div className="lg:col-span-6 text-left space-y-5 sm:space-y-6">
+                <h1
+                  style={serifFont}
+                  className="text-[2.1rem] sm:text-5xl lg:text-[3.45rem] font-bold tracking-[-0.02em] leading-[1.08] text-[#262A27] dark:text-foreground"
+                >
+                  Feel good about
+                  <br />
+                  knowing more.
+                </h1>
 
-        {/* HOW IT WORKS */}
-        <section className="py-10 md:py-14 bg-white dark:bg-background animate-fade-in" style={{animationDelay: '0.9s'}}>
-          <div className="container mx-auto max-w-4xl text-center">
-            <h2 className="font-inter text-2xl md:text-3xl font-bold mb-3 md:mb-4 animate-slide-up text-gray-900 dark:text-white" style={{animationDelay: '0.95s'}}>How It Works</h2>
-            <p className="text-muted-foreground mb-6 md:mb-8 text-sm md:text-base animate-fade-in" style={{animationDelay: '1.0s'}}>Start tracking your health in 3 easy steps.</p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-8">
-              <div className="flex flex-col items-center p-3 md:p-4 rounded-xl hover:bg-primary/5 transition animate-slide-up" style={{animationDelay: '1.05s'}}>
-                <span className="font-semibold text-primary text-xl md:text-2xl mb-1">1</span>
-                <span className="font-semibold mb-1">Choose a Calculator</span>
-                <span className="text-xs md:text-sm text-muted-foreground">Select from BMI, BMR, TDEE, and more.</span>
+                <p className="text-sm sm:text-lg text-[#262A27]/80 dark:text-muted-foreground max-w-md leading-relaxed">
+                  Simple health tools to help you understand your numbers and make informed choices.
+                </p>
+
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
+                  <Button
+                    asChild
+                    size="lg"
+                    className="rounded-full px-7 bg-[#4E6B24] hover:bg-[#3F581B] text-[#FAF5E4] font-medium shadow-sm w-full sm:w-auto justify-center"
+                  >
+                    <Link to="/dashboard">Explore Dashboard</Link>
+                  </Button>
+
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="lg"
+                    className="rounded-full px-6 border-[#A67554] dark:border-border bg-[#FBF9F1]/90 dark:bg-card hover:bg-white dark:hover:bg-accent text-[#7A4E34] dark:text-foreground font-medium w-full sm:w-auto justify-center"
+                  >
+                    <Link to="/calculators" className="inline-flex items-center justify-center gap-1.5">
+                      <span>Browse Calculators</span>
+                      <ArrowUpRight className="h-4 w-4" />
+                    </Link>
+                  </Button>
+                </div>
+
+                {/* Feature Indicators */}
+                <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 max-w-md text-xs sm:text-sm text-[#262A27]/80 dark:text-muted-foreground">
+                  {trustItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <div key={item.label} className="inline-flex items-center gap-2.5">
+                        <span
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${item.bg}`}
+                        >
+                          <Icon className="h-3.5 w-3.5" />
+                        </span>
+                        <span>{item.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="flex flex-col items-center p-3 md:p-4 rounded-xl hover:bg-primary/5 transition animate-slide-up" style={{animationDelay: '1.1s'}}>
-                <span className="font-semibold text-primary text-xl md:text-2xl mb-1">2</span>
-                <span className="font-semibold mb-1">Enter Your Details</span>
-                <span className="text-xs md:text-sm text-muted-foreground">Fill in your data for personalized results.</span>
-              </div>
-              <div className="flex flex-col items-center p-3 md:p-4 rounded-xl hover:bg-primary/5 transition animate-slide-up" style={{animationDelay: '1.15s'}}>
-                <span className="font-semibold text-primary text-xl md:text-2xl mb-1">3</span>
-                <span className="font-semibold mb-1">Get Insights</span>
-                <span className="text-xs md:text-sm text-muted-foreground">See your metrics and actionable advice instantly.</span>
+
+              {/* Right Interactive BMI Preview */}
+              <div className="lg:col-span-6" data-neo-ui="true">
+                <HeroInteractivePreview />
               </div>
             </div>
           </div>
         </section>
 
-        {/* CALL TO ACTION */}
-        <section className="py-14 md:py-20 bg-[#f5faff] text-center animate-fade-in" style={{animationDelay: '1.2s'}}>
-          <div className="container mx-auto flex flex-col items-center justify-center">
-            <h2 className="font-inter text-3xl md:text-4xl font-bold mb-3 md:mb-4 text-gray-900 dark:text-white animate-slide-up" style={{animationDelay: '1.25s'}}>Start Your Health Journey Today</h2>
-            <p className="mb-6 md:mb-8 text-lg md:text-xl text-gray-500 animate-fade-in max-w-2xl" style={{animationDelay: '1.3s'}}>Get instant access to all our health calculators and start tracking your metrics.</p>
-            <Link to="/dashboard" className="px-8 py-3 md:px-10 md:py-4 rounded-full text-base md:text-lg font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-lg transition animate-zoom-in" style={{animationDelay: '1.35s'}}>Go to Dashboard</Link>
-          </div>
-        </section>
+        <NeoNatureMiddleSections />
       </main>
-      {/* Theme toggle is available in the Navbar (responsive). Removed duplicate floating toggle to avoid confusion. */}
-      <Footer />
+
+      <Footer variant="landing" />
     </div>
   );
 };

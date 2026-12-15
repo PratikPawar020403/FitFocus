@@ -35,7 +35,7 @@ export function showToast(
   type: 'success' | 'error' | 'info' | 'warning' = 'info'
 ) {
   toast[type](message, {
-    position: 'top-center',
+    position: 'bottom-right',
     duration: 3000,
   });
 }

@@ -1,81 +1,140 @@
-
 import React from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { Droplet } from "lucide-react";
+import {
+  NeoNatureCard,
+  SavedToDashboardBadge,
+  StatusPill,
+} from "@/components/calculators/NeoNatureResultPrimitives";
 
 interface WaterIntakeResultsProps {
-  waterIntake: number;
+  waterIntake: number | null;
   weight: number;
+  isSaved?: boolean;
+  resultHeadingRef?: React.RefObject<HTMLHeadingElement>;
 }
 
-const WaterIntakeResults: React.FC<WaterIntakeResultsProps> = ({ waterIntake, weight }) => {
-  // Convert to cups (1 liter ≈ 4.22675 cups)
+const serifFont = {
+  fontFamily: '"Playfair Display", Georgia, serif',
+};
+
+const WaterIntakeResults: React.FC<WaterIntakeResultsProps> = ({
+  waterIntake,
+  weight,
+  isSaved = false,
+  resultHeadingRef,
+}) => {
+  if (waterIntake === null) {
+    return (
+      <NeoNatureCard categoryId="lifestyle">
+        <div className="p-5 sm:p-6 space-y-5">
+          <h2
+            ref={resultHeadingRef}
+            tabIndex={-1}
+            style={serifFont}
+            className="text-lg sm:text-xl font-bold text-[#262A27] focus:outline-none"
+          >
+            Your Daily Water Target
+          </h2>
+          <div
+            className="rounded-2xl border border-dashed border-[#CFD9EA] bg-[#FAF5E4]/75 p-7 text-center space-y-3.5"
+            aria-live="polite"
+          >
+            <div className="mx-auto max-w-xs space-y-2.5 opacity-65" aria-hidden="true">
+              <div className="mx-auto h-8 w-24 rounded-full bg-[#DDE6F5]" />
+              <div className="flex justify-center gap-1.5">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <Droplet key={i} className="h-4 w-4 text-[#4967AC]/45" />
+                ))}
+              </div>
+            </div>
+            <p className="text-sm font-medium text-[#5E645A]">
+              Your result will appear here.
+            </p>
+          </div>
+        </div>
+      </NeoNatureCard>
+    );
+  }
+
   const cups = Math.round(waterIntake * 4.22675);
-  
-  // Convert to oz (1 liter ≈ 33.814 oz)
   const ounces = Math.round(waterIntake * 33.814);
-  
-  // Visual representation - 8 water drops with filled ones representing hydration
+
   const totalDrops = 8;
-  const filledDrops = Math.round((waterIntake / 3) * totalDrops); // Based on max ~3L
-  
+  const filledDrops = Math.min(
+    totalDrops,
+    Math.round((waterIntake / 3) * totalDrops)
+  );
+
   return (
-    <Card>
-      <CardContent className="pt-6">
-        <h3 className="text-xl font-semibold mb-4">Your Daily Water Intake</h3>
-        
-        <div className="flex items-center justify-center mb-6">
-          <div className="text-center">
-            <p className="text-4xl font-bold text-blue-500">{waterIntake.toFixed(1)}</p>
-            <p className="text-sm text-muted-foreground">Liters per day</p>
+    <NeoNatureCard categoryId="lifestyle">
+      <div className="p-5 sm:p-6 space-y-5 animate-in fade-in duration-500 motion-reduce:animate-none">
+        <div className="flex items-center justify-between gap-2">
+          <h2
+            ref={resultHeadingRef}
+            tabIndex={-1}
+            style={serifFont}
+            className="text-lg sm:text-xl font-bold text-[#262A27] focus:outline-none"
+          >
+            Your Daily Water Target
+          </h2>
+          <StatusPill status="neutral" />
+        </div>
+
+        <div className="rounded-2xl border border-[#D5DEEC] bg-[#FAF5E4]/75 p-5 text-center space-y-1">
+          <p
+            style={serifFont}
+            className="text-4xl sm:text-5xl font-bold leading-none tabular-nums text-[#223564]"
+          >
+            {waterIntake.toFixed(1)}
+          </p>
+          <p className="text-sm font-medium text-[#5E645A]">Liters per day</p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-xl border border-[#D5DEEC] bg-[#F1F5FB] p-3.5 text-center">
+            <p
+              style={serifFont}
+              className="text-2xl font-bold tabular-nums text-[#223564]"
+            >
+              {cups}
+            </p>
+            <p className="text-xs text-[#5E645A]">8 oz Cups</p>
+          </div>
+          <div className="rounded-xl border border-[#D5DEEC] bg-[#F1F5FB] p-3.5 text-center">
+            <p
+              style={serifFont}
+              className="text-2xl font-bold tabular-nums text-[#223564]"
+            >
+              {ounces}
+            </p>
+            <p className="text-xs text-[#5E645A]">Fluid Ounces</p>
           </div>
         </div>
-        
-        <div className="grid grid-cols-2 gap-4 mb-6">
-          <div className="text-center p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-            <p className="text-2xl font-bold">{cups}</p>
-            <p className="text-xs text-muted-foreground">Cups</p>
-          </div>
-          <div className="text-center p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-            <p className="text-2xl font-bold">{ounces}</p>
-            <p className="text-xs text-muted-foreground">Ounces</p>
-          </div>
-        </div>
-        
-        <div className="space-y-2 mb-4">
-          <div className="flex justify-between text-sm">
-            <span>Minimum</span>
-            <span>Your Target</span>
-            <span>Maximum</span>
-          </div>
-          <Progress value={(waterIntake / 4) * 100} className="h-2" />
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>1.5L</span>
-            <span>{waterIntake.toFixed(1)}L</span>
-            <span>4.0L</span>
-          </div>
-        </div>
-        
-        <div className="flex justify-center space-x-1 mt-6">
+
+        <div className="flex justify-center gap-1.5 pt-1" aria-hidden="true">
           {Array.from({ length: totalDrops }).map((_, i) => (
             <Droplet
               key={i}
-              className={`h-6 w-6 ${
-                i < filledDrops 
-                  ? "text-blue-500 fill-blue-500" 
-                  : "text-blue-200 dark:text-blue-900"
+              className={`h-5 w-5 ${
+                i < filledDrops
+                  ? "text-[#4967AC] fill-[#4967AC]"
+                  : "text-[#B4C5E4]"
               }`}
             />
           ))}
         </div>
-        
-        <p className="text-sm text-muted-foreground mt-6">
-          This calculation is based on your weight of {weight}kg. Remember to adjust your intake 
-          based on activity level, climate, and individual health needs.
+
+        <p className="text-xs sm:text-sm text-[#4F554D] leading-relaxed">
+          Calculated for a body weight of{" "}
+          <span className="font-semibold text-[#262A27] tabular-nums">
+            {weight} kg
+          </span>
+          . Adjust upward for exercise, heat, or high altitude.
         </p>
-      </CardContent>
-    </Card>
+
+        <SavedToDashboardBadge visible={isSaved} />
+      </div>
+    </NeoNatureCard>
   );
 };
 

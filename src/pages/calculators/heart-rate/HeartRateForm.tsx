@@ -1,18 +1,19 @@
-
-import React from "react";
+import React, { useRef, useState } from "react";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Button } from "@/components/ui/button";
 import MetricField from "@/components/ui-custom/MetricField";
-import { formatNumber } from "@/lib/utils";
-import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { CALCULATOR_CATEGORY_THEMES } from "@/components/calculators/calculatorTheme";
 
 interface HeartRateFormProps {
   age: number;
   setAge: (value: number) => void;
   restingHR: number;
   setRestingHR: (value: number) => void;
-  intensityLevel: 'moderate' | 'vigorous';
-  setIntensityLevel: (value: 'moderate' | 'vigorous') => void;
+  intensityLevel: "moderate" | "vigorous";
+  setIntensityLevel: (value: "moderate" | "vigorous") => void;
+  onCalculate: () => void;
 }
 
 const HeartRateForm: React.FC<HeartRateFormProps> = ({
@@ -21,63 +22,123 @@ const HeartRateForm: React.FC<HeartRateFormProps> = ({
   restingHR,
   setRestingHR,
   intensityLevel,
-  setIntensityLevel
+  setIntensityLevel,
+  onCalculate,
 }) => {
+  const theme = CALCULATOR_CATEGORY_THEMES.cardiovascular;
+  const [errors, setErrors] = useState<{ age?: string; restingHR?: string }>({});
+  const ageRef = useRef<HTMLInputElement>(null);
+  const rhrRef = useRef<HTMLInputElement>(null);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const nextErrors: { age?: string; restingHR?: string } = {};
+
+    if (!Number.isFinite(age) || age < 10 || age > 100) {
+      nextErrors.age = "Enter an age between 10 and 100 years.";
+    }
+    if (!Number.isFinite(restingHR) || restingHR < 30 || restingHR > 130) {
+      nextErrors.restingHR = "Enter a resting heart rate between 30 and 130 bpm.";
+    }
+
+    setErrors(nextErrors);
+
+    if (nextErrors.age) {
+      ageRef.current?.focus();
+      return;
+    }
+    if (nextErrors.restingHR) {
+      rhrRef.current?.focus();
+      return;
+    }
+
+    onCalculate();
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="space-y-4">
-        <MetricField
-          label="Age"
-          value={age}
-          onChange={setAge}
-          min={10}
-          max={100}
-          unit="years"
-        />
+    <form onSubmit={handleSubmit} noValidate className="space-y-5 text-left">
+      <MetricField
+        label="Age"
+        value={age}
+        onChange={(v) => {
+          setAge(v);
+          if (errors.age) setErrors((prev) => ({ ...prev, age: undefined }));
+        }}
+        min={10}
+        max={100}
+        unit="years"
+        categoryId="cardiovascular"
+        error={errors.age}
+        inputRef={ageRef}
+      />
 
-        <MetricField
-          label="Resting Heart Rate"
-          value={restingHR}
-          onChange={setRestingHR}
-          min={30}
-          max={130}
-          unit="bpm"
-        />
+      <MetricField
+        label="Resting Heart Rate"
+        value={restingHR}
+        onChange={(v) => {
+          setRestingHR(v);
+          if (errors.restingHR)
+            setErrors((prev) => ({ ...prev, restingHR: undefined }));
+        }}
+        min={30}
+        max={130}
+        unit="bpm"
+        categoryId="cardiovascular"
+        error={errors.restingHR}
+        inputRef={rhrRef}
+      />
 
-        <div>
-          <Label className="text-base">Exercise Intensity</Label>
-          <RadioGroup
-            value={intensityLevel}
-            onValueChange={(value) => setIntensityLevel(value as 'moderate' | 'vigorous')}
-            className="flex flex-col space-y-1 mt-2"
+      <div className="space-y-2">
+        <Label className="text-sm font-medium text-[#262A27]">
+          Exercise Intensity
+        </Label>
+        <RadioGroup
+          value={intensityLevel}
+          onValueChange={(value) =>
+            setIntensityLevel(value as "moderate" | "vigorous")
+          }
+          className="space-y-2"
+        >
+          <label
+            htmlFor="hr-moderate"
+            className={cn(
+              "flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 min-h-[44px] cursor-pointer transition-colors",
+              intensityLevel === "moderate"
+                ? "border-[#C96D4B] bg-[#FBF0EB] text-[#782E16]"
+                : "border-[#E4D1C7] bg-[#FAF5E4] text-[#4F554D] hover:border-[#C96D4B]"
+            )}
           >
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="moderate" id="moderate" />
-              <Label htmlFor="moderate">Moderate (50-70% of MHR)</Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="vigorous" id="vigorous" />
-              <Label htmlFor="vigorous">Vigorous (70-85% of MHR)</Label>
-            </div>
-          </RadioGroup>
-        </div>
+            <RadioGroupItem value="moderate" id="hr-moderate" />
+            <span className="text-sm font-medium">Moderate (50–70% of MHR)</span>
+          </label>
+          <label
+            htmlFor="hr-vigorous"
+            className={cn(
+              "flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 min-h-[44px] cursor-pointer transition-colors",
+              intensityLevel === "vigorous"
+                ? "border-[#C96D4B] bg-[#FBF0EB] text-[#782E16]"
+                : "border-[#E4D1C7] bg-[#FAF5E4] text-[#4F554D] hover:border-[#C96D4B]"
+            )}
+          >
+            <RadioGroupItem value="vigorous" id="hr-vigorous" />
+            <span className="text-sm font-medium">Vigorous (70–85% of MHR)</span>
+          </label>
+        </RadioGroup>
       </div>
 
-      <div className="mt-6">
-        <h3 className="text-lg font-medium mb-4">Quick Results</h3>
-        <div className="grid grid-cols-2 gap-3">
-          <Card className="p-3">
-            <p className="text-xs text-muted-foreground">Maximum Heart Rate</p>
-            <p className="text-lg font-semibold">{formatNumber(220 - age, 0)} bpm</p>
-          </Card>
-          
-          <Card className="p-3">
-            <p className="text-xs text-muted-foreground">Resting Heart Rate</p>
-            <p className="text-lg font-semibold">{formatNumber(restingHR, 0)} bpm</p>
-          </Card>
-        </div>
-      </div>
-    </div>
+      <Button
+        type="submit"
+        size="lg"
+        className={cn(
+          "w-full min-h-[48px] rounded-full text-sm font-semibold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCF9F0]",
+          theme.buttonBg,
+          theme.buttonHover,
+          theme.focusRing
+        )}
+      >
+        Calculate Heart Rate
+      </Button>
+    </form>
   );
 };
 

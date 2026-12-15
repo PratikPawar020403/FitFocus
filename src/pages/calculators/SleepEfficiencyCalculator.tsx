@@ -1,41 +1,84 @@
-import React, { useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
+import React, { useState, useRef } from "react";
+import CalculatorLayout from "@/components/ui-custom/CalculatorLayout";
 import { Button } from "@/components/ui/button";
-import { NavLink } from "react-router-dom";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
-import { Moon, ArrowLeft } from "lucide-react";
+import { Moon } from "lucide-react";
 import { storage } from "@/utils/storage";
 import { toast } from "sonner";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { calculateSleepEfficiencyWithStatus } from "@/utils/calculators/sleep";
 import SleepEfficiencyInfoSection from "./sleep-efficiency/SleepEfficiencyInfoSection";
 import SleepEfficiencyResults from "./sleep-efficiency/SleepEfficiencyResults";
-import { HealthStatus } from "@/lib/utils";
+import { CALCULATOR_CATEGORY_THEMES } from "@/components/calculators/calculatorTheme";
+import {
+  NeoNatureCard,
+  StaleResultBanner,
+  scrollAndFocusResults,
+} from "@/components/calculators/NeoNatureResultPrimitives";
+import { cn } from "@/lib/utils";
 
-const formSchema = z.object({
-  hoursInBed: z.number().min(1, "Hours in bed must be at least 1").max(24, "Hours in bed must be at most 24"),
-  minutesInBed: z.number().min(0, "Minutes must be between 0-59").max(59, "Minutes must be between 0-59"),
-  hoursSleeping: z.number().min(0, "Hours sleeping must be at least 0").max(24, "Hours sleeping must be at most 24"),
-  minutesSleeping: z.number().min(0, "Minutes must be between 0-59").max(59, "Minutes must be between 0-59"),
-}).refine((data) => {
-  const totalInBed = data.hoursInBed * 60 + data.minutesInBed;
-  const totalSleeping = data.hoursSleeping * 60 + data.minutesSleeping;
-  return totalSleeping <= totalInBed;
-}, {
-  message: "Sleep time cannot exceed time in bed",
-  path: ["hoursSleeping"]
-});
+const formSchema = z
+  .object({
+    hoursInBed: z
+      .number({ invalid_type_error: "Enter hours" })
+      .min(1, "Hours in bed must be at least 1")
+      .max(24, "Hours in bed must be at most 24"),
+    minutesInBed: z
+      .number({ invalid_type_error: "Enter minutes" })
+      .min(0, "Minutes must be between 0 and 59")
+      .max(59, "Minutes must be between 0 and 59"),
+    hoursSleeping: z
+      .number({ invalid_type_error: "Enter hours" })
+      .min(0, "Hours sleeping must be at least 0")
+      .max(24, "Hours sleeping must be at most 24"),
+    minutesSleeping: z
+      .number({ invalid_type_error: "Enter minutes" })
+      .min(0, "Minutes must be between 0 and 59")
+      .max(59, "Minutes must be between 0 and 59"),
+  })
+  .refine(
+    (data) => {
+      const totalInBed = data.hoursInBed * 60 + data.minutesInBed;
+      const totalSleeping = data.hoursSleeping * 60 + data.minutesSleeping;
+      return totalSleeping <= totalInBed;
+    },
+    {
+      message: "Time sleeping cannot exceed time spent in bed",
+      path: ["hoursSleeping"],
+    }
+  );
 
 type FormValues = z.infer<typeof formSchema>;
 
+const serifFont = {
+  fontFamily: '"Playfair Display", Georgia, serif',
+};
+
 const SleepEfficiencyCalculator = () => {
-  const [efficiencyResult, setEfficiencyResult] = useState<{ value: number; status: string; description: string } | null>(null);
-  
+  const [efficiencyResult, setEfficiencyResult] = useState<{
+    value: number;
+    status: string;
+    description: string;
+    timeInBed: number;
+    timeSleeping: number;
+  } | null>(null);
+  const [isSaved, setIsSaved] = useState(false);
+  const [lastCalculatedKey, setLastCalculatedKey] = useState("");
+
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const resultsContainerRef = useRef<HTMLDivElement>(null);
+  const theme = CALCULATOR_CATEGORY_THEMES.lifestyle;
+
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -45,188 +88,236 @@ const SleepEfficiencyCalculator = () => {
       minutesSleeping: 0,
     },
   });
-  
+
+  const [hb, mb, hs, ms] = form.watch([
+    "hoursInBed",
+    "minutesInBed",
+    "hoursSleeping",
+    "minutesSleeping",
+  ]);
+  const isStale = efficiencyResult !== null && lastCalculatedKey !== `${hb}|${mb}|${hs}|${ms}`;
+
   const onSubmit = (values: FormValues) => {
     try {
       const totalTimeInBedMinutes = values.hoursInBed * 60 + values.minutesInBed;
-      const totalSleepTimeMinutes = values.hoursSleeping * 60 + values.minutesSleeping;
-      
+      const totalSleepTimeMinutes =
+        values.hoursSleeping * 60 + values.minutesSleeping;
+
       const result = calculateSleepEfficiencyWithStatus({
         totalTimeInBedMinutes,
-        totalSleepTimeMinutes
+        totalSleepTimeMinutes,
       });
-      
+
       const formattedResult = {
         value: result.value,
         status: result.status || "neutral",
-        description: result.description || ""
+        description: result.description || "",
+        timeInBed: totalTimeInBedMinutes,
+        timeSleeping: totalSleepTimeMinutes,
       };
-      
+
       setEfficiencyResult(formattedResult);
-      
-      storage.saveMetric('sleepEfficiency', result.value);
-      
-      toast.success("Sleep efficiency calculated successfully!");
+      setLastCalculatedKey(
+        `${values.hoursInBed}|${values.minutesInBed}|${values.hoursSleeping}|${values.minutesSleeping}`
+      );
+      storage.saveMetric("sleepEfficiency", result.value);
+      setIsSaved(true);
+
+      scrollAndFocusResults(resultsContainerRef, resultHeadingRef);
     } catch (error) {
-      toast.error("Failed to calculate sleep efficiency. Please check your inputs.");
+      toast.error(
+        "Failed to calculate sleep efficiency. Please check your inputs."
+      );
       console.error(error);
     }
   };
-  
+
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      
-      <main className="flex-grow pt-24 pb-16">
-        <div className="container mx-auto px-4 md:px-6">
-          <Button variant="ghost" size="sm" asChild className="mb-6">
-            <NavLink to="/calculators" className="flex items-center">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Calculators
-            </NavLink>
-          </Button>
-          <header className="mb-10">
-            <h1 className="text-3xl font-bold mb-2 flex items-center gap-2">
-              <Moon className="h-8 w-8 text-purple-500" />
-              Sleep Efficiency Calculator
-            </h1>
-            <p className="text-muted-foreground">
-              Calculate the percentage of time in bed that you spend actually sleeping.
-            </p>
-          </header>
-          
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-5 space-y-6">
-              <Card>
-                <CardContent className="pt-6">
-                  <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                      <div className="space-y-4">
-                        <h3 className="font-medium">Time in Bed</h3>
-                        <div className="grid grid-cols-2 gap-4">
-                          <FormField
-                            control={form.control}
-                            name="hoursInBed"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Hours</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type="number"
-                                    {...field}
-                                    onChange={(e) => {
-                                      const value = parseInt(e.target.value);
-                                      if (!isNaN(value)) {
-                                        field.onChange(value);
-                                      }
-                                    }}
-                                  />
-                                </FormControl>
-                              </FormItem>
-                            )}
-                          />
-                          
-                          <FormField
-                            control={form.control}
-                            name="minutesInBed"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Minutes</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type="number"
-                                    {...field}
-                                    onChange={(e) => {
-                                      const value = parseInt(e.target.value);
-                                      if (!isNaN(value)) {
-                                        field.onChange(value);
-                                      }
-                                    }}
-                                  />
-                                </FormControl>
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-                      </div>
-                      
-                      <div className="space-y-4">
-                        <h3 className="font-medium">Time Sleeping</h3>
-                        <div className="grid grid-cols-2 gap-4">
-                          <FormField
-                            control={form.control}
-                            name="hoursSleeping"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Hours</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type="number"
-                                    {...field}
-                                    onChange={(e) => {
-                                      const value = parseInt(e.target.value);
-                                      if (!isNaN(value)) {
-                                        field.onChange(value);
-                                      }
-                                    }}
-                                  />
-                                </FormControl>
-                              </FormItem>
-                            )}
-                          />
-                          
-                          <FormField
-                            control={form.control}
-                            name="minutesSleeping"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Minutes</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type="number"
-                                    {...field}
-                                    onChange={(e) => {
-                                      const value = parseInt(e.target.value);
-                                      if (!isNaN(value)) {
-                                        field.onChange(value);
-                                      }
-                                    }}
-                                  />
-                                </FormControl>
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-                      </div>
-                      
-                      <Button type="submit" className="w-full">
-                        Calculate Sleep Efficiency
-                      </Button>
-                    </form>
-                  </Form>
-                </CardContent>
-              </Card>
-              
-              {efficiencyResult && (
-                <SleepEfficiencyResults 
-                  efficiency={efficiencyResult.value}
-                  status={efficiencyResult.status}
-                  description={efficiencyResult.description}
-                  timeInBed={form.getValues('hoursInBed') * 60 + form.getValues('minutesInBed')}
-                  timeSleeping={form.getValues('hoursSleeping') * 60 + form.getValues('minutesSleeping')}
-                />
-              )}
+    <CalculatorLayout
+      title="Sleep Efficiency Calculator"
+      description="Calculate the percentage of total time in bed spent actually asleep to evaluate sleep quality."
+      category="Sleep & Lifestyle"
+      categoryId="lifestyle"
+      calculatorId="sleep-efficiency"
+      icon={Moon}
+    >
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start text-left">
+        <div className="lg:col-span-5 space-y-6">
+          <NeoNatureCard categoryId="lifestyle">
+            <div className="p-5 sm:p-6 space-y-5">
+              <div>
+                <h2
+                  style={serifFont}
+                  className="text-lg sm:text-xl font-bold text-[#262A27]"
+                >
+                  Sleep Schedule
+                </h2>
+                <p className="text-xs sm:text-sm text-[#5E645A] mt-0.5">
+                  Enter total time in bed versus actual sleep duration
+                </p>
+              </div>
+
+              <Form {...form}>
+                <form
+                  onSubmit={form.handleSubmit(onSubmit)}
+                  className="space-y-6"
+                >
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-semibold text-[#262A27]">
+                      Time in Bed
+                    </h3>
+                    <div className="grid grid-cols-2 gap-3">
+                      <FormField
+                        control={form.control}
+                        name="hoursInBed"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs text-[#5E645A]">
+                              Hours
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                className="tabular-nums rounded-xl border-[#CFD9EA] bg-[#FAF5E4] text-[#262A27] focus-visible:ring-[#385393]"
+                                value={Number.isNaN(field.value) ? "" : field.value}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  field.onChange(
+                                    raw === "" ? NaN : parseInt(raw, 10)
+                                  );
+                                }}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="minutesInBed"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs text-[#5E645A]">
+                              Minutes
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                className="tabular-nums rounded-xl border-[#CFD9EA] bg-[#FAF5E4] text-[#262A27] focus-visible:ring-[#385393]"
+                                value={Number.isNaN(field.value) ? "" : field.value}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  field.onChange(
+                                    raw === "" ? NaN : parseInt(raw, 10)
+                                  );
+                                }}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-semibold text-[#262A27]">
+                      Time Sleeping
+                    </h3>
+                    <div className="grid grid-cols-2 gap-3">
+                      <FormField
+                        control={form.control}
+                        name="hoursSleeping"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs text-[#5E645A]">
+                              Hours
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                className="tabular-nums rounded-xl border-[#CFD9EA] bg-[#FAF5E4] text-[#262A27] focus-visible:ring-[#385393]"
+                                value={Number.isNaN(field.value) ? "" : field.value}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  field.onChange(
+                                    raw === "" ? NaN : parseInt(raw, 10)
+                                  );
+                                }}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="minutesSleeping"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs text-[#5E645A]">
+                              Minutes
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                className="tabular-nums rounded-xl border-[#CFD9EA] bg-[#FAF5E4] text-[#262A27] focus-visible:ring-[#385393]"
+                                value={Number.isNaN(field.value) ? "" : field.value}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  field.onChange(
+                                    raw === "" ? NaN : parseInt(raw, 10)
+                                  );
+                                }}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    size="lg"
+                    className={cn(
+                      "w-full min-h-[48px] rounded-full text-sm font-semibold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCF9F0]",
+                      theme.buttonBg,
+                      theme.buttonHover,
+                      theme.focusRing
+                    )}
+                  >
+                    Calculate Sleep Efficiency
+                  </Button>
+                </form>
+              </Form>
             </div>
-            
-            <div className="lg:col-span-7">
-              <SleepEfficiencyInfoSection />
+          </NeoNatureCard>
+
+          <div ref={resultsContainerRef} className="scroll-mt-24 space-y-4">
+            <StaleResultBanner visible={isStale} />
+            <div className={cn("transition-opacity duration-200", isStale && "opacity-70")}>
+              <SleepEfficiencyResults
+                efficiency={efficiencyResult?.value ?? null}
+                status={efficiencyResult?.status ?? "neutral"}
+                description={efficiencyResult?.description ?? ""}
+                timeInBed={efficiencyResult?.timeInBed ?? 0}
+                timeSleeping={efficiencyResult?.timeSleeping ?? 0}
+                isSaved={isSaved}
+                resultHeadingRef={resultHeadingRef}
+              />
             </div>
           </div>
         </div>
-      </main>
-      
-      <Footer />
-    </div>
+
+        <div className="lg:col-span-7">
+          <SleepEfficiencyInfoSection />
+        </div>
+      </div>
+    </CalculatorLayout>
   );
 };
 

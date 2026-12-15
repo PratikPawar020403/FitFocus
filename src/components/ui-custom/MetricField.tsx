@@ -1,11 +1,12 @@
-
 import React, { useState, useEffect } from "react";
-import {
-  Slider as SliderPrimitive,
-} from "@/components/ui/slider";
+import { Slider as SliderPrimitive } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn, clampValue } from "@/lib/utils";
+import {
+  ActiveCalculatorCategory,
+  CALCULATOR_CATEGORY_THEMES,
+} from "@/components/calculators/calculatorTheme";
 
 interface MetricFieldProps {
   label: string;
@@ -20,6 +21,9 @@ interface MetricFieldProps {
   showSlider?: boolean;
   icon?: React.ComponentType<{ className?: string }>;
   tooltip?: string;
+  categoryId?: ActiveCalculatorCategory;
+  error?: string;
+  inputRef?: React.RefObject<HTMLInputElement>;
 }
 
 const MetricField: React.FC<MetricFieldProps> = ({
@@ -35,11 +39,18 @@ const MetricField: React.FC<MetricFieldProps> = ({
   showSlider = true,
   icon: Icon,
   tooltip,
+  categoryId,
+  error,
+  inputRef,
 }) => {
   const [inputValue, setInputValue] = useState<string>(value.toFixed(decimals));
+  const fieldId = React.useId();
+  const theme = categoryId ? CALCULATOR_CATEGORY_THEMES[categoryId] : undefined;
 
   useEffect(() => {
-    setInputValue(value.toFixed(decimals));
+    if (Number.isFinite(value)) {
+      setInputValue(value.toFixed(decimals));
+    }
   }, [value, decimals]);
 
   const handleSliderChange = (newValue: number[]) => {
@@ -50,27 +61,23 @@ const MetricField: React.FC<MetricFieldProps> = ({
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
     setInputValue(newValue);
-    
-    // Only update parent state when the input is a valid number
-    if (newValue && !isNaN(parseFloat(newValue))) {
+
+    if (newValue === "") {
+      onChange(NaN);
+      return;
+    }
+
+    if (!isNaN(parseFloat(newValue))) {
       const numericValue = parseFloat(newValue);
-      const validValue = clampValue(numericValue, min, max);
-      
-      // Don't update the slider immediately for better UX, 
-      // only when input is blurred or Enter is pressed
-      if (numericValue === validValue) {
-        onChange(validValue);
-      }
+      onChange(numericValue);
     }
   };
 
   const handleInputBlur = () => {
     if (inputValue === "" || isNaN(parseFloat(inputValue))) {
-      // Reset to previous valid value
-      setInputValue(value.toFixed(decimals));
       return;
     }
-    
+
     const numericValue = parseFloat(inputValue);
     const validValue = clampValue(numericValue, min, max);
     setInputValue(validValue.toFixed(decimals));
@@ -83,36 +90,101 @@ const MetricField: React.FC<MetricFieldProps> = ({
     }
   };
 
-  // Slider props to match our styling
-  const sliderProps = {
-    defaultValue: [value],
-    value: [value],
-    min,
-    max,
-    step,
-    onValueChange: handleSliderChange,
-    className: "my-4",
-  };
-
   return (
-    <div className={cn("space-y-2", className)}>
-      <div className="flex justify-between items-center">
-        <Label className="text-sm font-medium">{label}</Label>
-        <div className="flex items-center space-x-2">
+    <div className={cn("space-y-2.5 text-left", className)}>
+      <div className="flex justify-between items-center gap-3">
+        <div className="flex items-center gap-2 min-w-0">
+          {Icon && (
+            <Icon
+              className={cn(
+                "h-4 w-4 shrink-0",
+                theme ? theme.iconColor : "text-muted-foreground"
+              )}
+            />
+          )}
+          <Label
+            htmlFor={fieldId}
+            className={cn(
+              "text-sm font-medium",
+              theme ? "text-[#262A27]" : "text-foreground"
+            )}
+          >
+            {label}
+          </Label>
+        </div>
+        <div
+          className={cn(
+            "flex items-center rounded-xl border px-3 h-10 focus-within:ring-2 focus-within:ring-offset-1",
+            error
+              ? "border-[#B95232] bg-[#FBF0EB] focus-within:ring-[#B95232]"
+              : theme
+                ? theme.inputRing
+                : "border-input bg-background focus-within:ring-ring"
+          )}
+        >
           <Input
+            ref={inputRef}
+            id={fieldId}
             type="text"
+            inputMode="decimal"
+            aria-invalid={Boolean(error)}
             value={inputValue}
             onChange={handleInputChange}
             onBlur={handleInputBlur}
             onKeyDown={handleKeyDown}
-            className="w-20 h-8 text-center text-sm"
+            title={tooltip}
+            className={cn(
+              "w-16 h-7 border-0 bg-transparent p-0 text-right text-sm font-semibold tabular-nums focus-visible:ring-0 focus-visible:ring-offset-0",
+              theme && "text-[#262A27]"
+            )}
           />
-          {unit && <span className="text-sm text-muted-foreground">{unit}</span>}
+          {unit && (
+            <span
+              className={cn(
+                "ml-1.5 text-xs font-medium select-none",
+                theme ? "text-[#5E645A]" : "text-muted-foreground"
+              )}
+            >
+              {unit}
+            </span>
+          )}
         </div>
       </div>
-      
+
+      {error && (
+        <p role="alert" className="text-xs font-medium text-[#B14E2F]">
+          {error}
+        </p>
+      )}
+
       {showSlider && (
-        <SliderPrimitive {...sliderProps} />
+        <div className="space-y-1">
+          <SliderPrimitive
+            value={[Math.max(min, Math.min(max, value || min))]}
+            min={min}
+            max={max}
+            step={step}
+            onValueChange={handleSliderChange}
+            aria-label={label}
+            className="py-2"
+            trackClassName={theme ? cn("h-2.5", theme.sliderTrack) : undefined}
+            rangeClassName={theme?.sliderRange}
+            thumbClassName={theme ? cn("h-5 w-5 shadow-sm", theme.sliderThumb) : undefined}
+          />
+          <div
+            className={cn(
+              "flex justify-between text-[11px] tabular-nums",
+              theme ? "text-[#6B7066]" : "text-muted-foreground"
+            )}
+          >
+            <span>
+              {min} {unit}
+            </span>
+            <span>
+              {max} {unit}
+            </span>
+          </div>
+        </div>
       )}
     </div>
   );

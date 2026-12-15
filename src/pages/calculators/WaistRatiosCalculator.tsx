@@ -1,256 +1,212 @@
-
-import React, { useState, useEffect } from "react";
-import { ArrowLeft } from "lucide-react";
-import { Link } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
+import React, { useState, useEffect, useRef } from "react";
+import { Ruler } from "lucide-react";
+import CalculatorLayout from "@/components/ui-custom/CalculatorLayout";
 import { storage } from "@/utils/storage";
-import { HealthStatus, showToast } from "@/lib/utils";
-import { 
-  calculateWHR, 
-  calculateWHtR, 
+import { cn, HealthStatus, showToast } from "@/lib/utils";
+import {
+  calculateWHR,
+  calculateWHtR,
   calculateABSI,
   calculateBRI,
-  getWHRStatus, 
+  getWHRStatus,
   getWHtRStatus,
   getABSIStatus,
-  getBRIStatus
+  getBRIStatus,
 } from "@/utils/calculators";
-import { validateMeasurement, calculateMetabolicRiskScore } from "@/utils/metricHelpers";
+import { calculateMetabolicRiskScore } from "@/utils/metricHelpers";
 import WaistRatiosForm from "./waist-ratios/WaistRatiosForm";
 import WaistRatiosResults from "./waist-ratios/WaistRatiosResults";
+import {
+  NeoNatureCard,
+  NeoNatureNote,
+  SavedToDashboardBadge,
+  StaleResultBanner,
+  scrollAndFocusResults,
+} from "@/components/calculators/NeoNatureResultPrimitives";
+
+const serifFont = {
+  fontFamily: '"Playfair Display", Georgia, serif',
+};
 
 const WaistRatiosCalculator = () => {
-  const [waist, setWaist] = useState<number>(0);
-  const [hip, setHip] = useState<number>(0);
-  const [height, setHeight] = useState<number>(0);
-  const [weight, setWeight] = useState<number>(0);
-  const [gender, setGender] = useState<'male' | 'female'>('male');
-  const [age, setAge] = useState<number>(0);
-  
+  const [waist, setWaist] = useState<number>(82);
+  const [hip, setHip] = useState<number>(96);
+  const [height, setHeight] = useState<number>(175);
+  const [weight, setWeight] = useState<number>(72);
+  const [gender, setGender] = useState<"male" | "female">("male");
+  const [age, setAge] = useState<number>(30);
+
+  const [hasCalculated, setHasCalculated] = useState(false);
   const [whr, setWHR] = useState<number>(0);
   const [whtr, setWHtR] = useState<number>(0);
   const [absi, setABSI] = useState<number>(0);
   const [bri, setBRI] = useState<number>(0);
   const [compositeRisk, setCompositeRisk] = useState<number>(0);
-  const [whrStatus, setWHRStatus] = useState<HealthStatus>('neutral');
-  const [whtrStatus, setWHtRStatus] = useState<HealthStatus>('neutral');
-  const [absiStatus, setABSIStatus] = useState<HealthStatus>('neutral');
-  const [briStatus, setBRIStatus] = useState<HealthStatus>('neutral');
+  const [whrStatus, setWHRStatus] = useState<HealthStatus>("neutral");
+  const [whtrStatus, setWHtRStatus] = useState<HealthStatus>("neutral");
+  const [absiStatus, setABSIStatus] = useState<HealthStatus>("neutral");
+  const [briStatus, setBRIStatus] = useState<HealthStatus>("neutral");
+  const [resultGender, setResultGender] = useState<"male" | "female">("male");
+  const [resultAge, setResultAge] = useState<number>(30);
+  const [isSaved, setIsSaved] = useState(false);
+  const [lastCalculatedKey, setLastCalculatedKey] = useState<string>("");
+
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const resultsContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const profile = storage.getProfile();
-    const metrics = storage.getMetrics();
-    
     if (profile.waist) setWaist(profile.waist);
     if (profile.hip) setHip(profile.hip);
     if (profile.height) setHeight(profile.height);
     if (profile.weight) setWeight(profile.weight);
     if (profile.age) setAge(profile.age);
-    if (profile.gender === 'male' || profile.gender === 'female') {
+    if (profile.gender === "male" || profile.gender === "female") {
       setGender(profile.gender);
-    }
-    
-    if (metrics.whr) setWHR(metrics.whr);
-    if (metrics.whtr) setWHtR(metrics.whtr);
-    if (metrics.absi) setABSI(metrics.absi);
-    if (metrics.bri) setBRI(metrics.bri);
-    
-    if (metrics.whr && (profile.gender === 'male' || profile.gender === 'female')) {
-      setWHRStatus(getWHRStatus(metrics.whr, profile.gender));
-    }
-    if (metrics.whtr) {
-      setWHtRStatus(getWHtRStatus(metrics.whtr));
-    }
-    if (metrics.absi && (profile.gender === 'male' || profile.gender === 'female')) {
-      setABSIStatus(getABSIStatus(metrics.absi, profile.gender, profile.age));
-    }
-    if (metrics.bri) {
-      setBRIStatus(getBRIStatus(metrics.bri));
     }
   }, []);
 
-  useEffect(() => {
-    // Input validation (Fix #6)
-    const validateInputs = () => {
-      let isValid = true;
-      
-      if (waist > 0) {
-        isValid = isValid && validateMeasurement(waist, 50, 200, "Waist");
-      }
-      
-      if (hip > 0) {
-        isValid = isValid && validateMeasurement(hip, 60, 200, "Hip");
-      }
-      
-      if (height > 0) {
-        isValid = isValid && validateMeasurement(height, 100, 250, "Height");
-      }
-      
-      if (weight > 0) {
-        isValid = isValid && validateMeasurement(weight, 30, 300, "Weight");
-      }
-      
-      return isValid;
-    };
-    
-    // Proceed only if inputs are valid
-    if (!validateInputs()) {
-      showToast("Please check your measurements - some values appear to be outside realistic ranges.", "warning");
-      return;
+  const currentKey = `${waist}|${hip}|${height}|${weight}|${gender}|${age}`;
+  const isStale = hasCalculated && lastCalculatedKey !== currentKey;
+
+  const handleCalculate = () => {
+    try {
+      const calculatedWHR = calculateWHR({ waist, hip, gender });
+      const calculatedWHtR = calculateWHtR({ waist, height });
+      const calculatedABSI = calculateABSI({ waist, height, weight, gender, age });
+      const calculatedBRI = calculateBRI({ waist, height });
+
+      const heightInM = height / 100;
+      const bmi = weight / (heightInM * heightInM);
+      const riskScore = calculateMetabolicRiskScore(
+        bmi,
+        calculatedABSI,
+        calculatedBRI
+      );
+
+      setWHR(calculatedWHR);
+      setWHRStatus(getWHRStatus(calculatedWHR, gender));
+      setWHtR(calculatedWHtR);
+      setWHtRStatus(getWHtRStatus(calculatedWHtR));
+      setABSI(calculatedABSI);
+      setABSIStatus(getABSIStatus(calculatedABSI, gender, age));
+      setBRI(calculatedBRI);
+      setBRIStatus(getBRIStatus(calculatedBRI));
+      setCompositeRisk(riskScore);
+      setResultGender(gender);
+      setResultAge(age);
+      setHasCalculated(true);
+      setLastCalculatedKey(currentKey);
+
+      storage.saveMetric("whr", calculatedWHR);
+      storage.saveMetric("whtr", calculatedWHtR);
+      storage.saveMetric("absi", calculatedABSI);
+      storage.saveMetric("bri", calculatedBRI);
+      storage.saveMetric("compositeRisk", riskScore);
+      storage.saveProfile({ waist, hip, height, weight, gender, age });
+      setIsSaved(true);
+
+      scrollAndFocusResults(resultsContainerRef, resultHeadingRef);
+    } catch (error) {
+      console.error("Error calculating waist ratios:", error);
+      showToast("Error calculating waist ratios. Please check your inputs.", "error");
     }
-    
-    if (waist > 0 && hip > 0) {
-      try {
-        const calculatedWHR = calculateWHR({ waist, hip, gender });
-        setWHR(calculatedWHR);
-        setWHRStatus(getWHRStatus(calculatedWHR, gender));
-        
-        storage.saveMetric('whr', calculatedWHR);
-      } catch (error) {
-        console.error("Error calculating WHR:", error);
-        showToast("Error calculating Waist-to-Hip Ratio", "error");
-      }
-    }
-    
-    if (waist > 0 && height > 0) {
-      try {
-        const calculatedWHtR = calculateWHtR({ waist, height });
-        setWHtR(calculatedWHtR);
-        setWHtRStatus(getWHtRStatus(calculatedWHtR));
-        
-        storage.saveMetric('whtr', calculatedWHtR);
-      } catch (error) {
-        console.error("Error calculating WHtR:", error);
-        showToast("Error calculating Waist-to-Height Ratio", "error");
-      }
-    }
-    
-    if (waist > 0 && height > 0 && weight > 0) {
-      try {
-        const calculatedABSI = calculateABSI({ waist, height, weight, gender, age });
-        setABSI(calculatedABSI);
-        setABSIStatus(getABSIStatus(calculatedABSI, gender, age));
-        
-        storage.saveMetric('absi', calculatedABSI);
-        
-        const calculatedBRI = calculateBRI({ waist, height });
-        setBRI(calculatedBRI);
-        setBRIStatus(getBRIStatus(calculatedBRI));
-        
-        storage.saveMetric('bri', calculatedBRI);
-        
-        // Calculate BMI for composite risk score (Fix #7)
-        const heightInM = height / 100;
-        const bmi = weight / (heightInM * heightInM);
-        
-        // Calculate composite risk score (Fix #7)
-        const riskScore = calculateMetabolicRiskScore(bmi, calculatedABSI, calculatedBRI);
-        setCompositeRisk(riskScore);
-        storage.saveMetric('compositeRisk', riskScore);
-      } catch (error) {
-        console.error("Error calculating body shape indices:", error);
-        showToast("Error calculating body shape indices", "error");
-      }
-    }
-    
-    storage.saveProfile({
-      waist,
-      hip,
-      height,
-      weight,
-      gender,
-      age
-    });
-  }, [waist, hip, height, weight, gender, age]);
+  };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      
-      <main className="flex-grow pt-24 pb-16">
-        <div className="container mx-auto px-4 md:px-6">
-          <Link to="/calculators" className="inline-flex items-center mb-6 text-sm text-muted-foreground hover:text-foreground transition-colors">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Calculators
-          </Link>
-          
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Waist Ratio Calculators</CardTitle>
-                <CardDescription>
-                  Calculate your Waist-to-Hip Ratio (WHR), Waist-to-Height Ratio (WHtR), 
-                  A Body Shape Index (ABSI), and Body Roundness Index (BRI) to assess health risks.
-                </CardDescription>
-              </CardHeader>
-              
-              <CardContent className="space-y-4">
-                <WaistRatiosForm
-                  waist={waist}
-                  setWaist={setWaist}
-                  hip={hip}
-                  setHip={setHip}
-                  height={height}
-                  setHeight={setHeight}
-                  weight={weight}
-                  setWeight={setWeight}
-                  gender={gender}
-                  setGender={setGender}
-                  age={age}
-                  setAge={setAge}
-                  whr={whr}
-                  whtr={whtr}
-                />
-              </CardContent>
-            </Card>
-            
-            <div className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Your Waist Ratio Results</CardTitle>
-                  <CardDescription>
-                    These ratios help assess your body fat distribution and potential health risks.
-                  </CardDescription>
-                </CardHeader>
-                
-                <CardContent className="space-y-6">
-                  <WaistRatiosResults
-                    whr={whr}
-                    whtr={whtr}
-                    absi={absi}
-                    bri={bri}
-                    whrStatus={whrStatus}
-                    whtrStatus={whtrStatus}
-                    absiStatus={absiStatus}
-                    briStatus={briStatus}
-                    gender={gender}
-                    age={age}
-                  />
-                </CardContent>
-              </Card>
-              
-              {compositeRisk > 0 && (
-                <Card className="border-l-4 border-l-blue-500">
-                  <CardContent className="p-4">
-                    <h3 className="font-medium text-blue-600 dark:text-blue-400">Composite Risk Score</h3>
-                    <p className="text-sm mt-1">
-                      Your composite metabolic risk score is {compositeRisk.toFixed(2)}. This combines BMI, ABSI, and BRI to provide a more comprehensive health risk assessment.
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-2">
-                      Formula: 0.3 × (BMI/30) + 0.4 × (ABSI/0.08) + 0.3 × (BRI/7)
-                    </p>
-                  </CardContent>
-                </Card>
-              )}
+    <CalculatorLayout
+      title="Waist Ratios Calculator"
+      description="Calculate Waist-to-Hip Ratio (WHR), Waist-to-Height Ratio (WHtR), A Body Shape Index (ABSI), and Body Roundness Index (BRI)."
+      category="Body Composition"
+      categoryId="body-composition"
+      calculatorId="waist-ratios"
+      icon={Ruler}
+    >
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start text-left">
+        <NeoNatureCard categoryId="body-composition" className="lg:col-span-5">
+          <div className="p-5 sm:p-6 space-y-5">
+            <div>
+              <h2
+                style={serifFont}
+                className="text-lg sm:text-xl font-bold text-[#262A27]"
+              >
+                Your Measurements
+              </h2>
+              <p className="text-xs sm:text-sm text-[#5E645A] mt-0.5">
+                Adjust sliders or enter exact measurements
+              </p>
             </div>
+            <WaistRatiosForm
+              waist={waist}
+              setWaist={setWaist}
+              hip={hip}
+              setHip={setHip}
+              height={height}
+              setHeight={setHeight}
+              weight={weight}
+              setWeight={setWeight}
+              gender={gender}
+              setGender={setGender}
+              age={age}
+              setAge={setAge}
+              onCalculate={handleCalculate}
+            />
           </div>
+        </NeoNatureCard>
+
+        <div
+          ref={resultsContainerRef}
+          className="lg:col-span-7 lg:sticky lg:top-24 space-y-5 min-w-0 scroll-mt-24"
+        >
+          <NeoNatureCard categoryId="body-composition">
+            <div className="p-5 sm:p-6 space-y-5">
+              <div>
+                <h2
+                  ref={resultHeadingRef}
+                  tabIndex={-1}
+                  style={serifFont}
+                  className="text-lg sm:text-xl font-bold text-[#262A27] focus:outline-none"
+                >
+                  Your Waist Ratio Results
+                </h2>
+                <p className="text-xs sm:text-sm text-[#5E645A] mt-0.5">
+                  Indices assessing abdominal fat distribution and cardiometabolic risk
+                </p>
+              </div>
+
+              <StaleResultBanner visible={isStale} />
+
+              <div className={cn("transition-opacity duration-200", isStale && "opacity-70")}>
+                <WaistRatiosResults
+                  whr={hasCalculated ? whr : 0}
+                  whtr={hasCalculated ? whtr : 0}
+                  absi={hasCalculated ? absi : 0}
+                  bri={hasCalculated ? bri : 0}
+                  whrStatus={whrStatus}
+                  whtrStatus={whtrStatus}
+                  absiStatus={absiStatus}
+                  briStatus={briStatus}
+                  gender={resultGender}
+                  age={resultAge}
+                />
+              </div>
+
+              <SavedToDashboardBadge visible={isSaved} />
+            </div>
+          </NeoNatureCard>
+
+          {hasCalculated && compositeRisk > 0 && (
+            <NeoNatureNote
+              title={`Composite Risk Score: ${compositeRisk.toFixed(2)}`}
+              tone="category"
+              categoryId="body-composition"
+            >
+              Combines BMI, ABSI, and BRI into an integrated metabolic risk indicator. Formula: 0.3 × (BMI / 30) + 0.4 × (ABSI / 0.08) + 0.3 × (BRI / 7)
+            </NeoNatureNote>
+          )}
         </div>
-      </main>
-      
-      <Footer />
-    </div>
+      </div>
+    </CalculatorLayout>
   );
 };
 

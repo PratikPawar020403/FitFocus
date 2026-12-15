@@ -63,21 +63,21 @@ const SummaryContent: React.FC<SummaryContentProps> = ({
       if (metrics.bmi < underweightThreshold) {
         summaryPoints.push({
           type: 'warning',
-          title: 'Underweight BMI',
+          title: 'BMI is on the low side',
           content: `Your BMI of ${formatMetricWithUnit(metrics.bmi, 'kg/m²')} indicates you may be underweight. Consider consulting with a healthcare provider.`,
           citation: isSenior ? "Winter JE, et al. Age and Ageing, 2014. BMI and all-cause mortality in older adults." : undefined
         });
       } else if (metrics.bmi >= overweightThreshold) {
         summaryPoints.push({
           type: 'warning',
-          title: 'Elevated BMI',
+          title: 'BMI is above range',
           content: `Your BMI of ${formatMetricWithUnit(metrics.bmi, 'kg/m²')} is above the healthy range. Consider focusing on balanced nutrition and regular physical activity.`,
           citation: isAsian ? "WHO Expert Consultation. Lancet, 2004. Appropriate body-mass index for Asian populations." : undefined
         });
       } else {
         summaryPoints.push({
           type: 'optimal',
-          title: 'Healthy BMI',
+          title: 'BMI is in range',
           content: `Your BMI of ${formatMetricWithUnit(metrics.bmi, 'kg/m²')} is within the healthy range. Keep maintaining your current lifestyle habits.`,
         });
       }
@@ -88,21 +88,21 @@ const SummaryContent: React.FC<SummaryContentProps> = ({
       if (metrics.bri < 3.5) {
         summaryPoints.push({
           type: 'optimal',
-          title: 'Low-Risk Body Shape',
+          title: 'Body shape looks steady',
           content: `Your Body Roundness Index (BRI) of ${formatMetricWithUnit(metrics.bri, '')} indicates a lower risk profile for cardiovascular and metabolic conditions.`,
           citation: "Thomas DM, et al. JAMA Network Open, 2024. Body Roundness Index: Updated evidence-based thresholds for cardiovascular and metabolic risk assessment."
         });
       } else if (metrics.bri < 7) {
         summaryPoints.push({
           type: 'warning',
-          title: 'Moderate-Risk Body Shape',
+          title: 'Body shape: worth a look',
           content: `Your Body Roundness Index (BRI) of ${formatMetricWithUnit(metrics.bri, '')} indicates a moderate risk profile. Consider focusing on waist circumference reduction.`,
           citation: "Thomas DM, et al. JAMA Network Open, 2024. Body Roundness Index: Updated evidence-based thresholds for cardiovascular and metabolic risk assessment."
         });
       } else {
         summaryPoints.push({
           type: 'risk',
-          title: 'High-Risk Body Shape',
+          title: 'Body shape: needs care',
           content: `Your Body Roundness Index (BRI) of ${formatMetricWithUnit(metrics.bri, '')} indicates elevated health risks. Consider consulting a healthcare provider for a comprehensive assessment.`,
           citation: "Thomas DM, et al. JAMA Network Open, 2024. Body Roundness Index: Updated evidence-based thresholds for cardiovascular and metabolic risk assessment."
         });
@@ -129,13 +129,13 @@ const SummaryContent: React.FC<SummaryContentProps> = ({
       if (metrics.bodyFatPercentage < lowThreshold) {
         summaryPoints.push({
           type: 'warning',
-          title: 'Low Body Fat',
+          title: 'Body fat is on the low side',
           content: `Your body fat of ${formatMetricWithUnit(metrics.bodyFatPercentage, '%')} is below the essential fat threshold. This may impact hormone function and overall health.`,
         });
       } else if (metrics.bodyFatPercentage > highThreshold) {
         summaryPoints.push({
           type: 'warning',
-          title: 'Elevated Body Fat',
+          title: 'Body fat is above range',
           content: `Your body fat of ${formatMetricWithUnit(metrics.bodyFatPercentage, '%')} is above recommended levels. Consider focusing on both nutrition and exercise.`,
         });
       }
@@ -155,14 +155,14 @@ const SummaryContent: React.FC<SummaryContentProps> = ({
       if (metrics.absi < lowThreshold) {
         summaryPoints.push({
           type: 'optimal',
-          title: 'Favorable Body Shape Distribution',
+          title: 'Favorable waist distribution',
           content: `Your A Body Shape Index (ABSI) of ${formatMetricWithUnit(metrics.absi, '', 5)} indicates a healthy fat distribution with lower mortality risk.`,
           citation: "Krakauer NY, Krakauer JC. PLoS One, 2012. A new body shape index predicts mortality hazard independently of body mass index."
         });
       } else if (metrics.absi >= highThreshold) {
         summaryPoints.push({
           type: 'warning',
-          title: 'Concerning Body Shape Distribution',
+          title: 'Waist distribution: worth a look',
           content: `Your A Body Shape Index (ABSI) of ${formatMetricWithUnit(metrics.absi, '', 5)} suggests central obesity which may increase health risks even with a normal BMI.`,
           citation: "Krakauer NY, Krakauer JC. PLoS One, 2012. A new body shape index predicts mortality hazard independently of body mass index."
         });
@@ -175,21 +175,21 @@ const SummaryContent: React.FC<SummaryContentProps> = ({
       if (riskScore < 0.7) {
         summaryPoints.push({
           type: 'optimal',
-          title: 'Low Composite Metabolic Risk',
+          title: 'Low composite risk',
           content: `Your composite risk score of ${formatMetricWithUnit(riskScore, '', 2)} indicates lower overall metabolic health risks based on multiple body metrics.`,
           citation: "Integrated assessment approach combining multiple metrics for comprehensive health risk evaluation."
         });
       } else if (riskScore >= 0.7 && riskScore < 1.2) {
         summaryPoints.push({
           type: 'warning',
-          title: 'Moderate Composite Metabolic Risk',
+          title: 'Moderate composite risk',
           content: `Your composite risk score of ${formatMetricWithUnit(riskScore, '', 2)} suggests moderate metabolic health risks. Consider lifestyle modifications.`,
           citation: "Integrated assessment approach combining multiple metrics for comprehensive health risk evaluation."
         });
       } else {
         summaryPoints.push({
           type: 'risk',
-          title: 'High Composite Metabolic Risk',
+          title: 'Elevated composite risk',
           content: `Your composite risk score of ${formatMetricWithUnit(riskScore, '', 2)} indicates higher metabolic health risks. Consider consulting a healthcare provider.`,
           citation: "Integrated assessment approach combining multiple metrics for comprehensive health risk evaluation."
         });

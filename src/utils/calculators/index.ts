@@ -32,11 +32,15 @@ export {
   calculateKarvonenTHR,
   getRHRStatus,
   getRHRWithStatus,
-  getRHRDescription,
+  getRHRDescription
+} from './fitness';
+
+// Export unified 2-bracket daily steps functions
+export {
   getStepsStatus,
   getStepsWithStatus,
   getStepsDescription
-} from './fitness';
+} from './activity';
 
 // Export strength calculations for Wilks coefficient
 export {
@@ -48,5 +52,4 @@ export {
 
 // Export additional metric calculation functions
 export * from './hydration';
-export * from './activity';
 export * from './sleep';

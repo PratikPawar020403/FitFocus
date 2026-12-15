@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { storage, UserMetrics } from "@/utils/storage";
-import { toast } from "sonner";
 import DashboardLoading from "@/components/dashboard/DashboardLoading";
 import EmptyDashboard from "@/components/dashboard/EmptyDashboard";
 import MetricsSection from "@/components/dashboard/MetricsSection";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
+import { DashboardHeaderBlobs } from "@/components/dashboard/DashboardHeaderBlobs";
+import { cn } from "@/lib/utils";
 
 interface DashboardProfile {
-  gender?: 'male' | 'female';
+  gender?: "male" | "female";
   age?: number;
   weight?: number;
   height?: number;
@@ -18,108 +20,110 @@ interface DashboardProfile {
   neck?: number;
   wrist?: number;
   restingHR?: number;
-  activityLevel?: 'sedentary' | 'light' | 'moderate' | 'active' | 'very-active' | 'extra-active';
+  activityLevel?:
+    | "sedentary"
+    | "light"
+    | "moderate"
+    | "active"
+    | "very-active"
+    | "extra-active";
 }
 
-const SESSION_KEY = 'current-health-session';
+const grainStyle: React.CSSProperties = {
+  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23g)' opacity='0.035'/%3E%3C/svg%3E")`,
+};
+
+const WaveDivider = ({
+  topColor,
+  bottomColor,
+  flip = false,
+}: {
+  topColor: string;
+  bottomColor: string;
+  flip?: boolean;
+}) => (
+  <div
+    aria-hidden="true"
+    className="w-full overflow-hidden leading-none select-none pointer-events-none"
+    style={{ backgroundColor: topColor }}
+  >
+    <svg
+      viewBox="0 0 1440 44"
+      preserveAspectRatio="none"
+      className={cn("block w-full h-5 sm:h-7 md:h-9", flip && "scale-x-[-1]")}
+    >
+      <path
+        d="M0,20 C240,42 480,4 740,22 C1000,40 1240,8 1440,24 L1440,44 L0,44 Z"
+        fill={bottomColor}
+      />
+    </svg>
+  </div>
+);
 
 const Dashboard = () => {
   const [metrics, setMetrics] = useState<UserMetrics>({});
   const [profile, setProfile] = useState<DashboardProfile>({});
   const [loading, setLoading] = useState(true);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
-    // Check if this is a new session
-    const isNewSession = !sessionStorage.getItem(SESSION_KEY);
-    
-    if (isNewSession) {
-      // Clear all metrics from storage when starting a new session
-      storage.clearAll();
-      
-      // Set session flag to track this browser session
-      sessionStorage.setItem(SESSION_KEY, 'active');
-      
-      // Initialize with empty states
-      setMetrics({});
-      setProfile({});
-      
-      // Show welcome toast on first visit
-      setTimeout(() => {
-        toast.info("Welcome to your health dashboard! Start by using our calculators to track your metrics.", {
-          duration: 5000,
-        });
-        sessionStorage.setItem("has-visited-dashboard", "true");
-      }, 1000);
-      
-      setLoading(false);
-    } else {
-      // Not a new session, load metrics from storage
-      const loadMetrics = () => {
-        const storedMetrics = storage.getMetrics();
-        const storedProfile = storage.getProfile();
-        
-        // Check if we have any valid metrics (not just lastUpdated)
-        const hasValidMetrics = Object.keys(storedMetrics).length > 0 && 
-          Object.keys(storedMetrics).some(key => key !== 'lastUpdated');
-        
-        if (hasValidMetrics) {
-          // Use stored metrics if they exist
-          setMetrics(storedMetrics);
-          
-          // Extract relevant profile fields
-          const dashboardProfile: DashboardProfile = {};
-          if (storedProfile.gender && ['male', 'female'].includes(storedProfile.gender)) {
-            dashboardProfile.gender = storedProfile.gender as 'male' | 'female';
-          }
-          if (storedProfile.age) dashboardProfile.age = storedProfile.age;
-          if (storedProfile.weight) dashboardProfile.weight = storedProfile.weight;
-          if (storedProfile.height) dashboardProfile.height = storedProfile.height;
-          if (storedProfile.waist) dashboardProfile.waist = storedProfile.waist;
-          if (storedProfile.hip) dashboardProfile.hip = storedProfile.hip;
-          if (storedProfile.neck) dashboardProfile.neck = storedProfile.neck;
-          if (storedProfile.wrist) dashboardProfile.wrist = storedProfile.wrist;
-          if (storedProfile.restingHR) dashboardProfile.restingHR = storedProfile.restingHR;
-          if (storedProfile.activityLevel) dashboardProfile.activityLevel = storedProfile.activityLevel;
-          
-          setProfile(dashboardProfile);
-        }
-        
-        setLoading(false);
-      };
-      
-      // Load metrics
-      loadMetrics();
-      
-      // Set up a listener for storage changes from other tabs/windows
-      const handleStorageChange = (event: StorageEvent) => {
-        if (event.key && event.key.startsWith('health-metrics-')) {
-          loadMetrics();
-        }
-      };
-      
-      window.addEventListener('storage', handleStorageChange);
-      
-      // This will run when component is unmounted
-      return () => {
-        window.removeEventListener('storage', handleStorageChange);
-      };
+    const storedMetrics = storage.getMetrics();
+    const storedProfile = storage.getProfile();
+
+    const hasValidMetrics =
+      Object.keys(storedMetrics).length > 0 &&
+      Object.keys(storedMetrics).some((key) => key !== "lastUpdated");
+
+    if (hasValidMetrics) {
+      setMetrics(storedMetrics);
+
+      const dashboardProfile: DashboardProfile = {};
+      if (
+        storedProfile.gender &&
+        ["male", "female"].includes(storedProfile.gender)
+      ) {
+        dashboardProfile.gender = storedProfile.gender as "male" | "female";
+      }
+      if (storedProfile.age) dashboardProfile.age = storedProfile.age;
+      if (storedProfile.weight) dashboardProfile.weight = storedProfile.weight;
+      if (storedProfile.height) dashboardProfile.height = storedProfile.height;
+      if (storedProfile.waist) dashboardProfile.waist = storedProfile.waist;
+      if (storedProfile.hip) dashboardProfile.hip = storedProfile.hip;
+      if (storedProfile.neck) dashboardProfile.neck = storedProfile.neck;
+      if (storedProfile.wrist) dashboardProfile.wrist = storedProfile.wrist;
+      if (storedProfile.restingHR)
+        dashboardProfile.restingHR = storedProfile.restingHR;
+      if (storedProfile.activityLevel)
+        dashboardProfile.activityLevel = storedProfile.activityLevel;
+
+      setProfile(dashboardProfile);
     }
+
+    setLoading(false);
   }, []);
-  
+
   const handleMetricClick = (calculator: string) => {
-    window.location.href = `/calculators/${calculator}`;
+    navigate(`/calculators/${calculator}`);
   };
 
-  // Only show metrics if there are any
-  const hasMetrics = Object.keys(metrics).length > 0 && 
-    Object.keys(metrics).some(key => key !== 'lastUpdated');
+  const handleConfirmStartOver = () => {
+    storage.clearAll();
+    setMetrics({});
+    setProfile({});
+    setConfirmingReset(false);
+  };
+
+  const hasMetrics =
+    Object.keys(metrics).length > 0 &&
+    Object.keys(metrics).some((key) => key !== "lastUpdated");
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col">
-        <Navbar />
-        <main className="flex-grow pt-24 pb-16">
-          <div className="container mx-auto px-4 md:px-6">
+      <div className="min-h-screen flex flex-col bg-[#faf5e4] text-[#262A27] overflow-x-clip">
+        <Navbar variant="landing" />
+        <main id="main-content" className="flex-grow pt-24 pb-16">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <DashboardLoading />
           </div>
         </main>
@@ -129,25 +133,86 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      
-      <main className="flex-grow pt-24 pb-16">
-        <div className="container mx-auto px-4 md:px-6">
-          <DashboardHeader />
-          
-          {hasMetrics ? (
-            <MetricsSection 
-              metrics={metrics} 
-              profile={profile} 
-              onMetricClick={handleMetricClick} 
-            />
-          ) : (
-            <EmptyDashboard />
-          )}
-        </div>
+    <div className="min-h-screen flex flex-col bg-[#faf5e4] text-[#262A27] overflow-x-clip">
+      <Navbar variant="landing" />
+
+      <main id="main-content" className="flex-grow">
+        {/* Warm Ivory Header Band with Static Neo-Nature Corner Blobs */}
+        <section
+          className="relative overflow-x-clip bg-[#faf5e4] pt-24 sm:pt-28 pb-7 sm:pb-9"
+          style={grainStyle}
+        >
+          <DashboardHeaderBlobs />
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <DashboardHeader metrics={metrics} hasMetrics={hasMetrics} />
+          </div>
+        </section>
+
+        <WaveDivider topColor="#faf5e4" bottomColor="#f5f0df" />
+
+        {/* Dashboard Body on Clean Light Warm Ivory */}
+        <section className="bg-[#f5f0df] py-8 sm:py-12" style={grainStyle}>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            {hasMetrics ? (
+              <>
+                <MetricsSection
+                  metrics={metrics}
+                  profile={profile}
+                  onMetricClick={handleMetricClick}
+                />
+
+                {/* Populated Dashboard Footer Note + Start Over */}
+                <div className="pt-4 border-t border-[#E2DAC2] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left">
+                  <p className="text-xs sm:text-sm text-[#5E645A]">
+                    No health data is saved. Your results stay on this page only and clear when you refresh.
+                  </p>
+
+                  {!confirmingReset ? (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingReset(true)}
+                      className="self-start sm:self-auto inline-flex min-h-[44px] sm:min-h-[36px] items-center rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-[#782E16] hover:bg-[#F7DFD6]/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B14E2F]"
+                    >
+                      Start over
+                    </button>
+                  ) : (
+                    <div
+                      role="alertdialog"
+                      aria-label="Confirm start over"
+                      className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E8C8BC] bg-[#FCF9F0] px-3.5 py-2.5 shadow-sm"
+                    >
+                      <span className="text-xs font-medium text-[#262A27]">
+                        This clears your results from this page. Continue?
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handleConfirmStartOver}
+                          className="min-h-[36px] rounded-full bg-[#B14E2F] px-3.5 py-1 text-xs font-semibold text-[#FAF5E4] hover:bg-[#963F24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B14E2F]"
+                        >
+                          Yes, clear
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmingReset(false)}
+                          className="min-h-[36px] rounded-full border border-[#D8D1BE] bg-[#FAF5E4] px-3.5 py-1 text-xs font-medium text-[#4F554D] hover:bg-[#EFEAD8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5C7834]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <EmptyDashboard metrics={metrics} />
+            )}
+          </div>
+        </section>
+
+        <WaveDivider topColor="#f5f0df" bottomColor="#faf5e4" flip />
       </main>
-      
+
       <Footer />
     </div>
   );

@@ -1,33 +1,40 @@
-
-import React, { useState, useEffect } from "react";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
-import { Button } from "@/components/ui/button";
-import { NavLink } from "react-router-dom";
-import { ArrowLeft, Calculator } from "lucide-react";
+import React, { useState, useEffect, useRef } from "react";
+import CalculatorLayout from "@/components/ui-custom/CalculatorLayout";
+import { Flame } from "lucide-react";
 import {
   calculateBMR,
   calculateRevisedHarrisBenedictBMR,
   calculateOriginalHarrisBenedictBMR,
 } from "@/utils/calculators";
 import { storage } from "@/utils/storage";
-import { toast } from "sonner";
 import BMRInputForm, { BMRFormula } from "./bmr/BMRInputForm";
 import BMRResults from "./bmr/BMRResults";
 import BMRInfoSection from "./bmr/BMRInfoSection";
+import {
+  NeoNatureCard,
+  StaleResultBanner,
+  scrollAndFocusResults,
+} from "@/components/calculators/NeoNatureResultPrimitives";
+import { cn } from "@/lib/utils";
+
+const serifFont = {
+  fontFamily: '"Playfair Display", Georgia, serif',
+};
 
 const BMRCalculator = () => {
-  // State for input values
   const [weight, setWeight] = useState(70);
   const [height, setHeight] = useState(170);
   const [age, setAge] = useState(30);
   const [gender, setGender] = useState<"male" | "female">("male");
   const [formula, setFormula] = useState<BMRFormula>("mifflin-st-jeor");
-  
-  // State for results
+
   const [bmr, setBmr] = useState<number>(0);
-  
-  // Load saved values on initial render
+  const [isSaved, setIsSaved] = useState(false);
+  const [lastCalculatedKey, setLastCalculatedKey] = useState("");
+
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const resultsContainerRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     const profile = storage.getProfile();
     if (profile.weight) setWeight(profile.weight);
@@ -36,37 +43,41 @@ const BMRCalculator = () => {
     if (profile.gender && (profile.gender === "male" || profile.gender === "female")) {
       setGender(profile.gender);
     }
-    
-    // Calculate BMR on initial load if values exist
-    if (profile.weight && profile.height && profile.age && 
-        (profile.gender === "male" || profile.gender === "female")) {
+
+    if (
+      profile.weight &&
+      profile.height &&
+      profile.age &&
+      (profile.gender === "male" || profile.gender === "female")
+    ) {
       calculateBmrValue(
         profile.weight,
         profile.height,
         profile.age,
         profile.gender,
-        formula
+        formula,
+        false
       );
     }
   }, []);
-  
-  // Calculate BMR based on selected formula
+
   const calculateBmrValue = (
     weightValue: number,
     heightValue: number,
     ageValue: number,
     genderValue: "male" | "female",
-    formulaType: BMRFormula
+    formulaType: BMRFormula,
+    notify = true
   ) => {
     let calculatedBmr: number;
-    
+
     switch (formulaType) {
       case "mifflin-st-jeor":
         calculatedBmr = calculateBMR({
           weight: weightValue,
           height: heightValue,
           age: ageValue,
-          gender: genderValue
+          gender: genderValue,
         });
         break;
       case "revised-harris-benedict":
@@ -74,7 +85,7 @@ const BMRCalculator = () => {
           weight: weightValue,
           height: heightValue,
           age: ageValue,
-          gender: genderValue
+          gender: genderValue,
         });
         break;
       case "original-harris-benedict":
@@ -82,7 +93,7 @@ const BMRCalculator = () => {
           weight: weightValue,
           height: heightValue,
           age: ageValue,
-          gender: genderValue
+          gender: genderValue,
         });
         break;
       default:
@@ -90,64 +101,54 @@ const BMRCalculator = () => {
           weight: weightValue,
           height: heightValue,
           age: ageValue,
-          gender: genderValue
+          gender: genderValue,
         });
     }
-    
+
     setBmr(calculatedBmr);
-    
-    // Save results
+    setLastCalculatedKey(`${weightValue}|${heightValue}|${ageValue}|${genderValue}|${formulaType}`);
+
     storage.saveMetric("bmr", calculatedBmr);
-    
-    // Also save the profile values used for calculation
     storage.saveProfile({
       weight: weightValue,
       height: heightValue,
       age: ageValue,
       gender: genderValue,
     });
-    
-    // Show toast
-    toast.success("BMR calculated and saved!", {
-      position: "top-center",
-      duration: 2000,
-    });
+    setIsSaved(true);
   };
-  
-  // Handle calculate button click
+
+  const isStale = bmr > 0 && lastCalculatedKey !== `${weight}|${height}|${age}|${gender}|${formula}`;
+
   const handleCalculate = () => {
-    calculateBmrValue(weight, height, age, gender, formula);
+    calculateBmrValue(weight, height, age, gender, formula, true);
+    scrollAndFocusResults(resultsContainerRef, resultHeadingRef);
   };
-  
+
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      
-      <main className="flex-grow pt-24 pb-16">
-        <div className="container mx-auto px-4 md:px-6">
-          <div className="flex items-center mb-8">
-            <Button variant="ghost" size="sm" asChild className="mr-4">
-              <NavLink to="/calculators" className="flex items-center">
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to Calculators
-              </NavLink>
-            </Button>
-          </div>
-          
-          <div className="calculator-container">
-            <div className="flex items-center mb-6">
-              <div className="bg-primary/10 p-2 rounded-full mr-3">
-                <Calculator className="h-5 w-5 text-primary" />
+    <CalculatorLayout
+      title="BMR Calculator"
+      description="Estimate your Basal Metabolic Rate—the calories your body burns daily to sustain vital functions at complete rest."
+      category="Metabolism"
+      categoryId="metabolism"
+      calculatorId="bmr"
+      icon={Flame}
+    >
+      <div className="space-y-6 text-left">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <NeoNatureCard categoryId="metabolism" className="lg:col-span-5">
+            <div className="p-5 sm:p-6 space-y-5">
+              <div>
+                <h2
+                  style={serifFont}
+                  className="text-lg sm:text-xl font-bold text-[#262A27]"
+                >
+                  Your Information
+                </h2>
+                <p className="text-xs sm:text-sm text-[#5E645A] mt-0.5">
+                  Select formula and body measurements
+                </p>
               </div>
-              <h1 className="text-2xl font-bold">BMR Calculator</h1>
-            </div>
-            
-            <p className="text-muted-foreground mb-6">
-              Basal Metabolic Rate (BMR) is the number of calories your body needs to maintain basic physiological functions while at rest. It represents the minimum amount of energy needed to keep your body functioning, including breathing and maintaining body temperature.
-            </p>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {/* Input Section */}
               <BMRInputForm
                 weight={weight}
                 setWeight={setWeight}
@@ -161,19 +162,35 @@ const BMRCalculator = () => {
                 setFormula={setFormula}
                 onCalculate={handleCalculate}
               />
-              
-              {/* Results Section */}
-              <BMRResults bmr={bmr} formula={formula} />
             </div>
-            
-            {/* Information About BMR */}
-            <BMRInfoSection />
+          </NeoNatureCard>
+
+          <div
+            ref={resultsContainerRef}
+            className="lg:col-span-7 lg:sticky lg:top-24 min-w-0 scroll-mt-24"
+          >
+            <NeoNatureCard categoryId="metabolism">
+              <div className="p-5 sm:p-6 space-y-5">
+                <h2
+                  ref={resultHeadingRef}
+                  tabIndex={-1}
+                  style={serifFont}
+                  className="text-lg sm:text-xl font-bold text-[#262A27] focus:outline-none"
+                >
+                  Your Results
+                </h2>
+                <StaleResultBanner visible={isStale} />
+                <div className={cn("transition-opacity duration-200", isStale && "opacity-70")}>
+                  <BMRResults bmr={bmr} formula={formula} isSaved={isSaved} />
+                </div>
+              </div>
+            </NeoNatureCard>
           </div>
         </div>
-      </main>
-      
-      <Footer />
-    </div>
+
+        <BMRInfoSection />
+      </div>
+    </CalculatorLayout>
   );
 };
 

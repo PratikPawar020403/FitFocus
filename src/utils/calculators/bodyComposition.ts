@@ -75,12 +75,18 @@ export const calculateBodyFat = (input: BodyFatInput): number => {
     throw new Error("Hip measurement is required for female body fat calculation");
   }
   
-  // All measurements in cm
+  // All measurements in cm (metric Hodgdon-Beckett U.S. Navy formula)
   if (gender === 'male') {
-    return 86.010 * Math.log10(waist - neck) - 70.041 * Math.log10(height) + 36.76;
+    if (waist <= neck) {
+      throw new Error("Waist measurement must be greater than neck measurement");
+    }
+    return 495 / (1.0324 - 0.19077 * Math.log10(waist - neck) + 0.15456 * Math.log10(height)) - 450;
   } else {
+    if (waist + hip! <= neck) {
+      throw new Error("Waist plus hip measurement must be greater than neck measurement");
+    }
     // Female calculation
-    return 163.205 * Math.log10(waist + hip! - neck) - 97.684 * Math.log10(height) - 78.387;
+    return 495 / (1.29579 - 0.35004 * Math.log10(waist + hip! - neck) + 0.22100 * Math.log10(height)) - 450;
   }
 };
 

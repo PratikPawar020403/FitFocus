@@ -1,5 +1,4 @@
-
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import MetricField from "@/components/ui-custom/MetricField";
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -7,47 +6,95 @@ import { Label } from "@/components/ui/label";
 import { storage } from "@/utils/storage";
 import { calculateBodyFat, calculateRFM } from "@/utils/calculators";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { CALCULATOR_CATEGORY_THEMES } from "@/components/calculators/calculatorTheme";
+import { NeoNatureNote } from "@/components/calculators/NeoNatureResultPrimitives";
 
 interface BodyFatFormProps {
-  onCalculate: (bodyFat: number, rfm: number) => void;
+  onCalculate: (
+    bodyFat: number,
+    rfm: number,
+    gender?: "male" | "female",
+    inputsKey?: string
+  ) => void;
+  onInputsChange?: (inputsKey: string) => void;
 }
 
-const BodyFatForm = ({ onCalculate }: BodyFatFormProps) => {
+const BodyFatForm = ({ onCalculate, onInputsChange }: BodyFatFormProps) => {
   const [weight, setWeight] = useState(0);
   const [height, setHeight] = useState(0);
   const [waist, setWaist] = useState(0);
   const [neck, setNeck] = useState(0);
   const [hip, setHip] = useState(0);
-  const [gender, setGender] = useState<'male' | 'female'>('male');
+  const [gender, setGender] = useState<"male" | "female">("male");
+  const [errors, setErrors] = useState<Record<string, string | undefined>>({});
+  const heightRef = React.useRef<HTMLInputElement>(null);
+  const neckRef = React.useRef<HTMLInputElement>(null);
+  const waistRef = React.useRef<HTMLInputElement>(null);
+  const hipRef = React.useRef<HTMLInputElement>(null);
+  const theme = CALCULATOR_CATEGORY_THEMES["body-composition"];
+
+  const currentKey = `${gender}|${height}|${weight}|${neck}|${waist}|${gender === "female" ? hip : 0}`;
+  useEffect(() => {
+    onInputsChange?.(currentKey);
+  }, [currentKey, onInputsChange]);
+
+  useEffect(() => {
+    const profile = storage.getProfile();
+    if (profile.weight) setWeight(profile.weight);
+    if (profile.height) setHeight(profile.height);
+    if (profile.waist) setWaist(profile.waist);
+    if (profile.neck) setNeck(profile.neck);
+    if (profile.hip) setHip(profile.hip);
+    if (profile.gender === "male" || profile.gender === "female") {
+      setGender(profile.gender);
+    }
+  }, []);
 
   const handleGenderChange = (value: string) => {
-    if (value === 'male' || value === 'female') {
+    if (value === "male" || value === "female") {
       setGender(value);
     }
   };
 
-  const calculateResults = () => {
+  const calculateResults = (e: React.FormEvent) => {
+    e.preventDefault();
     try {
-      // Validate required inputs
-      if (height <= 0 || neck <= 0 || waist <= 0) {
-        toast.error("Please enter valid measurements (greater than 0)");
-        return;
+      const nextErrors: Record<string, string> = {};
+      if (!Number.isFinite(height) || height <= 0) {
+        nextErrors.height = "Enter a valid height greater than 0 cm.";
       }
-      
-      if (gender === 'female' && hip <= 0) {
-        toast.error("Hip measurement is required for females");
-        return;
+      if (!Number.isFinite(neck) || neck <= 0) {
+        nextErrors.neck = "Enter a valid neck measurement greater than 0 cm.";
       }
-      
-      // Calculate body fat percentage and RFM
+      if (!Number.isFinite(waist) || waist <= 0) {
+        nextErrors.waist = "Enter a valid waist measurement greater than 0 cm.";
+      } else if (Number.isFinite(neck) && neck > 0 && waist <= neck) {
+        nextErrors.waist = "Waist must be greater than neck circumference.";
+      }
+      if (gender === "female" && (!Number.isFinite(hip) || hip <= 0)) {
+        nextErrors.hip = "Hip measurement is required for females.";
+      }
+
+      setErrors(nextErrors);
+      if (nextErrors.height) { heightRef.current?.focus(); return; }
+      if (nextErrors.neck) { neckRef.current?.focus(); return; }
+      if (nextErrors.waist) { waistRef.current?.focus(); return; }
+      if (nextErrors.hip) { hipRef.current?.focus(); return; }
+
       const calculatedBodyFat = calculateBodyFat({
-        waist, neck, height, gender, hip
+        waist,
+        neck,
+        height,
+        gender,
+        hip,
       });
       const calculatedRFM = calculateRFM({
-        height, waist, gender
+        height,
+        waist,
+        gender,
       });
-      
-      // Save profile values
+
       storage.saveProfile({
         weight,
         height,
@@ -56,13 +103,8 @@ const BodyFatForm = ({ onCalculate }: BodyFatFormProps) => {
         hip,
         gender,
       });
-      
-      onCalculate(calculatedBodyFat, calculatedRFM);
-      
-      toast.success("Body fat calculated and saved!", {
-        position: "top-center",
-        duration: 2000,
-      });
+
+      onCalculate(calculatedBodyFat, calculatedRFM, gender, currentKey);
     } catch (error) {
       console.error("Error calculating body fat:", error);
       toast.error("Error calculating body fat. Please check your inputs.");
@@ -70,35 +112,53 @@ const BodyFatForm = ({ onCalculate }: BodyFatFormProps) => {
   };
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-lg font-medium mb-4">Your Measurements</h2>
-      
-      <div className="mb-6">
-        <RadioGroup 
-          value={gender} 
+    <form onSubmit={calculateResults} noValidate className="space-y-5 text-left">
+      <div className="space-y-2">
+        <Label className="text-sm font-medium text-[#262A27]">Gender</Label>
+        <RadioGroup
+          value={gender}
           onValueChange={handleGenderChange}
-          className="flex space-x-6"
+          className="grid grid-cols-2 gap-3"
         >
-          <div className="flex items-center space-x-2">
-            <RadioGroupItem value="male" id="male" />
-            <Label htmlFor="male">Male</Label>
-          </div>
-          <div className="flex items-center space-x-2">
-            <RadioGroupItem value="female" id="female" />
-            <Label htmlFor="female">Female</Label>
-          </div>
+          <label
+            htmlFor="bf-male"
+            className={cn(
+              "flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 min-h-[44px] cursor-pointer transition-colors",
+              gender === "male"
+                ? "border-[#6E8E3B] bg-[#EEF4E0] text-[#25472F]"
+                : "border-[#D6CEB8] bg-[#FAF5E4] text-[#4F554D] hover:border-[#8BA85A]"
+            )}
+          >
+            <RadioGroupItem value="male" id="bf-male" />
+            <span className="text-sm font-medium">Male</span>
+          </label>
+          <label
+            htmlFor="bf-female"
+            className={cn(
+              "flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 min-h-[44px] cursor-pointer transition-colors",
+              gender === "female"
+                ? "border-[#6E8E3B] bg-[#EEF4E0] text-[#25472F]"
+                : "border-[#D6CEB8] bg-[#FAF5E4] text-[#4F554D] hover:border-[#8BA85A]"
+            )}
+          >
+            <RadioGroupItem value="female" id="bf-female" />
+            <span className="text-sm font-medium">Female</span>
+          </label>
         </RadioGroup>
       </div>
-      
+
       <MetricField
         label="Height"
         value={height}
-        onChange={setHeight}
+        onChange={(v) => { setHeight(v); if (errors.height) setErrors((p) => ({ ...p, height: undefined })); }}
         min={100}
         max={250}
         unit="cm"
+        categoryId="body-composition"
+        error={errors.height}
+        inputRef={heightRef}
       />
-      
+
       <MetricField
         label="Weight (optional)"
         value={weight}
@@ -107,58 +167,72 @@ const BodyFatForm = ({ onCalculate }: BodyFatFormProps) => {
         max={250}
         step={0.5}
         unit="kg"
+        categoryId="body-composition"
       />
-      
+
       <MetricField
         label="Neck Circumference"
         value={neck}
-        onChange={setNeck}
+        onChange={(v) => { setNeck(v); if (errors.neck) setErrors((p) => ({ ...p, neck: undefined })); }}
         min={20}
         max={60}
         step={0.5}
         unit="cm"
+        categoryId="body-composition"
+        error={errors.neck}
+        inputRef={neckRef}
       />
-      
+
       <MetricField
         label="Waist Circumference"
         value={waist}
-        onChange={setWaist}
+        onChange={(v) => { setWaist(v); if (errors.waist) setErrors((p) => ({ ...p, waist: undefined })); }}
         min={40}
         max={200}
         step={0.5}
         unit="cm"
+        categoryId="body-composition"
+        error={errors.waist}
+        inputRef={waistRef}
       />
-      
-      {gender === 'female' && (
+
+      {gender === "female" && (
         <MetricField
           label="Hip Circumference"
           value={hip}
-          onChange={setHip}
+          onChange={(v) => { setHip(v); if (errors.hip) setErrors((p) => ({ ...p, hip: undefined })); }}
           min={50}
           max={200}
           step={0.5}
           unit="cm"
+          categoryId="body-composition"
+          error={errors.hip}
+          inputRef={hipRef}
         />
       )}
-      
-      <Button 
-        className="w-full mt-4" 
-        onClick={calculateResults}
+
+      <Button
+        type="submit"
+        size="lg"
+        className={cn(
+          "w-full min-h-[48px] rounded-full text-sm font-semibold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCF9F0]",
+          theme.buttonBg,
+          theme.buttonHover,
+          theme.focusRing
+        )}
       >
         Calculate Body Fat
       </Button>
-      
-      <div className="mt-4 p-4 bg-secondary/30 rounded-xl">
-        <h3 className="font-medium mb-2">Measurement Tips</h3>
-        <ul className="text-sm text-muted-foreground list-disc pl-5 space-y-1">
-          <li>Neck: Measure around the middle of your neck, below the larynx (Adam's apple).</li>
-          <li>Waist: Measure around your natural waistline at the narrowest part, typically just above the belly button.</li>
-          {gender === 'female' && (
-            <li>Hip: Measure around the widest part of your hips/buttocks.</li>
-          )}
-        </ul>
-      </div>
-    </div>
+
+      <NeoNatureNote
+        title="Measurement Tips"
+        tone="category"
+        categoryId="body-composition"
+      >
+        Neck: below the larynx (Adam's apple). Waist: horizontally at the navel or narrowest point.
+        {gender === "female" ? " Hip: around the widest part of the hips." : ""}
+      </NeoNatureNote>
+    </form>
   );
 };
 

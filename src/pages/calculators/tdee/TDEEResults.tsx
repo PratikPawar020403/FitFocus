@@ -1,93 +1,125 @@
-
 import React from "react";
-import { Card } from "@/components/ui/card";
-import { Circle } from "lucide-react";
+import {
+  NeoNatureNote,
+  SavedToDashboardBadge,
+  StatusPill,
+} from "@/components/calculators/NeoNatureResultPrimitives";
 
 interface TDEEResultsProps {
   bmr: number;
   tdee: number;
-  activityLevel: "sedentary" | "light" | "moderate" | "active" | "very-active" | "extra-active";
+  activityLevel:
+    | "sedentary"
+    | "light"
+    | "moderate"
+    | "active"
+    | "very-active"
+    | "extra-active";
+  isSaved?: boolean;
 }
 
-const TDEEResults: React.FC<TDEEResultsProps> = ({ bmr, tdee, activityLevel }) => {
-  // Map activity levels to descriptions
+const serifFont = {
+  fontFamily: '"Playfair Display", Georgia, serif',
+};
+
+const TDEEResults: React.FC<TDEEResultsProps> = ({
+  bmr,
+  tdee,
+  activityLevel,
+  isSaved = false,
+}) => {
   const activityDescriptions = {
-    "sedentary": "Little or no exercise, desk job",
-    "light": "Light exercise 1-3 days per week",
-    "moderate": "Moderate exercise 3-5 days per week",
-    "active": "Hard exercise 6-7 days per week",
-    "very-active": "Very hard exercise, physical job or 2x training",
-    "extra-active": "Professional athlete level"
+    sedentary: "Little or no exercise, desk job",
+    light: "Light exercise 1–3 days per week",
+    moderate: "Moderate exercise 3–5 days per week",
+    active: "Hard exercise 6–7 days per week",
+    "very-active": "Very hard exercise, physical job or 2× training",
+    "extra-active": "Professional athlete level",
   };
 
-  // Map activity levels to multipliers for display
   const activityMultipliers = {
-    "sedentary": 1.2,
-    "light": 1.375,
-    "moderate": 1.55,
-    "active": 1.725,
+    sedentary: 1.2,
+    light: 1.375,
+    moderate: 1.55,
+    active: 1.725,
     "very-active": 1.9,
-    "extra-active": 2.3
+    "extra-active": 2.3,
   };
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-lg font-medium mb-4">Your Results</h2>
-      
-      <div className="text-center p-6 bg-secondary/50 rounded-xl">
-        <h3 className="text-sm font-medium text-muted-foreground mb-1">
-          Your Total Daily Energy Expenditure
-        </h3>
-        <div className="flex items-center justify-center mb-2">
-          <span className="text-4xl font-bold">
-            {tdee > 0 ? Math.round(tdee) : "0"}
-          </span>
-          <span className="ml-1 text-sm text-muted-foreground">
-            calories/day
-          </span>
+    <div className="space-y-5 text-left">
+      {tdee <= 0 ? (
+        <div
+          className="rounded-2xl border border-dashed border-[#E3D8BC] bg-[#FAF5E4]/75 p-7 text-center space-y-3.5"
+          aria-live="polite"
+        >
+          <div className="mx-auto max-w-xs space-y-2.5 opacity-65" aria-hidden="true">
+            <div className="mx-auto h-8 w-28 rounded-full bg-[#FBEAC0]" />
+            <div className="mx-auto h-3 w-40 rounded-full bg-[#EAE3CF]" />
+          </div>
+          <p className="text-sm font-medium text-[#5E645A]">
+            Your result will appear here.
+          </p>
         </div>
-        
-        <p className="text-sm text-muted-foreground">
-          This is the estimated number of calories you burn each day.
-        </p>
-      </div>
-      
-      {/* BMR Information Card */}
-      {bmr > 0 && (
-        <Card className="p-4">
-          <div className="flex items-start">
-            <div className="p-1.5 rounded-full mr-3 mt-0.5 bg-primary/10">
-              <Circle className="h-3 w-3 text-primary" fill="currentColor" />
-            </div>
-            <div>
-              <h3 className="font-medium">Basal Metabolic Rate (BMR)</h3>
-              <p className="text-sm text-muted-foreground mt-1">
-                Your BMR is <span className="font-medium">{Math.round(bmr)} calories</span>, which represents the minimum energy your body needs to function at rest.
+      ) : (
+        <div className="space-y-5 animate-in fade-in duration-500 motion-reduce:animate-none">
+          <div className="rounded-2xl border border-[#EAE0C8] bg-[#FAF5E4]/75 p-5 sm:p-6 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5E645A]">
+                Total Daily Energy Expenditure
               </p>
+              <StatusPill status="neutral" />
             </div>
+            <div className="flex items-baseline gap-2 pt-1">
+              <span
+                style={serifFont}
+                className="text-4xl sm:text-5xl font-bold leading-none tabular-nums tracking-[-0.02em] text-[#684505]"
+              >
+                {Math.round(tdee)}
+              </span>
+              <span className="text-sm font-medium text-[#5E645A]">calories/day</span>
+            </div>
+            <p className="text-xs sm:text-sm text-[#4F554D] pt-1">
+              Estimated daily calories burned including physical activity.
+            </p>
           </div>
-        </Card>
-      )}
-      
-      {/* Activity Multiplier Information */}
-      {tdee > 0 && (
-        <Card className="p-4">
-          <div className="flex items-start">
-            <div className="p-1.5 rounded-full mr-3 mt-0.5 bg-primary/10">
-              <Circle className="h-3 w-3 text-primary" fill="currentColor" />
+
+          {bmr > 0 && (
+            <NeoNatureNote
+              title="Basal Metabolic Rate (BMR)"
+              tone="category"
+              categoryId="metabolism"
+            >
+              Your resting burn is{" "}
+              <span className="font-semibold text-[#262A27] tabular-nums">
+                {Math.round(bmr)} calories/day
+              </span>
+              , representing baseline energy needed at complete rest.
+            </NeoNatureNote>
+          )}
+
+          <div className="rounded-xl border border-[#EAE0C8] bg-[#FAF5E4]/65 p-4 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-semibold text-sm text-[#262A27] capitalize">
+                Activity: {activityLevel.replace("-", " ")}
+              </h3>
+              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#FBEAC0] text-[#664405] tabular-nums">
+                {activityMultipliers[activityLevel]}× multiplier
+              </span>
             </div>
-            <div>
-              <h3 className="font-medium">Activity Level: {activityLevel.replace('-', ' ')} ({activityMultipliers[activityLevel]}x)</h3>
-              <p className="text-sm text-muted-foreground mt-1">
-                {activityDescriptions[activityLevel]}
-              </p>
-              <p className="text-sm text-muted-foreground mt-2">
-                TDEE = BMR × Activity Multiplier<br/>
-                TDEE = {Math.round(bmr)} × {activityMultipliers[activityLevel]} = {Math.round(tdee)} calories
-              </p>
-            </div>
+            <p className="text-xs sm:text-sm text-[#4F554D]">
+              {activityDescriptions[activityLevel]}
+            </p>
+            <p className="text-xs text-[#5E645A] tabular-nums pt-2 border-t border-[#EAE0C8]">
+              TDEE = {Math.round(bmr)} × {activityMultipliers[activityLevel]} ={" "}
+              <span className="font-semibold text-[#262A27]">
+                {Math.round(tdee)} calories/day
+              </span>
+            </p>
           </div>
-        </Card>
+
+          <SavedToDashboardBadge visible={isSaved} />
+        </div>
       )}
     </div>
   );

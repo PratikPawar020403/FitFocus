@@ -1,16 +1,15 @@
-
 import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { LucideIcon } from "lucide-react";
+import { ArrowRight, LucideIcon } from "lucide-react";
 import { NavLink } from "react-router-dom";
-import { useTheme } from "@/hooks/use-theme";
 
 interface CalculatorCardProps {
   title: string;
   description: string;
   icon: LucideIcon;
   to: string;
+  category?: string;
   className?: string;
 }
 
@@ -19,59 +18,47 @@ const CalculatorCard: React.FC<CalculatorCardProps> = ({
   description,
   icon: Icon,
   to,
+  category,
   className = "",
 }) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-  
   return (
-    <NavLink to={to} className="block h-full" aria-label={`Go to ${title} calculator`}>
-      <Card 
+    <NavLink
+      to={to}
+      className="block h-full group no-underline"
+      aria-label={`Open ${title}`}
+    >
+      <Card
         className={cn(
-          "health-card overflow-hidden relative group transition-all duration-300 border-opacity-40 h-full hover:border-primary/60 hover:shadow-lg",
+          "h-full bg-card text-card-foreground border border-border rounded-xl shadow-sm transition-all duration-200 group-hover:border-primary/40 group-hover:shadow-md group-hover:-translate-y-0.5 text-left",
           className
         )}
       >
-        <div 
-          className={cn(
-            "absolute inset-0 bg-gradient-to-br opacity-0 group-hover:opacity-100 transition-opacity duration-300",
-            isDark ? "from-primary/10 to-transparent" : "from-primary/5 to-transparent"
-          )} 
-        />
-        
-        <CardContent className="p-2 sm:p-3 flex flex-col h-full">
-          <div className="flex justify-between items-start mb-1 sm:mb-1">
-            <div className={cn(
-              "p-1.5 sm:p-2 rounded-full w-9 h-9 sm:w-9 sm:h-9 flex items-center justify-center transition-colors duration-300",
-              isDark ? "bg-primary/20 group-hover:bg-primary/30" : "bg-primary/10 group-hover:bg-primary/20"
-            )}>
-              <Icon className="h-4 w-4 sm:h-4 sm:w-4 text-primary transition-transform duration-300 group-hover:scale-110" />
+        <CardContent className="p-5 flex flex-col justify-between h-full gap-4">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 border border-primary/20 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                <Icon className="h-5 w-5" />
+              </div>
+              {category && (
+                <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground">
+                  {category}
+                </span>
+              )}
+            </div>
+
+            <div>
+              <h3 className="font-display text-base sm:text-lg font-semibold text-foreground group-hover:text-primary transition-colors">
+                {title}
+              </h3>
+              <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed line-clamp-2">
+                {description}
+              </p>
             </div>
           </div>
-          
-          <div className="flex-grow">
-            <h3 className="text-base sm:text-lg font-semibold mb-1 font-display group-hover:text-primary transition-colors duration-200 line-clamp-2">{title}</h3>
-            <p className="text-xs sm:text-sm text-muted-foreground line-clamp-3">{description}</p>
-          </div>
-          
-          <div className="mt-2 text-primary text-xs sm:text-sm font-medium flex items-center transition-all duration-300 group-hover:translate-x-1">
-            Calculate
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="ml-1 transition-all duration-300 group-hover:ml-2"
-              aria-hidden="true"
-            >
-              <path d="M5 12h14"></path>
-              <path d="m12 5 7 7-7 7"></path>
-            </svg>
+
+          <div className="pt-2 border-t border-border/60 flex items-center justify-between text-sm font-medium text-primary">
+            <span>Calculate</span>
+            <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1" />
           </div>
         </CardContent>
       </Card>
