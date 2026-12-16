@@ -1,34 +1,40 @@
 import { useEffect, useRef } from 'react';
-import { mountNeoNatureFooterBackground } from './neo-nature-footer.js';
+import { mountFooterPebbles, mountFooterRibbon } from './neo-nature-footer.js';
 
-export default function NeoNatureFooterBackground({
-  className,
-  style,
-}: {
-  className?: string;
-  style?: React.CSSProperties;
-}) {
+export function FooterPebblesLayer() {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!ref.current) return;
-    const bg = mountNeoNatureFooterBackground(ref.current);
-    return () => bg.destroy();
+    const inst = mountFooterPebbles(ref.current);
+    return () => inst.destroy();
   }, []);
 
   return (
     <div
       ref={ref}
       aria-hidden="true"
-      className={className}
-      style={{
-        position: 'absolute',
-        inset: 0,
-        zIndex: 0,
-        overflow: 'hidden',
-        pointerEvents: 'none',
-        ...style,
-      }}
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden select-none"
     />
   );
 }
+
+export function FooterRibbonLayer() {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!ref.current) return;
+    const inst = mountFooterRibbon(ref.current);
+    return () => inst.destroy();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-[66%] z-0 overflow-visible select-none"
+    />
+  );
+}
+
+export default FooterPebblesLayer;

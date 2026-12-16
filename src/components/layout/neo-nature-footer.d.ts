@@ -7,6 +7,16 @@ export interface NeoNatureFooterInstance {
   destroy: () => void;
 }
 
+export function mountFooterPebbles(
+  container: HTMLElement,
+  options?: NeoNatureFooterOptions
+): NeoNatureFooterInstance;
+
+export function mountFooterRibbon(
+  container: HTMLElement,
+  options?: NeoNatureFooterOptions
+): NeoNatureFooterInstance;
+
 export function mountNeoNatureFooterBackground(
   container: HTMLElement,
   options?: NeoNatureFooterOptions

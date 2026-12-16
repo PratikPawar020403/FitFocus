@@ -1,392 +1,467 @@
 /**
- * FitFocus — Neo-Nature animated footer wave background (zero dependencies).
- * Flowing layered organic ribbons along the top and right edge on warm ivory (#faf5e4),
- * with seeded paper grain and intentionally NO star / sparkle elements.
+ * FitFocus — Interactive Neo-Nature footer artwork (D2 Forest-Green theme).
+ * Reuses Spring, Morph, P, el, r1, seeded, smoothPath, subscribeFrame, and
+ * INTERACTIVE_UI_SELECTOR from ../landing/neo-nature-physics.js (no duplicated physics).
  */
 
-const VB = { w: 1440, h: 460 };
-const BG = '#faf5e4';
-const NS = 'http://www.w3.org/2000/svg';
+import {
+  INTERACTIVE_UI_SELECTOR,
+  Morph,
+  P,
+  Spring,
+  el,
+  r1,
+  seeded,
+  smoothPath,
+  subscribeFrame,
+} from '../landing/neo-nature-physics.js';
+
 let UID = 0;
 
-const r1 = (n) => Math.round(n * 10) / 10;
-
-function el(tag, attrs, parent) {
-  const e = document.createElementNS(NS, tag);
-  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
-  if (parent) parent.appendChild(e);
-  return e;
-}
-
-function seeded(seed) {
-  return function () {
-    seed |= 0;
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+function setupPointerInteraction({
+  container,
+  svg,
+  layer,
+  items,
+  canInteract,
+  hoverMq,
+}) {
+  const toLocal = (node, cx, cy) => {
+    const m = node.getScreenCTM();
+    if (!m) return null;
+    const p = svg.createSVGPoint();
+    p.x = cx;
+    p.y = cy;
+    return p.matrixTransform(m.inverse());
   };
-}
 
-function P(...n) {
-  const a = [];
-  for (let i = 0; i < n.length; i += 2) a.push([n[i], n[i + 1]]);
-  return a;
-}
+  const inContainer = (x, y) => {
+    const r = container.getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  };
 
-/** Catmull-Rom -> cubic Bezier. */
-function smoothPath(p, closed = true) {
-  const n = p.length;
-  let d = `M${r1(p[0][0])},${r1(p[0][1])}`;
-  const cnt = closed ? n : n - 1;
-  for (let i = 0; i < cnt; i++) {
-    const p0 = closed ? p[(i - 1 + n) % n] : p[Math.max(i - 1, 0)];
-    const p1 = p[i];
-    const p2 = p[(i + 1) % n];
-    const p3 = closed ? p[(i + 2) % n] : p[Math.min(i + 2, n - 1)];
-    d += `C${r1(p1[0] + (p2[0] - p0[0]) / 6)},${r1(p1[1] + (p2[1] - p0[1]) / 6)} ${r1(p2[0] - (p3[0] - p1[0]) / 6)},${r1(p2[1] - (p3[1] - p1[1]) / 6)} ${r1(p2[0])},${r1(p2[1])}`;
-  }
-  return closed ? d + 'Z' : d;
-}
-
-function makeGrain() {
-  try {
-    const s = 160;
-    const cv = document.createElement('canvas');
-    cv.width = cv.height = s;
-    const ctx = cv.getContext('2d');
-    const im = ctx.createImageData(s, s);
-    const rng = seeded(19);
-    for (let i = 0; i < s * s; i++) {
-      const v = Math.floor(rng() * 110);
-      im.data[i * 4] = v;
-      im.data[i * 4 + 1] = v * 0.9;
-      im.data[i * 4 + 2] = v * 0.7;
-      im.data[i * 4 + 3] = Math.floor(rng() * 28);
+  function hit(cx, cy) {
+    if (!inContainer(cx, cy)) return null;
+    for (let i = items.length - 1; i >= 0; i--) {
+      const s = items[i];
+      if (s.g.style.display === 'none') continue;
+      const p = toLocal(s.g, cx, cy);
+      if (p && s.path.isPointInFill(p)) return { s, p };
     }
-    ctx.putImageData(im, 0, 0);
-    return cv.toDataURL('image/png');
-  } catch (e) {
     return null;
   }
+
+  let drag = null;
+  let hovered = null;
+  let touchHold = null;
+  let cursorSet = false;
+  let prevCursor = '';
+  let prevSelect = '';
+  let alive = true;
+
+  function setCursor(c) {
+    const root = document.documentElement;
+    if (c) {
+      if (!cursorSet) {
+        prevCursor = root.style.cursor;
+        cursorSet = true;
+      }
+      root.style.cursor = c;
+    } else if (cursorSet) {
+      root.style.cursor = prevCursor;
+      cursorSet = false;
+    }
+  }
+
+  const isUI = (t) => Boolean(t && t.closest && t.closest(INTERACTIVE_UI_SELECTOR));
+
+  function clearHover() {
+    if (hovered) {
+      hovered.hoverX.target = 0;
+      hovered.hoverY.target = 0;
+      hovered = null;
+    }
+  }
+
+  function cancelTouchHold() {
+    if (touchHold) {
+      clearTimeout(touchHold.timer);
+      touchHold = null;
+    }
+  }
+
+  function beginDrag(h, pointerId, clientX, clientY) {
+    const lp = toLocal(layer, clientX, clientY);
+    if (!lp) return;
+    clearHover();
+    h.s.grab = [h.p.x, h.p.y];
+    drag = {
+      s: h.s,
+      id: pointerId,
+      lx: lp.x,
+      ly: lp.y,
+      max: Math.min(95, h.s.morph.mean * 0.72),
+    };
+    h.s.dX.set(65, 14);
+    h.s.dY.set(65, 14);
+    h.s.press.set(60, 4.5);
+    h.s.press.target = 1;
+    h.s.press.vel += 5;
+    const root = document.documentElement;
+    prevSelect = root.style.userSelect;
+    root.style.userSelect = 'none';
+    setCursor('grabbing');
+  }
+
+  function onDown(ev) {
+    if (!canInteract() || drag || ev.button > 0 || isUI(ev.target)) return;
+    const h = hit(ev.clientX, ev.clientY);
+    if (!h) return;
+
+    if (ev.pointerType === 'touch') {
+      cancelTouchHold();
+      const startX = ev.clientX;
+      const startY = ev.clientY;
+      const id = ev.pointerId;
+      const timer = setTimeout(() => {
+        if (!touchHold || touchHold.id !== id) return;
+        touchHold.activated = true;
+        beginDrag(h, id, touchHold.x, touchHold.y);
+      }, 170);
+      touchHold = { id, h, startX, startY, x: startX, y: startY, timer, activated: false };
+      return;
+    }
+
+    beginDrag(h, ev.pointerId, ev.clientX, ev.clientY);
+  }
+
+  function onMove(ev) {
+    if (!canInteract()) return;
+
+    if (touchHold && ev.pointerId === touchHold.id && !touchHold.activated) {
+      touchHold.x = ev.clientX;
+      touchHold.y = ev.clientY;
+      if (Math.hypot(ev.clientX - touchHold.startX, ev.clientY - touchHold.startY) > 8) {
+        cancelTouchHold();
+      }
+      return;
+    }
+
+    if (drag) {
+      if (ev.pointerId !== drag.id) return;
+      const lp = toLocal(layer, ev.clientX, ev.clientY);
+      if (!lp) return;
+      let vx = lp.x - drag.lx;
+      let vy = lp.y - drag.ly;
+      const len = Math.hypot(vx, vy);
+      if (len > 0.001) {
+        const k = (drag.max * Math.tanh(len / drag.max)) / len;
+        vx *= k;
+        vy *= k;
+      }
+      drag.s.dX.target = vx;
+      drag.s.dY.target = vy;
+    } else if (ev.pointerType === 'mouse' && hoverMq.matches) {
+      if (isUI(ev.target)) {
+        clearHover();
+        setCursor(null);
+        return;
+      }
+      const h = hit(ev.clientX, ev.clientY);
+      if (h) {
+        if (hovered && hovered !== h.s) {
+          hovered.hoverX.target = 0;
+          hovered.hoverY.target = 0;
+        }
+        hovered = h.s;
+        h.s.grab = [h.p.x, h.p.y];
+        const dx = h.p.x - h.s.c[0];
+        const dy = h.p.y - h.s.c[1];
+        const dlen = Math.hypot(dx, dy) || 1;
+        h.s.hoverX.target = (dx / dlen) * 9;
+        h.s.hoverY.target = (dy / dlen) * 9;
+        setCursor('grab');
+      } else {
+        clearHover();
+        setCursor(null);
+      }
+    }
+  }
+
+  function onUp(ev) {
+    if (touchHold && ev.pointerId === touchHold.id) {
+      const wasTap = !touchHold.activated;
+      const tapShape = touchHold.h.s;
+      cancelTouchHold();
+      if (wasTap) {
+        tapShape.press.set(55, 3.6);
+        tapShape.press.target = 1;
+        tapShape.press.vel += 6;
+        setTimeout(() => {
+          if (alive) tapShape.press.target = 0;
+        }, 110);
+      }
+    }
+
+    if (!drag || ev.pointerId !== drag.id) return;
+    const s = drag.s;
+    s.dX.set(16, 2.1);
+    s.dY.set(16, 2.1);
+    s.press.set(38, 3.0);
+    s.dX.target = 0;
+    s.dY.target = 0;
+    s.press.target = 0;
+    drag = null;
+    document.documentElement.style.userSelect = prevSelect;
+    setCursor(null);
+  }
+
+  window.addEventListener('pointerdown', onDown, true);
+  window.addEventListener('pointermove', onMove, { passive: true });
+  window.addEventListener('pointerup', onUp, true);
+  window.addEventListener('pointercancel', onUp, true);
+
+  return () => {
+    alive = false;
+    cancelTouchHold();
+    window.removeEventListener('pointerdown', onDown, true);
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp, true);
+    window.removeEventListener('pointercancel', onUp, true);
+    document.documentElement.style.userSelect = prevSelect;
+    setCursor(null);
+  };
 }
 
 /**
- * Each wave is defined by base control points and a mask of which points are interior
- * (non-edge) so edge-pinned points stay flush against the container boundary while
- * interior curves breathe gently.
+ * 5 organic pebbles placed around the headline and CTA, clear of text and links.
  */
-const WAVES = [
-  // 1. Back dark-moss wave spanning top-left across to right edge
+const PEBBLE_DEFS = [
   {
-    id: 'mossBack',
-    fill: 'g:mossBack',
-    ampY: 5.5,
-    ampX: 2.5,
+    id: 'pebbleMustardLeft',
+    fill: '#F2B83E',
+    bobPeriod: 4.2,
+    bobAmp: 7,
+    amp: 0.025,
     speed: 0.35,
-    pts: P(
-      -20, 42,
-      190, 22,
-      430, 52,
-      625, 86,
-      860, 24,
-      1055, 58,
-      1275, 118,
-      1460, 195,
-      1460, 270,
-      1310, 165,
-      1050, 108,
-      820, 102,
-      580, 108,
-      310, 74,
-      115, 76,
-      -20, 132
-    ),
-    pinEdge: true,
+    mobile: false,
+    pts: P(140, 126, 174, 108, 206, 128, 204, 166, 172, 184, 138, 164),
   },
-  // 2. Olive outer ribbon arcing across center-right and sweeping down the right edge
   {
-    id: 'oliveRibbon',
-    fill: 'g:olive',
-    ampY: 6,
-    ampX: 4,
+    id: 'pebbleTerracottaRight',
+    fill: '#C96D4B',
+    bobPeriod: 5.1,
+    bobAmp: 8,
+    amp: 0.024,
+    speed: 0.32,
+    mobile: false,
+    pts: P(1224, 96, 1268, 76, 1308, 102, 1304, 152, 1262, 172, 1220, 144),
+  },
+  {
+    id: 'pebbleTerracottaLowLeft',
+    fill: '#C96D4B',
+    bobPeriod: 3.4,
+    bobAmp: 5.5,
+    amp: 0.022,
     speed: 0.38,
-    pts: P(
-      530, 86,
-      740, 76,
-      940, 32,
-      1130, 14,
-      1295, 52,
-      1400, 165,
-      1455, 315,
-      1455, 475,
-      1400, 475,
-      1410, 345,
-      1335, 215,
-      1225, 118,
-      1055, 108,
-      835, 134,
-      670, 118
-    ),
-    pinEdge: true,
+    mobile: false,
+    pts: P(280, 246, 296, 234, 314, 246, 312, 266, 294, 276, 278, 264),
   },
-  // 3. Mid sage fold weaving between moss and olive
   {
-    id: 'sageFold',
-    fill: 'g:sage',
-    ampY: 4.5,
-    ampX: 3,
-    speed: 0.42,
-    pts: P(
-      575, 88,
-      760, 72,
-      945, 72,
-      1115, 88,
-      1240, 108,
-      1090, 114,
-      890, 118,
-      700, 102
-    ),
-    pinEdge: false,
+    id: 'pebbleOliveLowRight',
+    fill: '#8FAC52',
+    bobPeriod: 4.7,
+    bobAmp: 6.5,
+    amp: 0.025,
+    speed: 0.34,
+    mobile: false,
+    pts: P(1126, 236, 1152, 222, 1178, 240, 1174, 270, 1146, 282, 1122, 264),
   },
-  // 4. Cobalt blue flowing ribbon from center-right down the right side
   {
-    id: 'blueRibbon',
-    fill: 'g:blue',
-    ampY: 5,
-    ampX: 4.5,
-    speed: 0.45,
-    pts: P(
-      870, 72,
-      1035, 42,
-      1185, 46,
-      1310, 92,
-      1385, 190,
-      1460, 255,
-      1460, 320,
-      1350, 240,
-      1295, 142,
-      1180, 94,
-      1020, 78
-    ),
-    pinEdge: true,
+    id: 'pebbleCobaltMidRight',
+    fill: '#4967AC',
+    bobPeriod: 5.8,
+    bobAmp: 6,
+    amp: 0.022,
+    speed: 0.3,
+    mobile: false,
+    pts: P(1348, 240, 1370, 228, 1392, 242, 1390, 268, 1368, 280, 1346, 266),
   },
-  // 5. Lower-right mustard yellow wave tucked behind the right edge
+  // Mobile-only (320-767px) compact pebbles placed in outer margins (~10% smaller, clear of headline)
   {
-    id: 'yellowLower',
-    fill: 'g:yellow',
-    ampY: 5,
-    ampX: 4,
-    speed: 0.4,
-    pts: P(
-      1335, 228,
-      1395, 275,
-      1445, 360,
-      1460, 475,
-      1408, 475,
-      1412, 390,
-      1360, 320,
-      1325, 265
-    ),
-    pinEdge: true,
-  },
-  // 6. Upper-right mustard yellow organic cap
-  {
-    id: 'yellowTop',
-    fill: 'g:yellow',
-    ampY: 4.5,
-    ampX: 3.5,
+    id: 'mobMustardLeft',
+    fill: '#F2B83E',
+    bobPeriod: 4.1,
+    bobAmp: 4.5,
+    amp: 0.024,
     speed: 0.36,
-    pts: P(
-      1240, 30,
-      1305, 14,
-      1390, 44,
-      1460, 118,
-      1460, 180,
-      1365, 140,
-      1305, 88,
-      1248, 54
-    ),
-    pinEdge: true,
+    mobile: true,
+    pts: P(4, 30, 16, 22, 28, 31, 27, 45, 15, 52, 3, 43),
   },
-  // 7. Far-right forest green fold
   {
-    id: 'greenCap',
-    fill: 'g:mossBack',
-    ampY: 3.5,
-    ampX: 2.5,
-    speed: 0.44,
-    pts: P(
-      1388, 72,
-      1428, 66,
-      1460, 96,
-      1460, 154,
-      1412, 122,
-      1388, 92
-    ),
-    pinEdge: true,
+    id: 'mobTerracottaRight',
+    fill: '#C96D4B',
+    bobPeriod: 5.0,
+    bobAmp: 5,
+    amp: 0.024,
+    speed: 0.33,
+    mobile: true,
+    pts: P(358, 24, 372, 15, 385, 25, 383, 41, 369, 49, 356, 39),
+  },
+  {
+    id: 'mobCobaltLowLeft',
+    fill: '#4967AC',
+    bobPeriod: 4.6,
+    bobAmp: 4.5,
+    amp: 0.022,
+    speed: 0.34,
+    mobile: true,
+    pts: P(20, 166, 31, 159, 42, 167, 41, 180, 30, 186, 19, 178),
+  },
+  {
+    id: 'mobOliveLowRight',
+    fill: '#8FAC52',
+    bobPeriod: 5.4,
+    bobAmp: 4.5,
+    amp: 0.023,
+    speed: 0.31,
+    mobile: true,
+    pts: P(344, 162, 356, 154, 368, 163, 366, 177, 354, 184, 342, 175),
   },
 ];
 
-function makeGradients(defs, id) {
-  const lg = (name, x1, y1, x2, y2, stops) => {
-    const g = el('linearGradient', { id: `${id}-${name}`, x1, y1, x2, y2 }, defs);
-    for (const [offset, color] of stops) {
-      el('stop', { offset, 'stop-color': color }, g);
-    }
-  };
-  lg('mossBack', '0%', '0%', '100%', '100%', [
-    ['0%', '#56754B'],
-    ['55%', '#69885D'],
-    ['100%', '#4D6B43'],
-  ]);
-  lg('olive', '0%', '0%', '100%', '100%', [
-    ['0%', '#9EB064'],
-    ['55%', '#8B9D4F'],
-    ['100%', '#788B3E'],
-  ]);
-  lg('sage', '0%', '0%', '100%', '0%', [
-    ['0%', '#7E9865'],
-    ['100%', '#6B8553'],
-  ]);
-  lg('blue', '0%', '0%', '100%', '100%', [
-    ['0%', '#567CC0'],
-    ['60%', '#466AB0'],
-    ['100%', '#385898'],
-  ]);
-  lg('yellow', '0%', '0%', '100%', '100%', [
-    ['0%', '#ECC14D'],
-    ['100%', '#DCA933'],
-  ]);
-}
-
-export function mountNeoNatureFooterBackground(container, options = {}) {
-  const uid = `nnf${++UID}`;
-  if (!container.style.backgroundColor) container.style.backgroundColor = BG;
+export function mountFooterPebbles(container, options = {}) {
+  const uid = `nfp${++UID}`;
+  const rng = seeded(20261216);
 
   const svg = el('svg', {
-    viewBox: `0 0 ${VB.w} ${VB.h}`,
-    preserveAspectRatio: 'xMaxYMin slice',
+    viewBox: '0 0 1440 360',
+    preserveAspectRatio: 'xMidYMid slice',
     'aria-hidden': 'true',
     focusable: 'false',
   });
-  svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
-
-  const defs = el('defs', {}, svg);
-  makeGradients(defs, uid);
-
-  const layer = el('g', {}, svg);
-  const rng = seeded(20260409);
-
-  const items = WAVES.map((w) => {
-    const path = el('path', { fill: `url(#${uid}-${w.fill.slice(2)})` }, layer);
-    const phases = w.pts.map((pt) => {
-      const isEdge =
-        w.pinEdge && (pt[0] < 0 || pt[0] > VB.w || pt[1] > VB.h);
-      return {
-        pinned: isEdge,
-        p1: rng() * 6.283,
-        p2: rng() * 6.283,
-        s1: 0.8 + rng() * 0.4,
-      };
-    });
-    return { def: w, path, phases };
+  Object.assign(svg.style, {
+    width: '100%',
+    height: '100%',
+    display: 'block',
+    overflow: 'visible',
+    pointerEvents: 'none',
   });
 
-  const grainUrl = makeGrain();
-  if (grainUrl) {
-    const pat = el(
-      'pattern',
-      { id: `${uid}-grain`, width: 160, height: 160, patternUnits: 'userSpaceOnUse' },
-      defs
-    );
-    el('image', { href: grainUrl, width: 160, height: 160 }, pat);
-    const rect = el(
-      'rect',
-      { x: -2000, y: -2000, width: 6000, height: 6000, fill: `url(#${uid}-grain)`, opacity: 0.45 },
-      svg
-    );
-    rect.style.mixBlendMode = 'multiply';
-  }
+  const layer = el('g', {}, svg);
+  const items = PEBBLE_DEFS.map((def) => {
+    const g = el('g', {}, layer);
+    const path = el('path', { fill: def.fill }, g);
+    const morph = new Morph(def.pts, rng);
+    return {
+      def,
+      g,
+      path,
+      morph,
+      c: morph.c,
+      ph: rng() * 6.283,
+      dX: new Spring(16, 2.2),
+      dY: new Spring(16, 2.2),
+      hoverX: new Spring(26, 7),
+      hoverY: new Spring(26, 7),
+      press: new Spring(45, 3.2),
+      grab: [0, 0],
+    };
+  });
 
   container.appendChild(svg);
 
-  function frame() {
-    const w = container.clientWidth || 1;
-    if (w < 640) {
-      // Mobile-first: keep the full top wave crest visible across the narrow width without crowding stacked columns
-      svg.setAttribute('viewBox', '0 0 1440 460');
-      svg.setAttribute('preserveAspectRatio', 'xMaxYMin meet');
-    } else if (w < 1024) {
-      svg.setAttribute('viewBox', '120 0 1320 460');
-      svg.setAttribute('preserveAspectRatio', 'xMaxYMin slice');
-    } else {
-      svg.setAttribute('viewBox', `0 0 ${VB.w} ${VB.h}`);
-      svg.setAttribute('preserveAspectRatio', 'xMaxYMin slice');
-    }
+  let isCompact = false;
+  function updateCompact() {
+    isCompact = window.innerWidth < 768;
+    svg.setAttribute('viewBox', isCompact ? '0 0 390 290' : '0 0 1440 360');
+    svg.setAttribute('preserveAspectRatio', isCompact ? 'xMidYMid meet' : 'xMidYMid slice');
+    items.forEach((it) => {
+      const show = isCompact ? it.def.mobile : !it.def.mobile;
+      it.g.style.display = show ? '' : 'none';
+    });
   }
-
-  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(frame) : null;
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateCompact) : null;
   ro && ro.observe(container);
-  frame();
+  updateCompact();
 
   const mq = window.matchMedia
     ? window.matchMedia('(prefers-reduced-motion: reduce)')
     : { matches: false };
+  const hoverMq = window.matchMedia
+    ? window.matchMedia('(hover: hover)')
+    : { matches: true };
+
   let reduced = options.reducedMotion != null ? options.reducedMotion : mq.matches;
-  let raf = 0;
-  let t0 = 0;
   let visible = true;
   let destroyed = false;
+  let unsubRaf = null;
 
-  function draw(t) {
-    const ms = reduced ? 0 : container.clientWidth < 640 ? 0.65 : 1;
-    for (const item of items) {
-      const { def, path, phases } = item;
-      const pts = def.pts.map((b, idx) => {
-        const ph = phases[idx];
-        if (!ms || ph.pinned) return [b[0], b[1]];
-        const dx = def.ampX * ms * Math.sin(t * def.speed * ph.s1 + ph.p1);
-        const dy = def.ampY * ms * Math.sin(t * def.speed * 0.9 * ph.s1 + ph.p2);
-        return [b[0] + dx, b[1] + dy];
-      });
-      path.setAttribute('d', smoothPath(pts, true));
+  function draw(t, dt) {
+    const ms = reduced ? 0 : isCompact ? 0.65 : 1;
+    for (const s of items) {
+      if (s.g.style.display === 'none') continue;
+      const def = s.def;
+      if (ms) {
+        s.dX.step(dt);
+        s.dY.step(dt);
+        s.hoverX.step(dt);
+        s.hoverY.step(dt);
+        s.press.step(dt);
+      }
+      const totalDx = s.dX.pos + s.hoverX.pos;
+      const totalDy = s.dY.pos + s.hoverY.pos;
+      const dragging = ms && (Math.abs(totalDx) > 0.05 || Math.abs(totalDy) > 0.05);
+      const dr = dragging
+        ? { gx: s.grab[0], gy: s.grab[1], dx: totalDx, dy: totalDy, sig: Math.max(30, s.morph.mean * 0.52) }
+        : null;
+
+      s.path.setAttribute('d', smoothPath(s.morph.compute(t, def.amp, def.speed, null, ms, dr)));
+
+      const bob = ms * def.bobAmp * Math.sin((t * Math.PI * 2) / def.bobPeriod + s.ph);
+      const pr = ms ? s.press.pos : 0;
+      const sx = 1 + 0.09 * pr;
+      const sy = 1 - 0.11 * pr;
+      s.g.setAttribute(
+        'transform',
+        `translate(${r1(s.c[0] + totalDx * 0.18)},${r1(s.c[1] + bob + totalDy * 0.18)}) scale(${sx.toFixed(4)},${sy.toFixed(4)}) translate(${r1(-s.c[0])},${r1(-s.c[1])})`
+      );
     }
   }
 
-  function loop(now) {
-    if (destroyed) return;
-    if (!t0) t0 = now;
-    draw((now - t0) / 1000);
-    raf = requestAnimationFrame(loop);
-  }
-
   function start() {
-    if (!raf && !reduced && visible && !destroyed) {
-      raf = requestAnimationFrame(loop);
+    if (!unsubRaf && !reduced && visible && !destroyed) {
+      unsubRaf = subscribeFrame((t, dt) => {
+        if (!destroyed && visible && !reduced) draw(t + 2, dt);
+      });
     }
   }
 
   function stop() {
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0;
+    if (unsubRaf) {
+      unsubRaf();
+      unsubRaf = null;
+    }
   }
 
-  function apply() {
+  function applyMotion() {
+    reduced = options.reducedMotion != null ? options.reducedMotion : mq.matches;
     if (reduced) {
       stop();
-      draw(0);
+      items.forEach((s) => {
+        s.dX.reset();
+        s.dY.reset();
+        s.hoverX.reset();
+        s.hoverY.reset();
+        s.press.reset();
+      });
+      draw(0, 0);
     } else {
       start();
     }
   }
 
-  const onMq = (e) => {
-    if (options.reducedMotion == null) {
-      reduced = e.matches;
-      apply();
-    }
-  };
+  const onMq = () => applyMotion();
   mq.addEventListener
     ? mq.addEventListener('change', onMq)
     : mq.addListener && mq.addListener(onMq);
@@ -400,14 +475,24 @@ export function mountNeoNatureFooterBackground(container, options = {}) {
       : null;
   io && io.observe(container);
 
-  draw(0);
-  apply();
+  const cleanupPointer = setupPointerInteraction({
+    container,
+    svg,
+    layer,
+    items,
+    hoverMq,
+    canInteract: () => !reduced && visible && !destroyed,
+  });
+
+  draw(0, 0);
+  applyMotion();
 
   return {
     svg,
     destroy() {
       destroyed = true;
       stop();
+      cleanupPointer();
       ro && ro.disconnect();
       io && io.disconnect();
       mq.removeEventListener
@@ -416,6 +501,177 @@ export function mountNeoNatureFooterBackground(container, options = {}) {
       svg.remove();
     },
   };
+}
+
+/**
+ * Cobalt flowing ribbon (#4967ac, opacity 0.85) behind the giant wordmark only.
+ * Drifts slowly sideways (~9s alternate) and responds to press/drag via shared physics.
+ */
+export function mountFooterRibbon(container, options = {}) {
+  const rng = seeded(20261217);
+
+  const svg = el('svg', {
+    viewBox: '0 0 1440 240',
+    preserveAspectRatio: 'none',
+    'aria-hidden': 'true',
+    focusable: 'false',
+  });
+  Object.assign(svg.style, {
+    width: '100%',
+    height: '100%',
+    display: 'block',
+    overflow: 'visible',
+    pointerEvents: 'none',
+  });
+
+  const layer = el('g', {}, svg);
+  const ribbonPts = P(
+    -120, 74,
+    220, 52,
+    560, 82,
+    920, 48,
+    1240, 72,
+    1560, 50,
+    1560, 178,
+    1240, 196,
+    920, 170,
+    560, 202,
+    220, 174,
+    -120, 198
+  );
+  const morph = new Morph(ribbonPts, rng);
+  const g = el('g', {}, layer);
+  const path = el('path', { fill: '#4967AC', opacity: '0.85' }, g);
+
+  const item = {
+    g,
+    path,
+    morph,
+    c: morph.c,
+    dX: new Spring(16, 2.2),
+    dY: new Spring(16, 2.2),
+    hoverX: new Spring(26, 7),
+    hoverY: new Spring(26, 7),
+    press: new Spring(45, 3.2),
+    grab: [0, 0],
+  };
+
+  container.appendChild(svg);
+
+  const mq = window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : { matches: false };
+  const hoverMq = window.matchMedia
+    ? window.matchMedia('(hover: hover)')
+    : { matches: true };
+
+  let reduced = options.reducedMotion != null ? options.reducedMotion : mq.matches;
+  let visible = true;
+  let destroyed = false;
+  let unsubRaf = null;
+
+  function draw(t, dt) {
+    const ms = reduced ? 0 : 1;
+    if (ms) {
+      item.dX.step(dt);
+      item.dY.step(dt);
+      item.hoverX.step(dt);
+      item.hoverY.step(dt);
+      item.press.step(dt);
+    }
+    const totalDx = item.dX.pos + item.hoverX.pos;
+    const totalDy = item.dY.pos + item.hoverY.pos;
+    const dragging = ms && (Math.abs(totalDx) > 0.05 || Math.abs(totalDy) > 0.05);
+    const dr = dragging
+      ? { gx: item.grab[0], gy: item.grab[1], dx: totalDx, dy: totalDy, sig: 120 }
+      : null;
+
+    path.setAttribute('d', smoothPath(morph.compute(t, 0.018, 0.28, null, ms, dr)));
+
+    // ~9s gentle sideways drift
+    const driftX = ms * 28 * Math.sin((t * Math.PI) / 9);
+    const driftY = ms * 5 * Math.sin((t * Math.PI) / 6 + 0.7);
+    const pr = ms ? item.press.pos : 0;
+    const sy = 1 - 0.06 * pr;
+    g.setAttribute(
+      'transform',
+      `translate(${r1(item.c[0] + driftX + totalDx * 0.14)},${r1(item.c[1] + driftY + totalDy * 0.14)}) scale(1,${sy.toFixed(4)}) translate(${r1(-item.c[0])},${r1(-item.c[1])})`
+    );
+  }
+
+  function start() {
+    if (!unsubRaf && !reduced && visible && !destroyed) {
+      unsubRaf = subscribeFrame((t, dt) => {
+        if (!destroyed && visible && !reduced) draw(t + 1, dt);
+      });
+    }
+  }
+
+  function stop() {
+    if (unsubRaf) {
+      unsubRaf();
+      unsubRaf = null;
+    }
+  }
+
+  function applyMotion() {
+    reduced = options.reducedMotion != null ? options.reducedMotion : mq.matches;
+    if (reduced) {
+      stop();
+      item.dX.reset();
+      item.dY.reset();
+      item.hoverX.reset();
+      item.hoverY.reset();
+      item.press.reset();
+      draw(0, 0);
+    } else {
+      start();
+    }
+  }
+
+  const onMq = () => applyMotion();
+  mq.addEventListener
+    ? mq.addEventListener('change', onMq)
+    : mq.addListener && mq.addListener(onMq);
+
+  const io =
+    typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver((entries) => {
+          visible = entries[0].isIntersecting;
+          visible ? start() : stop();
+        })
+      : null;
+  io && io.observe(container);
+
+  const cleanupPointer = setupPointerInteraction({
+    container,
+    svg,
+    layer,
+    items: [item],
+    hoverMq,
+    canInteract: () => !reduced && visible && !destroyed,
+  });
+
+  draw(0, 0);
+  applyMotion();
+
+  return {
+    svg,
+    destroy() {
+      destroyed = true;
+      stop();
+      cleanupPointer();
+      io && io.disconnect();
+      mq.removeEventListener
+        ? mq.removeEventListener('change', onMq)
+        : mq.removeListener && mq.removeListener(onMq);
+      svg.remove();
+    },
+  };
+}
+
+export function mountNeoNatureFooterBackground(container, options = {}) {
+  return mountFooterPebbles(container, options);
 }
 
 export default mountNeoNatureFooterBackground;
