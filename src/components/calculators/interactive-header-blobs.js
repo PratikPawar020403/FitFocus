@@ -6,6 +6,7 @@
 
 import {
   INTERACTIVE_UI_SELECTOR,
+  IdleLife,
   Morph,
   Spring,
   el,
@@ -109,7 +110,9 @@ export function mountInteractiveHeaderBlobs(container, config) {
       hoverX: new Spring(26, 7),
       hoverY: new Spring(26, 7),
       press: new Spring(45, 3.2),
+      idle: new IdleLife(rng, Math.min(100, morph.mean * 0.68)),
       grab: [0, 0],
+      grabActive: false,
     };
   });
 
@@ -141,6 +144,7 @@ export function mountInteractiveHeaderBlobs(container, config) {
 
   function draw(t, dt) {
     const ms = reduced ? 0 : isCompact ? 0.65 : 1;
+    const svgScale = (container.clientWidth || viewBox.w) / viewBox.w;
 
     for (const s of items) {
       if (s.g.style.display === 'none') continue;
@@ -152,8 +156,20 @@ export function mountInteractiveHeaderBlobs(container, config) {
         s.hoverY.step(dt);
         s.press.step(dt);
       }
-      const totalDx = s.dX.pos + s.hoverX.pos;
-      const totalDy = s.dY.pos + s.hoverY.pos;
+      const idle = s.idle.step(dt, {
+        isCompact,
+        svgScale,
+        paused: s.grabActive,
+        enabled: Boolean(ms),
+      });
+      if (!s.grabActive && (Math.abs(idle.tugDx) > 0.2 || Math.abs(idle.tugDy) > 0.2)) {
+        s.grab = [
+          s.c[0] + Math.cos(s.idle.tugAngle) * s.morph.mean * 0.45,
+          s.c[1] + Math.sin(s.idle.tugAngle) * s.morph.mean * 0.45,
+        ];
+      }
+      const totalDx = s.dX.pos + s.hoverX.pos + idle.tugDx;
+      const totalDy = s.dY.pos + s.hoverY.pos + idle.tugDy;
       const dragging = ms && (Math.abs(totalDx) > 0.05 || Math.abs(totalDy) > 0.05);
       const dr = dragging
         ? { gx: s.grab[0], gy: s.grab[1], dx: totalDx, dy: totalDy, sig: Math.max(40, s.morph.mean * 0.48) }
@@ -179,13 +195,13 @@ export function mountInteractiveHeaderBlobs(container, config) {
         (1 + b * Math.sin(t * def.speed * 0.8 + s.ph2 + 1.5) + b * 0.45 * Math.sin(t * def.speed * 0.5 + s.ph)) *
         (1 - 0.1 * pr);
       const a = def.rot * ms * Math.sin(t * def.speed * 0.5 + s.ph2);
-      const dx = def.drift[0] * ms * Math.sin(t * def.speed * 0.6 + s.ph);
-      const dy = def.drift[1] * ms * Math.sin(t * def.speed * 0.5 + s.ph2 + 0.8);
+      const dx = def.drift[0] * ms * Math.sin(t * def.speed * 0.6 + s.ph) + idle.dx;
+      const dy = def.drift[1] * ms * Math.sin(t * def.speed * 0.5 + s.ph2 + 0.8) + idle.dy;
 
       s.g.setAttribute(
         'transform',
-        `translate(${r1(s.c[0] + dx + totalDx * 0.14)},${r1(
-          s.c[1] + dy + totalDy * 0.14
+        `translate(${r1(s.c[0] + dx + totalDx * 0.18)},${r1(
+          s.c[1] + dy + totalDy * 0.18
         )}) rotate(${r1(a * 10) / 10}) scale(${sx.toFixed(4)},${sy.toFixed(4)}) translate(${r1(-s.c[0])},${r1(-s.c[1])})`
       );
     }
@@ -213,6 +229,8 @@ export function mountInteractiveHeaderBlobs(container, config) {
       s.hoverX.reset();
       s.hoverY.reset();
       s.press.reset();
+      s.idle.reset();
+      s.grabActive = false;
     });
   }
 
@@ -306,6 +324,7 @@ export function mountInteractiveHeaderBlobs(container, config) {
     const lp = toLocal(layer, clientX, clientY);
     if (!lp) return;
     clearHover();
+    h.s.grabActive = true;
     h.s.grab = [h.p.x, h.p.y];
     drag = {
       s: h.s,
@@ -424,6 +443,7 @@ export function mountInteractiveHeaderBlobs(container, config) {
 
     if (!drag || ev.pointerId !== drag.id) return;
     const s = drag.s;
+    s.grabActive = false;
     s.dX.set(16, 2.1);
     s.dY.set(16, 2.1);
     s.press.set(38, 3.0);

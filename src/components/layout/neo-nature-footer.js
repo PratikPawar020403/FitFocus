@@ -6,6 +6,7 @@
 
 import {
   INTERACTIVE_UI_SELECTOR,
+  IdleLife,
   Morph,
   P,
   Spring,
@@ -94,6 +95,7 @@ function setupPointerInteraction({
     const lp = toLocal(layer, clientX, clientY);
     if (!lp) return;
     clearHover();
+    h.s.grabActive = true;
     h.s.grab = [h.p.x, h.p.y];
     drag = {
       s: h.s,
@@ -205,6 +207,7 @@ function setupPointerInteraction({
 
     if (!drag || ev.pointerId !== drag.id) return;
     const s = drag.s;
+    s.grabActive = false;
     s.dX.set(16, 2.1);
     s.dY.set(16, 2.1);
     s.press.set(38, 3.0);
@@ -365,7 +368,9 @@ export function mountFooterPebbles(container, options = {}) {
       hoverX: new Spring(26, 7),
       hoverY: new Spring(26, 7),
       press: new Spring(45, 3.2),
+      idle: new IdleLife(rng, Math.min(80, morph.mean * 0.7)),
       grab: [0, 0],
+      grabActive: false,
     };
   });
 
@@ -399,6 +404,9 @@ export function mountFooterPebbles(container, options = {}) {
 
   function draw(t, dt) {
     const ms = reduced ? 0 : isCompact ? 0.65 : 1;
+    const svgScale = isCompact
+      ? (container.clientWidth || 390) / 390
+      : (container.clientWidth || 1440) / 1440;
     for (const s of items) {
       if (s.g.style.display === 'none') continue;
       const def = s.def;
@@ -409,8 +417,20 @@ export function mountFooterPebbles(container, options = {}) {
         s.hoverY.step(dt);
         s.press.step(dt);
       }
-      const totalDx = s.dX.pos + s.hoverX.pos;
-      const totalDy = s.dY.pos + s.hoverY.pos;
+      const idle = s.idle.step(dt, {
+        isCompact,
+        svgScale,
+        paused: s.grabActive,
+        enabled: Boolean(ms),
+      });
+      if (!s.grabActive && (Math.abs(idle.tugDx) > 0.2 || Math.abs(idle.tugDy) > 0.2)) {
+        s.grab = [
+          s.c[0] + Math.cos(s.idle.tugAngle) * s.morph.mean * 0.45,
+          s.c[1] + Math.sin(s.idle.tugAngle) * s.morph.mean * 0.45,
+        ];
+      }
+      const totalDx = s.dX.pos + s.hoverX.pos + idle.tugDx;
+      const totalDy = s.dY.pos + s.hoverY.pos + idle.tugDy;
       const dragging = ms && (Math.abs(totalDx) > 0.05 || Math.abs(totalDy) > 0.05);
       const dr = dragging
         ? { gx: s.grab[0], gy: s.grab[1], dx: totalDx, dy: totalDy, sig: Math.max(30, s.morph.mean * 0.52) }
@@ -424,7 +444,7 @@ export function mountFooterPebbles(container, options = {}) {
       const sy = 1 - 0.11 * pr;
       s.g.setAttribute(
         'transform',
-        `translate(${r1(s.c[0] + totalDx * 0.18)},${r1(s.c[1] + bob + totalDy * 0.18)}) scale(${sx.toFixed(4)},${sy.toFixed(4)}) translate(${r1(-s.c[0])},${r1(-s.c[1])})`
+        `translate(${r1(s.c[0] + idle.dx * 0.65 + totalDx * 0.18)},${r1(s.c[1] + bob + idle.dy * 0.65 + totalDy * 0.18)}) scale(${sx.toFixed(4)},${sy.toFixed(4)}) translate(${r1(-s.c[0])},${r1(-s.c[1])})`
       );
     }
   }

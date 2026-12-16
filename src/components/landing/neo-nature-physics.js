@@ -4,6 +4,13 @@
 
 export const NS = 'http://www.w3.org/2000/svg';
 
+/** Shared hands-off idle motion & elastic tug constants (tune feel in one place). */
+export const IDLE_DRIFT_PX = { mobile: 11, desktop: 18 };
+export const IDLE_PERIOD_S = [6, 12];
+export const TUG_MIN_S = 5;
+export const TUG_MAX_S = 11;
+export const TUG_STRENGTH = 0.5;
+
 export const INTERACTIVE_UI_SELECTOR =
   'a,button,input,textarea,select,summary,label,[role="button"],[role="link"],[role="tab"],[role="slider"],[contenteditable="true"],[data-neo-ui]';
 
@@ -210,14 +217,52 @@ export function makeGrain(seed = 7, alphaMax = 34) {
   }
 }
 
-/** Shared single rAF ticker that pauses automatically when tab is hidden or no subscribers are active. */
+/** Shared single rAF ticker that pauses automatically when tab is hidden, mid-scroll on touch, or no subscribers are active. */
 const listeners = new Set();
 let rafId = 0;
 let lastTime = 0;
 let startTime = 0;
+let touchActive = false;
+let scrollPaused = false;
+let scrollResumeTimer = 0;
+
+if (typeof window !== 'undefined') {
+  const isCoarsePointer = () =>
+    Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+  window.addEventListener(
+    'touchstart',
+    () => {
+      touchActive = true;
+    },
+    { passive: true }
+  );
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!touchActive && !isCoarsePointer()) return;
+      scrollPaused = true;
+      if (scrollResumeTimer) clearTimeout(scrollResumeTimer);
+      scrollResumeTimer = setTimeout(() => {
+        scrollPaused = false;
+        touchActive = false;
+        ensureRunning();
+      }, 300);
+    },
+    { passive: true }
+  );
+}
+
+export function isScrollPaused() {
+  return scrollPaused;
+}
+
+let lastDrawExecMs = 0;
+let slowFrameStreak = 0;
 
 function tick(now) {
-  if (document.hidden || listeners.size === 0) {
+  if (document.hidden || scrollPaused || listeners.size === 0) {
     rafId = 0;
     lastTime = 0;
     return;
@@ -227,11 +272,27 @@ function tick(now) {
     lastTime = now;
   }
   if (!lastTime) lastTime = now;
-  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  const elapsedSinceLast = now - lastTime;
+
+  // Adaptive frame skip when CPU is throttled: cap at ~30fps if recent frames ran slow
+  if (slowFrameStreak > 0 && elapsedSinceLast < 30) {
+    rafId = requestAnimationFrame(tick);
+    return;
+  }
+
+  const dt = Math.min(0.05, elapsedSinceLast / 1000);
   lastTime = now;
   const elapsed = (now - startTime) / 1000;
+  const execStart = typeof performance !== 'undefined' ? performance.now() : now;
   listeners.forEach((fn) => fn(elapsed, dt));
-  if (listeners.size > 0 && !document.hidden) {
+  const execDur = (typeof performance !== 'undefined' ? performance.now() : now) - execStart;
+  lastDrawExecMs = execDur;
+  if (execDur > 12 || elapsedSinceLast > 28) {
+    slowFrameStreak = Math.min(10, slowFrameStreak + 1);
+  } else if (slowFrameStreak > 0) {
+    slowFrameStreak -= 1;
+  }
+  if (listeners.size > 0 && !document.hidden && !scrollPaused) {
     rafId = requestAnimationFrame(tick);
   } else {
     rafId = 0;
@@ -239,7 +300,7 @@ function tick(now) {
 }
 
 function ensureRunning() {
-  if (!rafId && listeners.size > 0 && !document.hidden) {
+  if (!rafId && listeners.size > 0 && !document.hidden && !scrollPaused) {
     lastTime = 0;
     rafId = requestAnimationFrame(tick);
   }
@@ -267,4 +328,123 @@ export function subscribeFrame(fn) {
       rafId = 0;
     }
   };
+}
+
+let lastGlobalTugAt = 0;
+let activeTugCount = 0;
+
+/**
+ * Shared hands-off ambient drift + staggered elastic "tug and settle" controller.
+ * Uses Spring(16, 2.2) so tugs wobble back with the same damped spring used for drag.
+ */
+export class IdleLife {
+  constructor(rng, maxPull = 70) {
+    this.rng = rng;
+    this.maxPull = maxPull;
+    const [minP, maxP] = IDLE_PERIOD_S;
+    this.px = minP + rng() * (maxP - minP);
+    this.py = minP + rng() * (maxP - minP);
+    this.phX = rng() * Math.PI * 2;
+    this.phY = rng() * Math.PI * 2;
+    this.idleTime = rng() * 12;
+    this.tugX = new Spring(16, 2.2);
+    this.tugY = new Spring(16, 2.2);
+    this.tugAngle = rng() * Math.PI * 2;
+    this.tugHoldLeft = 0;
+    this.isTugging = false;
+    this.tugCooldown = TUG_MIN_S * 0.4 + rng() * (TUG_MAX_S - TUG_MIN_S);
+  }
+
+  reset() {
+    this.tugX.reset();
+    this.tugY.reset();
+    this.tugHoldLeft = 0;
+    if (this.isTugging) {
+      this.isTugging = false;
+      activeTugCount = Math.max(0, activeTugCount - 1);
+    }
+  }
+
+  step(dt, { isCompact = false, svgScale = 1, paused = false, enabled = true } = {}) {
+    if (!enabled) {
+      this.reset();
+      return { dx: 0, dy: 0, tugDx: 0, tugDy: 0 };
+    }
+
+    const clampedScale = Math.max(0.24, Math.min(1.5, svgScale || 1));
+    const driftPx = isCompact ? IDLE_DRIFT_PX.mobile : IDLE_DRIFT_PX.desktop;
+    const amp = driftPx / clampedScale;
+
+    if (!paused && dt > 0) {
+      this.idleTime += dt;
+
+      // Staggered elastic "tug and settle" every TUG_MIN_S..TUG_MAX_S seconds
+      this.tugCooldown -= dt;
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (this.tugCooldown <= 0) {
+        if (!this.isTugging && activeTugCount < 2 && now - lastGlobalTugAt > 1400) {
+          lastGlobalTugAt = now;
+          activeTugCount += 1;
+          this.isTugging = true;
+          this.tugAngle = this.rng() * Math.PI * 2;
+          const strength = TUG_STRENGTH * (0.8 + this.rng() * 0.4); // 40-60% of drag
+          const pullMag = Math.min(85, this.maxPull * strength);
+          this.tugX.set(22, 2.6);
+          this.tugY.set(22, 2.6);
+          this.tugX.target = Math.cos(this.tugAngle) * pullMag;
+          this.tugY.target = Math.sin(this.tugAngle) * pullMag;
+          this.tugHoldLeft = 0.22;
+          this.tugCooldown = TUG_MIN_S + this.rng() * (TUG_MAX_S - TUG_MIN_S);
+        } else {
+          this.tugCooldown = 1.1 + this.rng() * 1.4;
+        }
+      }
+
+      if (this.tugHoldLeft > 0) {
+        this.tugHoldLeft -= dt;
+        if (this.tugHoldLeft <= 0) {
+          this.tugX.set(16, 2.2);
+          this.tugY.set(16, 2.2);
+          this.tugX.target = 0;
+          this.tugY.target = 0;
+        }
+      } else if (
+        this.isTugging &&
+        Math.abs(this.tugX.pos) < 0.4 &&
+        Math.abs(this.tugY.pos) < 0.4 &&
+        Math.abs(this.tugX.vel) < 1 &&
+        Math.abs(this.tugY.vel) < 1
+      ) {
+        this.isTugging = false;
+        activeTugCount = Math.max(0, activeTugCount - 1);
+      }
+    } else if (paused) {
+      this.tugX.target = 0;
+      this.tugY.target = 0;
+      this.tugHoldLeft = 0;
+      if (this.isTugging) {
+        this.isTugging = false;
+        activeTugCount = Math.max(0, activeTugCount - 1);
+      }
+    }
+
+    if (dt > 0) {
+      this.tugX.step(dt);
+      this.tugY.step(dt);
+    }
+
+    const dx =
+      amp * 0.52 * Math.sin((this.idleTime * Math.PI * 2) / this.px + this.phX) +
+      amp * 0.2 * Math.sin((this.idleTime * Math.PI * 2) / (this.px * 0.61) + this.phY);
+    const dy =
+      amp * 0.48 * Math.sin((this.idleTime * Math.PI * 2) / this.py + this.phY) +
+      amp * 0.18 * Math.cos((this.idleTime * Math.PI * 2) / (this.py * 0.67) + this.phX);
+
+    return {
+      dx: enabled ? dx : 0,
+      dy: enabled ? dy : 0,
+      tugDx: enabled ? this.tugX.pos : 0,
+      tugDy: enabled ? this.tugY.pos : 0,
+    };
+  }
 }
