@@ -4,6 +4,8 @@ import DashboardMetrics from "./DashboardMetrics";
 import HealthSummary from "./HealthSummary";
 import HealthTips from "./HealthTips";
 import PicturesSection from "./charts/PicturesSection";
+import PipNote from "./PipNote";
+import { getHeroPipLine } from "@/utils/calculators/pipCopy";
 import type { EthnicityBackground } from "@/utils/calculators/clinicalConfig";
 
 interface MetricsSectionProps {
@@ -38,8 +40,14 @@ const MetricsSection = ({
   profile,
   onMetricClick,
 }: MetricsSectionProps) => {
+  const heroPip = getHeroPipLine(metrics, profile);
+
   return (
     <div className="space-y-10">
+      {heroPip && (
+        <PipNote lead={heroPip.lead} body={heroPip.body} tone="olive" />
+      )}
+
       <DashboardMetrics
         metrics={metrics}
         profile={profile}

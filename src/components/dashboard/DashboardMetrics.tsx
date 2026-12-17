@@ -14,6 +14,12 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import PipNote from "./PipNote";
+import {
+  getCardioPipLine,
+  getLifestylePipLine,
+  getMetabolicPipLine,
+} from "@/utils/calculators/pipCopy";
 
 import type { EthnicityBackground } from "@/utils/calculators/clinicalConfig";
 
@@ -391,6 +397,10 @@ const DashboardMetrics = ({
     });
   }
 
+  const cardioPip = getCardioPipLine(metrics);
+  const metabolicPip = getMetabolicPipLine(metrics, profile);
+  const lifestylePip = getLifestylePipLine(metrics, profile);
+
   return (
     <div className="space-y-9">
       <CategorySection
@@ -410,6 +420,10 @@ const DashboardMetrics = ({
         />
       </CategorySection>
 
+      {hasCardio && cardioPip && (
+        <PipNote body={cardioPip.body} tone="terracotta" />
+      )}
+
       <CategorySection
         title="Cardiovascular Health"
         subtitle="Resting heart rate and target training zones"
@@ -426,6 +440,10 @@ const DashboardMetrics = ({
         />
       </CategorySection>
 
+      {hasMetabolic && metabolicPip && (
+        <PipNote body={metabolicPip.body} tone="mustard" />
+      )}
+
       <CategorySection
         title="Metabolism & Energy"
         subtitle="Resting metabolic burn and total daily energy needs"
@@ -438,6 +456,10 @@ const DashboardMetrics = ({
       >
         <MetabolicMetrics metrics={metrics} onMetricClick={onMetricClick} />
       </CategorySection>
+
+      {hasLifestyle && lifestylePip && (
+        <PipNote body={lifestylePip.body} tone="cobalt" />
+      )}
 
       <CategorySection
         title="Lifestyle & Strength"

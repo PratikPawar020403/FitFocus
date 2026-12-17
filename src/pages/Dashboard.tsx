@@ -156,9 +156,9 @@ const Dashboard = () => {
           className="relative overflow-x-clip bg-[#faf5e4] pt-24 sm:pt-28 pb-7 sm:pb-9"
           style={grainStyle}
         >
-          <DashboardHeaderBlobs />
+          {!hasMetrics && <DashboardHeaderBlobs />}
           <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <DashboardHeader metrics={metrics} hasMetrics={hasMetrics} />
+            <DashboardHeader metrics={metrics} profile={profile} hasMetrics={hasMetrics} />
           </div>
         </section>
 

@@ -38,6 +38,16 @@ import {
   getWeightAndWaistChartModel,
 } from "@/utils/calculators/chartSummaries";
 import { getTipsForMetrics } from "@/hooks/useTips";
+import {
+  getCardioPipLine,
+  getHeroPipLine,
+  getLifestylePipLine,
+  getMetabolicPipLine,
+  PIP_CARDIO_LINES,
+  PIP_HERO_LINES,
+  PIP_LIFESTYLE_LINES,
+  PIP_METABOLIC_LINES,
+} from "@/utils/calculators/pipCopy";
 import { isUnder18Age } from "@/utils/calculators/safetyGuards";
 
 describe("FitFocus Formula Verification", () => {
@@ -423,5 +433,74 @@ describe("FitFocus Formula Verification", () => {
 
     // Low-weight guard suppresses weight-management tip even if never triggered above
     expect(hasWeightTip(18.4, "general")).toBe(false);
+  });
+
+  it("Phase B Pip copy: status-driven lines and empty-section suppression", () => {
+    // Empty metrics -> null across all 4 Pip placements
+    expect(getHeroPipLine({})).toBeNull();
+    expect(getCardioPipLine({})).toBeNull();
+    expect(getMetabolicPipLine({})).toBeNull();
+    expect(getLifestylePipLine({})).toBeNull();
+
+    // Hero: low-weight guard overrides
+    expect(getHeroPipLine({ bmi: 18.4 }, { age: 24 })?.body).toBe(
+      PIP_HERO_LINES.lowWeight
+    );
+    // Hero: under 18
+    expect(getHeroPipLine({ bmi: 21 }, { age: 16, isUnder18: true })?.body).toBe(
+      PIP_HERO_LINES.under18OrUnconfirmed
+    );
+    // Hero: BMI usual + WHtR > 0.5
+    expect(getHeroPipLine({ bmi: 22.5, whtr: 0.54 }, { age: 30 })?.body).toBe(
+      PIP_HERO_LINES.bmiUsualWaistPeek
+    );
+    // Hero: all usual
+    expect(
+      getHeroPipLine({ bmi: 22.5, restingHeartRate: 68 }, { age: 30 })?.body
+    ).toBe(PIP_HERO_LINES.allUsual);
+
+    // Cardio: risk vs warning vs optimal vs tracked-only
+    expect(
+      getCardioPipLine({
+        bloodPressure: { systolic: 146, diastolic: 92, category: "Stage 2" },
+      })?.body
+    ).toBe(PIP_CARDIO_LINES.clinicianChat);
+    expect(getCardioPipLine({ restingHeartRate: 88 })?.body).toBe(
+      PIP_CARDIO_LINES.worthAPeek
+    );
+    expect(getCardioPipLine({ restingHeartRate: 70 })?.body).toBe(
+      PIP_CARDIO_LINES.inUsualRange
+    );
+    expect(getCardioPipLine({ mhr: 188 })?.body).toBe(
+      PIP_CARDIO_LINES.trackedOnly
+    );
+
+    // Metabolism: low-weight vs TDEE vs BMR-only
+    expect(getMetabolicPipLine({ bmi: 18.2, tdee: 2000 })?.body).toBe(
+      PIP_METABOLIC_LINES.lowWeight
+    );
+    expect(getMetabolicPipLine({ bmr: 1628, tdee: 2523 })?.body).toBe(
+      PIP_METABOLIC_LINES.hasTdee
+    );
+    expect(getMetabolicPipLine({ bmr: 1628 })?.body).toBe(
+      PIP_METABOLIC_LINES.bmrOrOtherOnly
+    );
+
+    // Lifestyle: steps & sleep
+    expect(
+      getLifestylePipLine(
+        { dailySteps: 9000, sleepEfficiency: 88 },
+        { age: 35 }
+      )?.body
+    ).toBe(PIP_LIFESTYLE_LINES.stepsAndSleepUsual);
+    expect(
+      getLifestylePipLine({ dailySteps: 5000 }, { age: 35 })?.body
+    ).toBe(PIP_LIFESTYLE_LINES.stepsWorthAPeek);
+    expect(getLifestylePipLine({ sleepEfficiency: 78 })?.body).toBe(
+      PIP_LIFESTYLE_LINES.sleepWorthAPeek
+    );
+    expect(getLifestylePipLine({ waterIntake: 2.3 })?.body).toBe(
+      PIP_LIFESTYLE_LINES.trackedOnly
+    );
   });
 });
