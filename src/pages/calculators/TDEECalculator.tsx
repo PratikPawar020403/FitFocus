@@ -23,7 +23,7 @@ const TDEECalculator = () => {
   const [age, setAge] = useState(30);
   const [gender, setGender] = useState<"male" | "female">("male");
   const [activityLevel, setActivityLevel] = useState<
-    "sedentary" | "light" | "moderate" | "active" | "very-active" | "extra-active"
+    "sedentary" | "light" | "moderate" | "active" | "very-active"
   >("moderate");
 
   const [bmr, setBmr] = useState<number>(0);

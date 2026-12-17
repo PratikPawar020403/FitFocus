@@ -1,6 +1,6 @@
 import React from "react";
 import MetricCard from "../../ui-custom/MetricCard";
-import { Flame } from "lucide-react";
+import { Flame, Utensils } from "lucide-react";
 import { UserMetrics } from "@/utils/storage";
 
 interface MetabolicMetricsProps {
@@ -39,6 +39,37 @@ const MetabolicMetrics: React.FC<MetabolicMetricsProps> = ({
           onClick={() => onMetricClick("tdee")}
           tooltipText="Total Daily Energy Expenditure — Daily calorie burn"
           decimals={0}
+        />
+      )}
+
+      {Boolean(metrics.lbm) && metrics.lbm !== undefined && (
+        <MetricCard
+          title="Lean Mass"
+          value={metrics.lbm}
+          icon={Utensils}
+          unit="kg"
+          category="metabolism"
+          description="Estimated Lean Body Mass"
+          onClick={() => onMetricClick("protein-lean-mass")}
+          tooltipText="Weight minus estimated fat mass"
+          decimals={1}
+        />
+      )}
+
+      {Boolean(metrics.proteinRange) && metrics.proteinRange && (
+        <MetricCard
+          title="Protein Target"
+          value={
+            metrics.proteinRange.min === metrics.proteinRange.max
+              ? `${metrics.proteinRange.min}`
+              : `${metrics.proteinRange.min}–${metrics.proteinRange.max}`
+          }
+          icon={Utensils}
+          unit="g/day"
+          category="metabolism"
+          description={metrics.proteinRange.goal}
+          onClick={() => onMetricClick("protein-lean-mass")}
+          tooltipText="Estimated daily protein range"
         />
       )}
     </>

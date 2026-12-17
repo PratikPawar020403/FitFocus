@@ -10,6 +10,8 @@ import {
   ScaleRangeBar,
   StatusPill,
 } from "@/components/calculators/NeoNatureResultPrimitives";
+import { evaluateRawWaist } from "@/utils/calculators/waistRatios/whr";
+import { storage } from "@/utils/storage";
 
 interface WaistRatiosResultsProps {
   whr: number;
@@ -22,6 +24,7 @@ interface WaistRatiosResultsProps {
   briStatus: HealthStatus;
   gender: "male" | "female";
   age?: number;
+  waist?: number;
 }
 
 const serifFont = {
@@ -39,47 +42,37 @@ const WaistRatiosResults: React.FC<WaistRatiosResultsProps> = ({
   briStatus,
   gender,
   age,
+  waist,
 }) => {
+  const profile = storage.getProfile();
+  const waistCm = waist ?? profile.waistWho ?? 0;
+  const rawWaistEval =
+    waistCm > 0
+      ? evaluateRawWaist(waistCm, gender, profile.ethnicityBackground ?? "general")
+      : null;
+
   const getWHRInterpretation = () => {
     if (gender === "male") {
-      if (whr < 0.9) return "Low Risk";
-      if (whr >= 0.9 && whr <= 0.95) return "Moderate Risk";
-      return "High Risk";
+      if (whr <= 0.9) return "In the usual range (WHO ≤ 0.90)";
+      return "Above WHO threshold (> 0.90)";
     } else {
-      if (whr < 0.8) return "Low Risk";
-      if (whr >= 0.8 && whr <= 0.85) return "Moderate Risk";
-      return "High Risk";
+      if (whr <= 0.85) return "In the usual range (WHO ≤ 0.85)";
+      return "Above WHO threshold (> 0.85)";
     }
   };
 
   const getWHtRInterpretation = () => {
-    if (whtr < 0.4) return "Underweight";
-    if (whtr >= 0.4 && whtr < 0.5) return "Healthy";
-    if (whtr >= 0.5 && whtr < 0.6) return "Overweight";
-    return "Obese";
+    if (whtr < 0.4) return "Low (worth checking if that's expected for you)";
+    if (whtr >= 0.4 && whtr < 0.5) return "In the usual range (below 0.5)";
+    if (whtr >= 0.5 && whtr < 0.6) return "Above the 0.5 boundary (0.5–0.59)";
+    return "Well above 0.5 (≥ 0.6)";
   };
 
-  const getABSIInterpretation = () => {
-    if (gender === "male") {
-      const lowThreshold = age && age >= 65 ? 0.081 : 0.079;
-      const highThreshold = age && age >= 65 ? 0.085 : 0.083;
-      if (absi < lowThreshold) return "Lower Risk";
-      if (absi >= lowThreshold && absi < highThreshold) return "Moderate Risk";
-      return "Higher Risk";
-    } else {
-      const lowThreshold = age && age >= 65 ? 0.079 : 0.077;
-      const highThreshold = age && age >= 65 ? 0.083 : 0.081;
-      if (absi < lowThreshold) return "Lower Risk";
-      if (absi >= lowThreshold && absi < highThreshold) return "Moderate Risk";
-      return "Higher Risk";
-    }
-  };
+  const getABSIInterpretation = () =>
+    "Informational only (requires age/sex population z-score for risk banding)";
 
-  const getBRIInterpretation = () => {
-    if (bri < 3.5) return "Low Risk";
-    if (bri >= 3.5 && bri < 7) return "Moderate Risk";
-    return "High Risk";
-  };
+  const getBRIInterpretation = () =>
+    "Informational estimate (cutoffs vary across studies)";
 
   const hasAny = whr > 0 || whtr > 0 || absi > 0 || bri > 0;
 
@@ -111,11 +104,11 @@ const WaistRatiosResults: React.FC<WaistRatiosResultsProps> = ({
       min: gender === "male" ? 0.7 : 0.65,
       max: gender === "male" ? 1.1 : 1.0,
       optStart: gender === "male" ? 0.75 : 0.7,
-      optEnd: gender === "male" ? 0.9 : 0.8,
+      optEnd: gender === "male" ? 0.9 : 0.85,
       status: whrStatus,
       label: getWHRInterpretation(),
       formula: "WHR = Waist ÷ Hip",
-      ref: "World Health Organization (WHO) Technical Report Series, 2011.",
+      ref: "World Health Organization (WHO), 2008.",
     },
     {
       title: "Waist-to-Height Ratio (WHtR)",
@@ -132,16 +125,16 @@ const WaistRatiosResults: React.FC<WaistRatiosResultsProps> = ({
     },
     {
       title: "A Body Shape Index (ABSI)",
-      value: formatNumber(absi, 5),
+      value: formatNumber(absi, 4),
       raw: absi,
-      min: gender === "male" ? 0.068 : 0.066,
-      max: gender === "male" ? 0.092 : 0.09,
-      optStart: gender === "male" ? 0.07 : 0.068,
-      optEnd: gender === "male" ? 0.079 : 0.077,
+      min: 0.055,
+      max: 0.095,
+      optStart: 0.065,
+      optEnd: 0.082,
       status: absiStatus,
       label: getABSIInterpretation(),
-      formula: "ABSI = Waist ÷ [BMI^(2⁄3) × Height^(1⁄2)]",
-      ref: "Krakauer NY, Krakauer JC. PLoS One, 2012.",
+      formula: "ABSI = Waist(m) ÷ [BMI^(2⁄3) × Height(m)^(1⁄2)]",
+      ref: "Krakauer NY, Krakauer JC. PLoS One, 2012 (metres-based).",
     },
     {
       title: "Body Roundness Index (BRI)",
@@ -149,17 +142,44 @@ const WaistRatiosResults: React.FC<WaistRatiosResultsProps> = ({
       raw: bri,
       min: 1,
       max: 9,
-      optStart: 1,
-      optEnd: 3.5,
+      optStart: 1.5,
+      optEnd: 4.5,
       status: briStatus,
       label: getBRIInterpretation(),
       formula: "BRI = 364.2 − 365.5 × √[1 − (Waist/(2π))² / (Height/2)²]",
-      ref: "Thomas DM, et al. JAMA Network Open, 2024.",
+      ref: "Thomas DM, et al. Obesity, 2013 (informational).",
     },
   ];
 
   return (
     <div className="space-y-4 text-left">
+      {rawWaistEval && (
+        <div className="rounded-2xl border border-[#E4DEC9] bg-[#FAF5E4]/75 p-4 sm:p-5 space-y-2.5">
+          <div className="flex items-start justify-between gap-2 flex-wrap">
+            <div>
+              <h3 className="font-sans text-sm font-semibold text-[#262A27]">
+                Raw Waist Circumference (IDF)
+              </h3>
+              <p className="text-xs text-[#5E645A]">
+                Europid: ≥ 94 cm men / ≥ 80 cm women · South Asian: ≥ 90 cm / ≥ 80 cm
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <StatusPill status={rawWaistEval.status} />
+              <span
+                style={serifFont}
+                className="text-2xl font-bold tabular-nums text-[#25472F]"
+              >
+                {waistCm} cm
+              </span>
+            </div>
+          </div>
+          <p className="text-xs font-semibold text-[#262A27]">
+            {rawWaistEval.description}
+          </p>
+        </div>
+      )}
+
       {items.map((item) => (
         <div
           key={item.title}
@@ -196,14 +216,21 @@ const WaistRatiosResults: React.FC<WaistRatiosResultsProps> = ({
             </div>
           </div>
 
-          <ScaleRangeBar
-            value={item.raw}
-            min={item.min}
-            max={item.max}
-            optimalStart={item.optStart}
-            optimalEnd={item.optEnd}
-            status={item.status}
-          />
+          {item.status !== "neutral" && (
+            <ScaleRangeBar
+              value={item.raw}
+              min={item.min}
+              max={item.max}
+              optimalStart={item.optStart}
+              optimalEnd={item.optEnd}
+              status={item.status}
+              heroMarker={
+                item.title.includes("WHtR")
+                  ? { value: 0.5, label: "0.5" }
+                  : undefined
+              }
+            />
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-0.5">
             <span className="font-semibold text-[#262A27]">{item.label}</span>

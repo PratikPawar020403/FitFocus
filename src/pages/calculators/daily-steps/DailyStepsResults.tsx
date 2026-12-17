@@ -85,7 +85,10 @@ const DailyStepsResults: React.FC<DailyStepsResultsProps> = ({
             Your Daily Steps Assessment
           </h2>
           <div className="flex items-center gap-2 shrink-0">
-            <StatusPill status={resolvedStatus} />
+            <StatusPill
+              status={resolvedStatus === "optimal" ? "optimal" : "neutral"}
+              labelOverride={resolvedStatus === "optimal" ? undefined : "Building"}
+            />
             <span className="text-xs font-medium text-[#5E645A]">
               {description}
             </span>
@@ -116,8 +119,8 @@ const DailyStepsResults: React.FC<DailyStepsResultsProps> = ({
             optimalEnd={targetSteps + 2000}
             status={resolvedStatus}
             segments={[
-              { label: "Sedentary", range: "0" },
-              { label: "Moderate", range: (targetSteps / 2).toLocaleString() },
+              { label: "Room to grow", range: "0" },
+              { label: "Building", range: (targetSteps / 2).toLocaleString() },
               { label: "Active", range: `${targetSteps.toLocaleString()}+` },
             ]}
           />
@@ -146,8 +149,8 @@ const DailyStepsResults: React.FC<DailyStepsResultsProps> = ({
 
         <p className="text-xs sm:text-sm text-[#4F554D] leading-relaxed">
           {age >= 60
-            ? "For adults 60 and older, 6,000–8,000 steps per day is associated with strong health benefits."
-            : "For adults under 60, 8,000–10,000 steps per day is associated with optimal cardiovascular and metabolic benefits."}
+            ? "For adults 60 and older, 6,000–8,000 steps/day sits in a strong range — and every extra 1,000 steps helps."
+            : "For adults under 60, 8,000–10,000 steps/day sits in a strong range — and every extra 1,000 steps helps."}
         </p>
 
         <SavedToDashboardBadge visible={isSaved} />

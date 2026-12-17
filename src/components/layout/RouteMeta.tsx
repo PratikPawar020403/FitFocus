@@ -74,9 +74,24 @@ const ROUTE_META: Record<string, RouteMetaEntry> = {
       "Measure the percentage of time in bed actually spent asleep and review your sleep duration.",
   },
   "/calculators/wilks": {
-    title: "Wilks Coefficient Calculator | FitFocus",
+    title: "IPF GL & Strength Score | FitFocus",
     description:
-      "Compare relative powerlifting strength across body weights and genders using the Wilks coefficient.",
+      "Compare relative powerlifting strength across body weights and genders (sport score, not a health metric).",
+  },
+  "/calculators/blood-pressure": {
+    title: "Blood Pressure Explorer | FitFocus",
+    description:
+      "Check AHA/ACC blood pressure categories and learn how to measure accurately at home.",
+  },
+  "/calculators/vo2max": {
+    title: "VO₂max & Fitness Estimate | FitFocus",
+    description:
+      "Get a rough aerobic fitness estimate from your age and resting heart rate.",
+  },
+  "/calculators/protein-lean-mass": {
+    title: "Protein & Lean Mass Explorer | FitFocus",
+    description:
+      "Estimate lean body mass, FFMI, and daily protein ranges tailored to your context.",
   },
 };
 

@@ -63,31 +63,45 @@ export const calculateKarvonenTHR = (
   };
 };
 
-// Resting Heart Rate Status
+export const calculateKarvonenZones = (
+  age: number,
+  restingHR: number,
+  intensity: "moderate" | "vigorous"
+): HeartRateZone => {
+  return calculateKarvonenTHR({
+    age,
+    restingHR,
+    intensity:
+      intensity === "moderate"
+        ? { lower: 40, upper: 59 }
+        : { lower: 60, upper: 89 },
+  });
+};
+
+// Resting Heart Rate Status (no alarming "Tachycardia" label)
 export const getRHRStatus = (rhr: number): HealthStatus => {
   if (isNaN(rhr) || rhr <= 0) {
     return "neutral";
   }
-  
-  if (rhr < 60) return 'optimal'; // Athletic/Excellent
-  if (rhr >= 60 && rhr <= 70) return 'optimal'; // Good
-  if (rhr > 70 && rhr <= 80) return 'warning'; // Average
-  if (rhr > 80 && rhr <= 100) return 'warning'; // Above Average/High
-  return 'risk'; // Tachycardia
+
+  if (rhr < 60) return "optimal"; // Common in fit people; mention dizziness/meds note in copy
+  if (rhr <= 80) return "optimal"; // Typical resting rate
+  if (rhr <= 100) return "warning"; // Upper normal resting rate
+  return "risk"; // > 100 at true rest — worth rechecking / chatting with a clinician
 };
 
 export const getRHRWithStatus = (rhr: number): CalculationResult<number> => {
   return {
     value: rhr,
     status: getRHRStatus(rhr),
-    description: getRHRDescription(rhr)
+    description: getRHRDescription(rhr),
   };
 };
 
 export const getRHRDescription = (rhr: number): string => {
-  if (rhr < 60) return 'Athletic';
-  if (rhr >= 60 && rhr <= 70) return 'Good';
-  if (rhr > 70 && rhr <= 80) return 'Average';
-  if (rhr > 80 && rhr <= 100) return 'Above Average';
-  return 'High (Tachycardia)';
+  if (rhr < 60)
+    return "Under 60 bpm (common in fit people — if you feel dizzy, faint, or short of breath, talk to a clinician)";
+  if (rhr <= 80) return "Typical resting rate (60–80 bpm)";
+  if (rhr <= 100) return "Toward the higher end of the usual 60–100 range";
+  return "Elevated resting rate (> 100 bpm at true rest — recheck after resting; caffeine, fever, stress, thyroid, anaemia, or meds can raise it)";
 };

@@ -5,6 +5,7 @@ import { storage } from "@/utils/storage";
 import HeartRateForm from "./heart-rate/HeartRateForm";
 import HeartRateResults from "./heart-rate/HeartRateResults";
 import {
+  calculateKarvonenZones,
   calculateMHR,
   calculateTargetHeartRate,
   getRHRStatus,
@@ -26,6 +27,8 @@ const HeartRateCalculator = () => {
   const [intensityLevel, setIntensityLevel] = useState<"moderate" | "vigorous">(
     "moderate"
   );
+  const [hrMethod, setHrMethod] = useState<"mhr" | "karvonen">("mhr");
+  const [resultHrMethod, setResultHrMethod] = useState<"mhr" | "karvonen">("mhr");
 
   const [hasCalculated, setHasCalculated] = useState(false);
   const [resultRHR, setResultRHR] = useState<number>(70);
@@ -48,15 +51,19 @@ const HeartRateCalculator = () => {
     const profile = storage.getProfile();
     if (profile.age) setAge(profile.age);
     if (profile.restingHR) setRestingHR(profile.restingHR);
+    if (profile.heartRateMethod) setHrMethod(profile.heartRateMethod);
   }, []);
 
-  const currentKey = `${age}|${restingHR}|${intensityLevel}`;
+  const currentKey = `${age}|${restingHR}|${intensityLevel}|${hrMethod}`;
   const isStale = hasCalculated && lastCalculatedKey !== currentKey;
 
   const handleCalculate = () => {
     try {
       const calculatedMHR = calculateMHR(age);
-      const calculatedTargetHR = calculateTargetHeartRate(age, intensityLevel);
+      const calculatedTargetHR =
+        hrMethod === "karvonen"
+          ? calculateKarvonenZones(age, restingHR, intensityLevel)
+          : calculateTargetHeartRate(age, intensityLevel);
       const status = getRHRStatus(restingHR);
 
       setMHR(calculatedMHR);
@@ -64,13 +71,14 @@ const HeartRateCalculator = () => {
       setResultRHR(restingHR);
       setRHRStatus(status);
       setResultIntensity(intensityLevel);
+      setResultHrMethod(hrMethod);
       setHasCalculated(true);
       setLastCalculatedKey(currentKey);
 
       storage.saveMetric("mhr", calculatedMHR);
       storage.saveMetric("targetHeartRate", calculatedTargetHR);
       storage.saveMetric("restingHeartRate", restingHR);
-      storage.saveProfile({ age, restingHR });
+      storage.saveProfile({ age, restingHR, heartRateMethod: hrMethod });
       setIsSaved(true);
 
       scrollAndFocusResults(resultsContainerRef, resultHeadingRef);
@@ -110,6 +118,8 @@ const HeartRateCalculator = () => {
               setRestingHR={setRestingHR}
               intensityLevel={intensityLevel}
               setIntensityLevel={setIntensityLevel}
+              hrMethod={hrMethod}
+              setHrMethod={setHrMethod}
               onCalculate={handleCalculate}
             />
           </div>
@@ -126,6 +136,7 @@ const HeartRateCalculator = () => {
             targetHR={targetHR}
             rhrStatus={rhrStatus}
             intensityLevel={resultIntensity}
+            hrMethod={resultHrMethod}
             isSaved={isSaved}
             isStale={isStale}
             resultHeadingRef={resultHeadingRef}

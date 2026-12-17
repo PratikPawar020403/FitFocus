@@ -21,23 +21,23 @@ export const calculateSleepEfficiency = (
  * Get status for sleep efficiency percentage
  */
 export const getSleepEfficiencyStatus = (efficiency: number): HealthStatus => {
-  if (efficiency >= 85) return 'optimal';
-  if (efficiency >= 75 && efficiency < 85) return 'warning';
-  return 'risk';
+  if (efficiency >= 85) return "optimal";
+  return "warning";
 };
 
 /**
  * Calculate sleep efficiency with status
  */
-export const calculateSleepEfficiencyWithStatus = 
-  (data: SleepEfficiencyInput): CalculationResult<number> => {
+export const calculateSleepEfficiencyWithStatus = (
+  data: SleepEfficiencyInput
+): CalculationResult<number> => {
   const efficiency = calculateSleepEfficiency(data);
   const status = getSleepEfficiencyStatus(efficiency);
-  
+
   return {
     value: efficiency,
     status: status,
-    description: getSleepEfficiencyDescription(efficiency)
+    description: getSleepEfficiencyDescription(efficiency),
   };
 };
 
@@ -45,7 +45,24 @@ export const calculateSleepEfficiencyWithStatus =
  * Get description for sleep efficiency
  */
 export const getSleepEfficiencyDescription = (efficiency: number): string => {
-  if (efficiency >= 85) return 'Good';
-  if (efficiency >= 75 && efficiency < 85) return 'Fair';
-  return 'Poor';
+  if (efficiency >= 85) return "In the usual range (≥ 85%)";
+  if (efficiency >= 75) return "Fair (75–84%)";
+  return "Lower efficiency (< 75%) — check total sleep time too";
+};
+
+export const getTotalSleepAssessment = (
+  totalSleepMinutes: number,
+  age: number = 30
+): { hours: number; targetText: string; inRange: boolean } => {
+  const hours = Math.round((totalSleepMinutes / 60) * 10) / 10;
+  const isOlderAdult = age >= 65;
+  const minH = 7;
+  const maxH = isOlderAdult ? 8 : 9;
+  return {
+    hours,
+    targetText: isOlderAdult
+      ? "7–8 h typical for adults 65+"
+      : "7–9 h typical for adults 18–64",
+    inRange: hours >= minH && hours <= maxH,
+  };
 };

@@ -8,13 +8,7 @@ import {
 interface TDEEResultsProps {
   bmr: number;
   tdee: number;
-  activityLevel:
-    | "sedentary"
-    | "light"
-    | "moderate"
-    | "active"
-    | "very-active"
-    | "extra-active";
+  activityLevel: "sedentary" | "light" | "moderate" | "active" | "very-active";
   isSaved?: boolean;
 }
 
@@ -29,12 +23,11 @@ const TDEEResults: React.FC<TDEEResultsProps> = ({
   isSaved = false,
 }) => {
   const activityDescriptions = {
-    sedentary: "Little or no exercise, desk job",
-    light: "Light exercise 1–3 days per week",
-    moderate: "Moderate exercise 3–5 days per week",
-    active: "Hard exercise 6–7 days per week",
-    "very-active": "Very hard exercise, physical job or 2× training",
-    "extra-active": "Professional athlete level",
+    sedentary: "Desk job, mostly sitting, minimal intentional exercise",
+    light: "Desk job + a walk or two, or 1–3 light sessions per week",
+    moderate: "Mostly seated work + 3–5 solid workouts per week",
+    active: "On your feet often or 6–7 vigorous sessions per week",
+    "very-active": "Physical job plus daily hard training",
   };
 
   const activityMultipliers = {
@@ -43,8 +36,10 @@ const TDEEResults: React.FC<TDEEResultsProps> = ({
     moderate: 1.55,
     active: 1.725,
     "very-active": 1.9,
-    "extra-active": 2.3,
   };
+
+  const minRange = Math.round(tdee * 0.9);
+  const maxRange = Math.round(tdee * 1.1);
 
   return (
     <div className="space-y-5 text-left">
@@ -70,17 +65,19 @@ const TDEEResults: React.FC<TDEEResultsProps> = ({
               </p>
               <StatusPill status="neutral" />
             </div>
-            <div className="flex items-baseline gap-2 pt-1">
+            <div className="flex items-baseline gap-2 pt-1 flex-wrap">
               <span
                 style={serifFont}
                 className="text-4xl sm:text-5xl font-bold leading-none tabular-nums tracking-[-0.02em] text-[#684505]"
               >
-                {Math.round(tdee)}
+                {minRange}–{maxRange}
               </span>
-              <span className="text-sm font-medium text-[#5E645A]">calories/day</span>
+              <span className="text-sm font-medium text-[#5E645A]">
+                calories/day (mid {Math.round(tdee)})
+              </span>
             </div>
             <p className="text-xs sm:text-sm text-[#4F554D] pt-1">
-              Estimated daily calories burned including physical activity.
+              Shown as a ±10% range because activity estimates naturally vary day to day.
             </p>
           </div>
 

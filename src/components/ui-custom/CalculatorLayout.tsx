@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { ArrowLeft, ArrowRight, LucideIcon } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
@@ -11,6 +11,17 @@ import {
   resolveCategoryId,
 } from "@/components/calculators/calculatorTheme";
 import { CalculatorHeaderBlobs } from "@/components/calculators/CalculatorHeaderBlobs";
+import {
+  AgeGateNotice,
+  LowWeightSupportNote,
+  SpecialSituationsNotice,
+  SymptomBanner,
+} from "@/components/safety/ClinicalSafetyLayer";
+import { storage } from "@/utils/storage";
+import {
+  isLowWeightOrLowFat,
+  isUnder18Age,
+} from "@/utils/calculators/safetyGuards";
 
 interface CalculatorLayoutProps {
   title: string;
@@ -40,6 +51,29 @@ const CalculatorLayout: React.FC<CalculatorLayoutProps> = ({
   const resolvedCategoryId = categoryId ?? resolveCategoryId(category);
   const theme = CALCULATOR_CATEGORY_THEMES[resolvedCategoryId];
   const relatedCalculators = calculatorId ? getRelatedCalculators(calculatorId) : [];
+  const profile = storage.getProfile();
+  const metrics = storage.getMetrics();
+  const [under18, setUnder18] = useState<boolean>(
+    Boolean(profile.isUnder18 || isUnder18Age(profile.age))
+  );
+  const showLowWeightSupport = isLowWeightOrLowFat(metrics, profile);
+
+  const toggleUnder18 = () => {
+    const next = !under18;
+    setUnder18(next);
+    storage.saveProfile({
+      isUnder18: next,
+      age: !next && isUnder18Age(profile.age) ? undefined : profile.age,
+    });
+  };
+  const resetAgeGate = () => {
+    setUnder18(false);
+    storage.saveProfile({
+      isUnder18: false,
+      age: isUnder18Age(profile.age) ? undefined : profile.age,
+    });
+  };
+  const isBlockedUnder18 = under18 || isUnder18Age(profile.age);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF5E4] text-[#262A27] overflow-x-clip">
@@ -104,8 +138,33 @@ const CalculatorLayout: React.FC<CalculatorLayoutProps> = ({
 
         {/* Main Calculator Body */}
         <section className="pb-12 sm:pb-16">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-            {children}
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <SymptomBanner className="flex-1" />
+              <button
+                type="button"
+                onClick={toggleUnder18}
+                aria-pressed={under18}
+                className={cn(
+                  "shrink-0 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]",
+                  under18
+                    ? "bg-[#FDF7E4] border-[#DFD2A6] text-[#5A420E]"
+                    : "bg-[#FCF9F0] border-[#DCD6C4] text-[#4F554D] hover:bg-[#F3EDE0]"
+                )}
+              >
+                {under18 ? "Showing 18+ notice (hide)" : "Checking for someone under 18?"}
+              </button>
+            </div>
+
+            {isBlockedUnder18 ? (
+              <AgeGateNotice onResetAge={resetAgeGate} />
+            ) : (
+              <>
+                {children}
+                {showLowWeightSupport && <LowWeightSupportNote />}
+                <SpecialSituationsNotice />
+              </>
+            )}
 
             {/* Try Next Row */}
             {relatedCalculators.length > 0 && (

@@ -1,6 +1,7 @@
 
 import { useMemo } from "react";
-import { UserMetrics } from "@/utils/storage";
+import { storage, UserMetrics } from "@/utils/storage";
+import { isLowWeightOrLowFat, SAFETY_COPY } from "@/utils/calculators/safetyGuards";
 
 export interface HealthTip {
   id: string;
@@ -11,14 +12,23 @@ export interface HealthTip {
 
 export const useTips = (metrics: UserMetrics) => {
   return useMemo(() => {
-    // Define all possible health tips
+    const profile = storage.getProfile();
+    const lowWeightOrFat = isLowWeightOrLowFat(metrics, profile);
+
     const availableTips: (HealthTip & { condition: (metrics: UserMetrics) => boolean })[] = [
       {
+        id: 'low-weight-support',
+        title: SAFETY_COPY.lowWeightSupportTitle,
+        content: SAFETY_COPY.lowWeightSupportBody,
+        type: 'primary',
+        condition: () => lowWeightOrFat,
+      },
+      {
         id: 'weight-management',
-        title: 'Gentle calorie balance',
-        content: 'Consider a moderate calorie deficit of 300-500 calories per day for healthy weight loss.',
+        title: 'Gentle movement & nourishment',
+        content: 'Small, sustainable habits — like adding a daily walk and balanced meals — support steady energy without harsh restriction.',
         type: 'warning',
-        condition: (m) => Boolean(m.bmi && m.bmi > 25)
+        condition: (m) => !lowWeightOrFat && Boolean(m.bmi && m.bmi > 25),
       },
       {
         id: 'hydration',

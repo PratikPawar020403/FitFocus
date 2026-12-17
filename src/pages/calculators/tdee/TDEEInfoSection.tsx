@@ -3,8 +3,15 @@ import {
   NeoNatureCard,
   NeoNatureNote,
 } from "@/components/calculators/NeoNatureResultPrimitives";
+import { isLowWeightOrLowFat } from "@/utils/calculators/safetyGuards";
+import { storage } from "@/utils/storage";
 
 const TDEEInfoSection: React.FC = () => {
+  const lowWeightOrFat = isLowWeightOrLowFat(
+    storage.getMetrics(),
+    storage.getProfile()
+  );
+
   return (
     <div className="space-y-5 text-left">
       <NeoNatureNote
@@ -19,17 +26,19 @@ const TDEEInfoSection: React.FC = () => {
         <NeoNatureCard categoryId="metabolism">
           <div className="p-5 space-y-2.5">
             <h3 className="font-semibold text-sm text-[#262A27]">
-              Using TDEE for Weight Management
+              Using TDEE as an Energy Guide
             </h3>
             <div className="text-xs sm:text-sm text-[#4F554D] space-y-2 leading-relaxed">
               <p>
-                <strong className="text-[#262A27]">To maintain weight:</strong> Consume calories equal to your TDEE
+                <strong className="text-[#262A27]">To stay steady:</strong> Eat roughly near your TDEE range
               </p>
+              {!lowWeightOrFat && (
+                <p>
+                  <strong className="text-[#262A27]">Gentle weight change:</strong> Small, sustainable shifts (never below your BMR) work better than sharp restriction
+                </p>
+              )}
               <p>
-                <strong className="text-[#262A27]">To lose weight:</strong> Consume fewer calories than your TDEE (typically 250-500 calories less per day for 0.5-1 lb weight loss per week)
-              </p>
-              <p>
-                <strong className="text-[#262A27]">To gain weight:</strong> Consume more calories than your TDEE (typically 250-500 calories more per day for 0.5-1 lb weight gain per week)
+                <strong className="text-[#262A27]">To build or nourish:</strong> Eat slightly above your TDEE range alongside resistance training
               </p>
             </div>
           </div>
@@ -41,12 +50,11 @@ const TDEEInfoSection: React.FC = () => {
               Activity Level Definitions
             </h3>
             <div className="text-xs sm:text-sm text-[#4F554D] space-y-1.5 leading-relaxed">
-              <p><strong className="text-[#262A27]">Sedentary (1.2):</strong> Little or no exercise, desk job</p>
-              <p><strong className="text-[#262A27]">Light (1.375):</strong> Light exercise 1-3 days per week</p>
-              <p><strong className="text-[#262A27]">Moderate (1.55):</strong> Moderate exercise 3-5 days per week</p>
-              <p><strong className="text-[#262A27]">Active (1.725):</strong> Hard exercise 6-7 days per week</p>
-              <p><strong className="text-[#262A27]">Very Active (1.9):</strong> Very hard exercise, physical job or 2x training</p>
-              <p><strong className="text-[#262A27]">Extra Active (2.3):</strong> Professional athlete level</p>
+              <p><strong className="text-[#262A27]">Sedentary (1.2):</strong> Desk job, mostly sitting</p>
+              <p><strong className="text-[#262A27]">Light (1.375):</strong> Desk job + a walk or two (1–3 days/week)</p>
+              <p><strong className="text-[#262A27]">Moderate (1.55):</strong> Seated work + 3–5 workouts/week</p>
+              <p><strong className="text-[#262A27]">Active (1.725):</strong> On your feet often or 6–7 hard sessions/week</p>
+              <p><strong className="text-[#262A27]">Very Active (1.9):</strong> Physical job + daily hard training</p>
             </div>
           </div>
         </NeoNatureCard>

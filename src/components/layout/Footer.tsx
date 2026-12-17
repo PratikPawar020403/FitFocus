@@ -197,7 +197,7 @@ const Footer: React.FC<FooterProps> = () => {
           </div>
 
           <p className="max-w-xs sm:max-w-md text-xs text-[#c9c5a9] leading-snug text-center min-[480px]:text-left">
-            Medical disclaimer: FitFocus provides general wellness estimates and is not a substitute for professional medical advice.
+            FitFocus shares general wellness estimates for curiosity — not medical advice or a diagnosis. Check in with a clinician for personal health decisions.
           </p>
 
           <button

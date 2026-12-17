@@ -19,7 +19,7 @@ const CategorySection: React.FC = () => {
           <div className="glass-panel p-8 rounded-xl text-center hover-lift opacity-0 animate-on-scroll">
             <h3 className="text-2xl font-semibold mb-4">Body Composition</h3>
             <p className="text-muted-foreground mb-6">
-              Calculate BMI, body fat percentage, lean body mass, and ideal weight.
+              Calculate BMI, body fat percentage, lean body mass, and usual weight range.
             </p>
             <Button variant="outline" className="btn-interactive" asChild>
               <NavLink to="/calculators" className="flex items-center">

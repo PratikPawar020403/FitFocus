@@ -22,21 +22,9 @@ interface TDEEInputFormProps {
   setAge: (value: number) => void;
   gender: "male" | "female";
   setGender: (value: "male" | "female") => void;
-  activityLevel:
-    | "sedentary"
-    | "light"
-    | "moderate"
-    | "active"
-    | "very-active"
-    | "extra-active";
+  activityLevel: "sedentary" | "light" | "moderate" | "active" | "very-active";
   setActivityLevel: (
-    value:
-      | "sedentary"
-      | "light"
-      | "moderate"
-      | "active"
-      | "very-active"
-      | "extra-active"
+    value: "sedentary" | "light" | "moderate" | "active" | "very-active"
   ) => void;
   onCalculate: () => void;
 }
@@ -115,7 +103,8 @@ const TDEEInputForm: React.FC<TDEEInputFormProps> = ({
         onChange={(v) => { setWeight(v); if (errors.weight) setErrors((p) => ({ ...p, weight: undefined })); }}
         min={30}
         max={250}
-        step={0.5}
+        step={0.1}
+        decimals={1}
         unit="kg"
         categoryId="metabolism"
         error={errors.weight}
@@ -128,6 +117,8 @@ const TDEEInputForm: React.FC<TDEEInputFormProps> = ({
         onChange={(v) => { setHeight(v); if (errors.height) setErrors((p) => ({ ...p, height: undefined })); }}
         min={100}
         max={250}
+        step={0.1}
+        decimals={1}
         unit="cm"
         categoryId="metabolism"
         error={errors.height}
@@ -158,12 +149,11 @@ const TDEEInputForm: React.FC<TDEEInputFormProps> = ({
             <SelectValue placeholder="Select activity level" />
           </SelectTrigger>
           <SelectContent className="bg-[#FCF9F0] border-[#E3D8BC]">
-            <SelectItem value="sedentary">Sedentary (little or no exercise)</SelectItem>
-            <SelectItem value="light">Light (light exercise 1-3 days/week)</SelectItem>
-            <SelectItem value="moderate">Moderate (moderate exercise 3-5 days/week)</SelectItem>
-            <SelectItem value="active">Active (hard exercise 6-7 days/week)</SelectItem>
-            <SelectItem value="very-active">Very Active (intense exercise daily)</SelectItem>
-            <SelectItem value="extra-active">Extra Active (athletic or physical job)</SelectItem>
+            <SelectItem value="sedentary">Sedentary — desk job, mostly sitting</SelectItem>
+            <SelectItem value="light">Light — desk job + a walk or two (1–3 days/wk)</SelectItem>
+            <SelectItem value="moderate">Moderate — seated work + 3–5 workouts/wk</SelectItem>
+            <SelectItem value="active">Active — on your feet often or 6–7 hard sessions/wk</SelectItem>
+            <SelectItem value="very-active">Very Active — physical job + daily hard training</SelectItem>
           </SelectContent>
         </Select>
       </div>

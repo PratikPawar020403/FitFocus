@@ -20,31 +20,26 @@ export const calculateBRI = (input: BRIInput): number => {
     throw new Error("Height measurement exceeds realistic bounds");
   }
   
-  // CORRECTED FORMULA: using waist and height in cm
-  const waistM = waist / (2 * Math.PI);
+  // Thomas et al. (2013): 364.2 − 365.5 × √(1 − [waist/(2π)]² / [height/2]²)
+  const waistRadius = waist / (2 * Math.PI);
   const heightHalf = height / 2;
-  
-  // Formula: 364.2 − 365.5 × √(1 − [waist/(2π)]² / [height/2]²)
-  return 364.2 - 365.5 * Math.sqrt(1 - Math.pow(waistM / heightHalf, 2));
-};
+  const ratio = waistRadius / heightHalf;
 
-// Updated BRI thresholds (Fix #1)
-export const getBRIStatus = (bri: number): HealthStatus => {
-  if (isNaN(bri) || bri <= 0) {
-    return "neutral";
+  if (ratio >= 1) {
+    throw new Error("Waist is too large relative to height for this geometry estimate");
   }
-  
-  // Updated evidence-based thresholds
-  if (bri < 3.5) return 'optimal';  // Low risk: 1-3.4
-  if (bri < 7) return 'warning';    // Moderate risk: 3.5-6.9
-  return 'risk';                    // High risk: ≥7
+
+  const inner = Math.max(0, 1 - ratio * ratio);
+  return 364.2 - 365.5 * Math.sqrt(inner);
 };
 
-export const getBRIDescription = (bri: number): string => {
-  // Updated descriptions to match new thresholds
-  if (bri < 3.5) return 'Low Risk';
-  if (bri < 7) return 'Moderate Risk';
-  return 'High Risk';
+// Informational-only: BRI cutoffs vary across studies
+export const getBRIStatus = (_bri: number): HealthStatus => {
+  return "neutral";
+};
+
+export const getBRIDescription = (_bri: number): string => {
+  return "Informational body roundness estimate (cutoffs vary across populations)";
 };
 
 export const calculateBRIWithStatus = (input: BRIInput): CalculationResult<number> => {

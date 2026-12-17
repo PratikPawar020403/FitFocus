@@ -43,7 +43,7 @@ const BodyFatForm = ({ onCalculate, onInputsChange }: BodyFatFormProps) => {
     const profile = storage.getProfile();
     if (profile.weight) setWeight(profile.weight);
     if (profile.height) setHeight(profile.height);
-    if (profile.waist) setWaist(profile.waist);
+    if (profile.waistNavy) setWaist(profile.waistNavy);
     if (profile.neck) setNeck(profile.neck);
     if (profile.hip) setHip(profile.hip);
     if (profile.gender === "male" || profile.gender === "female") {
@@ -98,7 +98,7 @@ const BodyFatForm = ({ onCalculate, onInputsChange }: BodyFatFormProps) => {
       storage.saveProfile({
         weight,
         height,
-        waist,
+        waistNavy: waist,
         neck,
         hip,
         gender,
@@ -153,6 +153,8 @@ const BodyFatForm = ({ onCalculate, onInputsChange }: BodyFatFormProps) => {
         onChange={(v) => { setHeight(v); if (errors.height) setErrors((p) => ({ ...p, height: undefined })); }}
         min={100}
         max={250}
+        step={0.1}
+        decimals={1}
         unit="cm"
         categoryId="body-composition"
         error={errors.height}
@@ -165,7 +167,8 @@ const BodyFatForm = ({ onCalculate, onInputsChange }: BodyFatFormProps) => {
         onChange={setWeight}
         min={30}
         max={250}
-        step={0.5}
+        step={0.1}
+        decimals={1}
         unit="kg"
         categoryId="body-composition"
       />
@@ -176,25 +179,34 @@ const BodyFatForm = ({ onCalculate, onInputsChange }: BodyFatFormProps) => {
         onChange={(v) => { setNeck(v); if (errors.neck) setErrors((p) => ({ ...p, neck: undefined })); }}
         min={20}
         max={60}
-        step={0.5}
+        step={0.1}
+        decimals={1}
         unit="cm"
         categoryId="body-composition"
         error={errors.neck}
         inputRef={neckRef}
       />
 
-      <MetricField
-        label="Waist Circumference"
-        value={waist}
-        onChange={(v) => { setWaist(v); if (errors.waist) setErrors((p) => ({ ...p, waist: undefined })); }}
-        min={40}
-        max={200}
-        step={0.5}
-        unit="cm"
-        categoryId="body-composition"
-        error={errors.waist}
-        inputRef={waistRef}
-      />
+      <div className="space-y-1.5">
+        <MetricField
+          label="Waist Circumference (U.S. Navy site)"
+          value={waist}
+          onChange={(v) => { setWaist(v); if (errors.waist) setErrors((p) => ({ ...p, waist: undefined })); }}
+          min={40}
+          max={200}
+          step={0.1}
+          decimals={1}
+          unit="cm"
+          categoryId="body-composition"
+          error={errors.waist}
+          inputRef={waistRef}
+        />
+        <p className="text-[11px] text-[#5E645A] leading-relaxed">
+          {gender === "male"
+            ? "Measure at navel level, relaxed, after a normal breath out."
+            : "Measure at your narrowest waist point, after a normal breath out."}
+        </p>
+      </div>
 
       {gender === "female" && (
         <MetricField
@@ -203,7 +215,8 @@ const BodyFatForm = ({ onCalculate, onInputsChange }: BodyFatFormProps) => {
           onChange={(v) => { setHip(v); if (errors.hip) setErrors((p) => ({ ...p, hip: undefined })); }}
           min={50}
           max={200}
-          step={0.5}
+          step={0.1}
+          decimals={1}
           unit="cm"
           categoryId="body-composition"
           error={errors.hip}

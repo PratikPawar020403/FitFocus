@@ -1,6 +1,14 @@
-import React from "react";
+import React, { useState } from "react";
 import { HealthStatus, cn } from "@/lib/utils";
-import { getBodyFatStatus, getRFMStatus } from "@/utils/calculators";
+import {
+  doesBodyFatBandStraddle,
+  getBodyFatAgeBand,
+  getBodyFatRange,
+  getBodyFatStatus,
+  getRFMStatus,
+} from "@/utils/calculators";
+import { storage } from "@/utils/storage";
+import { STATUS_PILL_META } from "@/components/calculators/NeoNatureResultPrimitives";
 import { CALCULATOR_CATEGORY_THEMES } from "@/components/calculators/calculatorTheme";
 import {
   NeoNatureCard,
@@ -30,66 +38,48 @@ const BodyFatResults = ({
   resultHeadingRef,
 }: BodyFatResultsProps) => {
   const theme = CALCULATOR_CATEGORY_THEMES["body-composition"];
+  const storedAge = storage.getProfile().age;
+  const [customAge, setCustomAge] = useState<number>(storedAge ?? 30);
+  const [editingAge, setEditingAge] = useState(false);
+  const [hasCustomAge, setHasCustomAge] = useState(Boolean(storedAge));
+  const profileAge = customAge;
+  const ageBand = getBodyFatAgeBand(gender, profileAge);
+  const navyStraddles =
+    bodyFat !== null ? doesBodyFatBandStraddle(bodyFat, gender, profileAge) : false;
+  const rfmStraddles =
+    rfm !== null ? doesBodyFatBandStraddle(rfm, gender, profileAge) : false;
 
-  const getBodyFatInterpretation = () => {
-    if (bodyFat === null) return "";
-
-    if (gender === "male") {
-      if (bodyFat < 6)
-        return "Essential fat level — extremely low body fat, which can pose health risks.";
-      if (bodyFat >= 6 && bodyFat < 14)
-        return "Athletic level — typical for athletes, excellent fitness.";
-      if (bodyFat >= 14 && bodyFat < 18)
-        return "Fitness level — indicates good fitness, healthy range.";
-      if (bodyFat >= 18 && bodyFat < 25)
-        return "Average level — typical for many men, acceptable range.";
-      return "Above average — higher than recommended, may increase health risks.";
-    } else {
-      if (bodyFat < 16)
-        return "Essential fat level — extremely low body fat, which can pose health risks.";
-      if (bodyFat >= 16 && bodyFat < 23)
-        return "Athletic level — typical for female athletes, excellent fitness.";
-      if (bodyFat >= 23 && bodyFat < 30)
-        return "Fitness level — indicates good fitness, healthy range.";
-      if (bodyFat >= 30 && bodyFat < 35)
-        return "Average level — typical for many women, acceptable range.";
-      return "Above average — higher than recommended, may increase health risks.";
+  const getBodyFatInterpretation = (val: number | null) => {
+    if (val === null) return "";
+    if (val < ageBand.low) {
+      return "Below the usual range for your age — very low body fat isn't something to chase down further.";
     }
-  };
-
-  const getRFMInterpretation = () => {
-    if (rfm === null) return "";
-
-    if (gender === "male") {
-      if (rfm < 6) return "Very low fat — potentially unhealthy low level.";
-      if (rfm >= 6 && rfm < 18) return "Healthy range — optimal fat levels for most men.";
-      if (rfm >= 18 && rfm < 25)
-        return "Moderately high — above optimal, consider lifestyle changes.";
-      return "High fat — significantly above recommended levels, increased health risks.";
-    } else {
-      if (rfm < 14) return "Very low fat — potentially unhealthy low level.";
-      if (rfm >= 14 && rfm < 30)
-        return "Healthy range — optimal fat levels for most women.";
-      if (rfm >= 30 && rfm < 35)
-        return "Moderately high — above optimal, consider lifestyle changes.";
-      return "High fat — significantly above recommended levels, increased health risks.";
+    if (val <= ageBand.optimalMax) {
+      return `Right in the usual range for your age band (${ageBand.low}–${ageBand.optimalMax}%).`;
     }
+    if (val <= ageBand.upperPeekMax) {
+      return `Slightly above the usual range for your age band (${ageBand.low}–${ageBand.optimalMax}%).`;
+    }
+    return "Higher body fat estimate — tape-measure formulas carry about ±4% uncertainty.";
   };
 
   const bodyFatStatus: HealthStatus =
-    bodyFat !== null ? getBodyFatStatus(bodyFat, gender) : "neutral";
+    bodyFat !== null ? getBodyFatStatus(bodyFat, gender, profileAge) : "neutral";
   const rfmStatus: HealthStatus =
-    rfm !== null ? getRFMStatus(rfm, gender) : "neutral";
+    rfm !== null ? getRFMStatus(rfm, gender, profileAge) : "neutral";
 
-  const navyRange =
-    gender === "male"
-      ? { min: 4, max: 35, optimalStart: 6, optimalEnd: 18 }
-      : { min: 12, max: 45, optimalStart: 16, optimalEnd: 30 };
+  const navyRange = {
+    min: gender === "male" ? 4 : 12,
+    max: gender === "male" ? 35 : 46,
+    optimalStart: ageBand.low,
+    optimalEnd: ageBand.optimalMax,
+  };
 
-  const rfmRange =
-    gender === "male"
-      ? { min: 4, max: 35, optimalStart: 6, optimalEnd: 18 }
-      : { min: 12, max: 45, optimalStart: 14, optimalEnd: 30 };
+  const rfmRange = navyRange;
+  const navyBandRange = bodyFat !== null ? getBodyFatRange(bodyFat) : null;
+  const rfmBandRange = rfm !== null ? getBodyFatRange(rfm) : null;
+  const methodsDisagree =
+    bodyFat !== null && rfm !== null && Math.abs(bodyFat - rfm) > 5;
 
   return (
     <div className="space-y-5 text-left">
@@ -105,7 +95,14 @@ const BodyFatResults = ({
               Body Fat Percentage (Navy Method)
             </h2>
             {bodyFat !== null ? (
-              <StatusPill status={bodyFatStatus} />
+              <StatusPill
+                status={bodyFatStatus}
+                labelOverride={
+                  navyStraddles
+                    ? "Either side of the usual range"
+                    : undefined
+                }
+              />
             ) : (
               <span className="text-xs font-medium text-[#5E645A] capitalize">
                 {gender}
@@ -132,16 +129,19 @@ const BodyFatResults = ({
           ) : (
             <div className="space-y-4 animate-in fade-in duration-500 motion-reduce:animate-none">
               <div className="rounded-2xl border border-[#E4DEC9] bg-[#FAF5E4]/75 p-5 space-y-4">
-                <div className="flex items-baseline justify-between gap-2">
-                  <div className="flex items-baseline gap-1.5">
+                <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                  <div className="flex items-baseline gap-2 flex-wrap">
                     <span
                       style={serifFont}
                       className={cn(
-                        "text-4xl sm:text-5xl font-bold leading-none tabular-nums tracking-[-0.02em]",
+                        "text-3xl sm:text-4xl font-bold leading-none tabular-nums tracking-[-0.02em]",
                         theme.valueText
                       )}
                     >
-                      {bodyFat.toFixed(1)}%
+                      {navyBandRange ? `${navyBandRange.low.toFixed(1)}–${navyBandRange.high.toFixed(1)}%` : `${bodyFat.toFixed(1)}%`}
+                    </span>
+                    <span className="text-xs font-medium text-[#5E645A] tabular-nums">
+                      (est. {bodyFat.toFixed(1)}% ±4%)
                     </span>
                   </div>
                   <span className="text-xs font-medium text-[#5E645A] capitalize">
@@ -149,7 +149,7 @@ const BodyFatResults = ({
                   </span>
                 </div>
                 <p className="text-xs sm:text-sm text-[#4F554D]">
-                  {getBodyFatInterpretation()}
+                  {getBodyFatInterpretation(bodyFat)}
                 </p>
 
                 <ScaleRangeBar
@@ -160,12 +160,12 @@ const BodyFatResults = ({
                   optimalEnd={navyRange.optimalEnd}
                   status={bodyFatStatus}
                   unit="%"
+                  uncertaintyMargin={4}
                   segments={[
-                    { label: "Essential", range: gender === "male" ? "<6%" : "<16%" },
-                    { label: "Athletic", range: gender === "male" ? "6–14%" : "16–23%" },
-                    { label: "Fitness", range: gender === "male" ? "14–18%" : "23–30%" },
-                    { label: "Average", range: gender === "male" ? "18–25%" : "30–35%" },
-                    { label: "Above", range: gender === "male" ? "25%+" : "35%+" },
+                    { label: "Low", range: `<${ageBand.low}%` },
+                    { label: "Usual", range: `${ageBand.low}–${ageBand.optimalMax}%` },
+                    { label: "Peek", range: `${ageBand.optimalMax}–${ageBand.upperPeekMax}%` },
+                    { label: "Higher", range: `${ageBand.upperPeekMax}%+` },
                   ]}
                 />
               </div>
@@ -184,7 +184,14 @@ const BodyFatResults = ({
               Relative Fat Mass (RFM)
             </h2>
             {rfm !== null ? (
-              <StatusPill status={rfmStatus} />
+              <StatusPill
+                status={rfmStatus}
+                labelOverride={
+                  rfmStraddles
+                    ? "Either side of the usual range"
+                    : undefined
+                }
+              />
             ) : (
               <span className="text-xs font-medium text-[#5E645A] capitalize">
                 {gender}
@@ -211,22 +218,27 @@ const BodyFatResults = ({
           ) : (
             <div className="space-y-4 animate-in fade-in duration-500 motion-reduce:animate-none">
               <div className="rounded-2xl border border-[#E4DEC9] bg-[#FAF5E4]/75 p-5 space-y-4">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span
-                    style={serifFont}
-                    className={cn(
-                      "text-4xl sm:text-5xl font-bold leading-none tabular-nums tracking-[-0.02em]",
-                      theme.valueText
-                    )}
-                  >
-                    {rfm.toFixed(1)}%
-                  </span>
+                <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                  <div className="flex items-baseline gap-2 flex-wrap">
+                    <span
+                      style={serifFont}
+                      className={cn(
+                        "text-3xl sm:text-4xl font-bold leading-none tabular-nums tracking-[-0.02em]",
+                        theme.valueText
+                      )}
+                    >
+                      {rfmBandRange ? `${rfmBandRange.low.toFixed(1)}–${rfmBandRange.high.toFixed(1)}%` : `${rfm.toFixed(1)}%`}
+                    </span>
+                    <span className="text-xs font-medium text-[#5E645A] tabular-nums">
+                      (est. {rfm.toFixed(1)}% ±4%)
+                    </span>
+                  </div>
                   <span className="text-xs font-medium text-[#5E645A] capitalize">
                     {gender}
                   </span>
                 </div>
                 <p className="text-xs sm:text-sm text-[#4F554D]">
-                  {getRFMInterpretation()}
+                  {getBodyFatInterpretation(rfm)}
                 </p>
 
                 <ScaleRangeBar
@@ -237,11 +249,12 @@ const BodyFatResults = ({
                   optimalEnd={rfmRange.optimalEnd}
                   status={rfmStatus}
                   unit="%"
+                  uncertaintyMargin={4}
                   segments={[
-                    { label: "Low", range: gender === "male" ? "<6%" : "<14%" },
-                    { label: "Healthy", range: gender === "male" ? "6–18%" : "14–30%" },
-                    { label: "Moderate", range: gender === "male" ? "18–25%" : "30–35%" },
-                    { label: "High", range: gender === "male" ? "25%+" : "35%+" },
+                    { label: "Low", range: `<${ageBand.low}%` },
+                    { label: "Usual", range: `${ageBand.low}–${ageBand.optimalMax}%` },
+                    { label: "Peek", range: `${ageBand.optimalMax}–${ageBand.upperPeekMax}%` },
+                    { label: "Higher", range: `${ageBand.upperPeekMax}%+` },
                   ]}
                 />
               </div>
@@ -252,13 +265,58 @@ const BodyFatResults = ({
 
       {(bodyFat !== null || rfm !== null) && (
         <div className="space-y-4">
+          {methodsDisagree && (
+            <NeoNatureNote
+              title="These two methods disagree — here's why"
+              tone="warning"
+            >
+              Navy and RFM differ by {Math.abs((bodyFat ?? 0) - (rfm ?? 0)).toFixed(1)} points here. Navy uses neck and hip circumferences, while RFM relies strictly on height-to-waist ratio — different body proportions (like a wider hip or thicker neck) can pull them apart.
+            </NeoNatureNote>
+          )}
+
+          {!hasCustomAge && !editingAge && (
+            <button
+              type="button"
+              onClick={() => setEditingAge(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE2CE] bg-[#FAF5E4] px-3 py-1 text-xs font-medium text-[#25472F] hover:bg-[#EFEAD8]"
+            >
+              Using age 30, change
+            </button>
+          )}
+          {editingAge && (
+            <div className="flex items-center gap-2 text-xs">
+              <label htmlFor="bf-age-inline" className="font-medium text-[#262A27]">
+                Age:
+              </label>
+              <input
+                id="bf-age-inline"
+                type="number"
+                min={18}
+                max={100}
+                value={customAge}
+                onChange={(e) => {
+                  const val = Math.max(18, Math.min(100, Number(e.target.value) || 30));
+                  setCustomAge(val);
+                  setHasCustomAge(true);
+                  storage.saveProfile({ age: val });
+                }}
+                className="w-20 rounded-lg border border-[#DCE2CE] bg-[#FAF5E4] px-2 py-1 text-xs text-[#262A27]"
+              />
+              <button
+                type="button"
+                onClick={() => setEditingAge(false)}
+                className="rounded-full bg-[#4E6B24] px-2.5 py-1 text-xs font-semibold text-white"
+              >
+                Done
+              </button>
+            </div>
+          )}
+
           <NeoNatureNote
             title={
-              bodyFatStatus === "optimal"
-                ? "Healthy Body Fat Range"
-                : bodyFatStatus === "warning"
-                  ? "Worth a Look"
-                  : "Needs Care"
+              navyStraddles
+                ? "Either side of the usual range"
+                : STATUS_PILL_META[bodyFatStatus].label
             }
             tone={
               bodyFatStatus === "optimal"
@@ -269,14 +327,18 @@ const BodyFatResults = ({
             }
           >
             {bodyFatStatus === "optimal"
-              ? "Your body fat percentage is in a healthy range. Maintain your current lifestyle habits."
-              : bodyFatStatus === "warning" &&
-                  bodyFat !== null &&
-                  bodyFat < (gender === "male" ? 6 : 16)
-                ? "Your body fat percentage is below the essential fat level. This may affect your health and hormone function."
-                : bodyFatStatus === "warning"
-                  ? "Your body fat percentage is above the recommended range. Consider lifestyle adjustments."
-                  : "Your body fat percentage indicates increased health risks. Consider consulting with a healthcare professional."}
+              ? "Your estimated body fat range sits right in the usual band for your age (Gallagher et al., 2000). Tape-measure formulas are rough guides (~±4%), not lab scans."
+              : bodyFat !== null && bodyFat < ageBand.low
+                ? "Your estimate sits below the usual range for your age (Gallagher et al., 2000). Very low body fat can affect energy and hormones, so it isn't something to push lower."
+                : "Your estimate sits above the usual band for your age (Gallagher et al., 2000). Pairing this with Waist-to-Height Ratio gives more context than any single percentage."}
+          </NeoNatureNote>
+
+          <NeoNatureNote
+            title="Tape-measure guide"
+            tone="category"
+            categoryId="body-composition"
+          >
+            Keep the tape snug without indenting skin, and measure after a normal breath out. For U.S. Navy: men measure waist at the navel, women at the narrowest point; neck just below the larynx; hips at the widest point. For WHO waist ratios, measure midway between your lowest rib and top of your hip bone.
           </NeoNatureNote>
 
           <SavedToDashboardBadge visible={isSaved} />

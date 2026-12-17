@@ -13,7 +13,6 @@ import {
   getABSIStatus,
   getBRIStatus,
 } from "@/utils/calculators";
-import { calculateMetabolicRiskScore } from "@/utils/metricHelpers";
 import WaistRatiosForm from "./waist-ratios/WaistRatiosForm";
 import WaistRatiosResults from "./waist-ratios/WaistRatiosResults";
 import {
@@ -41,7 +40,6 @@ const WaistRatiosCalculator = () => {
   const [whtr, setWHtR] = useState<number>(0);
   const [absi, setABSI] = useState<number>(0);
   const [bri, setBRI] = useState<number>(0);
-  const [compositeRisk, setCompositeRisk] = useState<number>(0);
   const [whrStatus, setWHRStatus] = useState<HealthStatus>("neutral");
   const [whtrStatus, setWHtRStatus] = useState<HealthStatus>("neutral");
   const [absiStatus, setABSIStatus] = useState<HealthStatus>("neutral");
@@ -56,7 +54,7 @@ const WaistRatiosCalculator = () => {
 
   useEffect(() => {
     const profile = storage.getProfile();
-    if (profile.waist) setWaist(profile.waist);
+    if (profile.waistWho) setWaist(profile.waistWho);
     if (profile.hip) setHip(profile.hip);
     if (profile.height) setHeight(profile.height);
     if (profile.weight) setWeight(profile.weight);
@@ -76,14 +74,6 @@ const WaistRatiosCalculator = () => {
       const calculatedABSI = calculateABSI({ waist, height, weight, gender, age });
       const calculatedBRI = calculateBRI({ waist, height });
 
-      const heightInM = height / 100;
-      const bmi = weight / (heightInM * heightInM);
-      const riskScore = calculateMetabolicRiskScore(
-        bmi,
-        calculatedABSI,
-        calculatedBRI
-      );
-
       setWHR(calculatedWHR);
       setWHRStatus(getWHRStatus(calculatedWHR, gender));
       setWHtR(calculatedWHtR);
@@ -92,7 +82,6 @@ const WaistRatiosCalculator = () => {
       setABSIStatus(getABSIStatus(calculatedABSI, gender, age));
       setBRI(calculatedBRI);
       setBRIStatus(getBRIStatus(calculatedBRI));
-      setCompositeRisk(riskScore);
       setResultGender(gender);
       setResultAge(age);
       setHasCalculated(true);
@@ -102,8 +91,8 @@ const WaistRatiosCalculator = () => {
       storage.saveMetric("whtr", calculatedWHtR);
       storage.saveMetric("absi", calculatedABSI);
       storage.saveMetric("bri", calculatedBRI);
-      storage.saveMetric("compositeRisk", riskScore);
-      storage.saveProfile({ waist, hip, height, weight, gender, age });
+      storage.saveMetric("rawWaist", waist);
+      storage.saveProfile({ waistWho: waist, hip, height, weight, gender, age });
       setIsSaved(true);
 
       scrollAndFocusResults(resultsContainerRef, resultHeadingRef);
@@ -188,22 +177,13 @@ const WaistRatiosCalculator = () => {
                   briStatus={briStatus}
                   gender={resultGender}
                   age={resultAge}
+                  waist={waist}
                 />
               </div>
 
               <SavedToDashboardBadge visible={isSaved} />
             </div>
           </NeoNatureCard>
-
-          {hasCalculated && compositeRisk > 0 && (
-            <NeoNatureNote
-              title={`Composite Risk Score: ${compositeRisk.toFixed(2)}`}
-              tone="category"
-              categoryId="body-composition"
-            >
-              Combines BMI, ABSI, and BRI into an integrated metabolic risk indicator. Formula: 0.3 × (BMI / 30) + 0.4 × (ABSI / 0.08) + 0.3 × (BRI / 7)
-            </NeoNatureNote>
-          )}
         </div>
       </div>
     </CalculatorLayout>

@@ -20,54 +20,29 @@ export const calculateABSI = (input: ABSIInput): number => {
     throw new Error("Height measurement exceeds realistic bounds");
   }
   
-  // Waist in cm, weight in kg, height in cm
+  // Convert waist and height to metres (Krakauer & Krakauer 2012 formula uses SI metres)
+  const waistInM = waist / 100;
   const heightInM = height / 100;
   const bmi = weight / (heightInM * heightInM);
-  
-  return waist / (Math.pow(bmi, 2/3) * Math.pow(height, 1/2));
+
+  return waistInM / (Math.pow(bmi, 2 / 3) * Math.pow(heightInM, 1 / 2));
 };
 
-// Updated ABSI interpretation with Z-score consideration (Fix #2)
-export const getABSIStatus = (absi: number, gender: 'male' | 'female', age?: number): HealthStatus => {
-  if (isNaN(absi) || absi <= 0) {
-    return "neutral";
-  }
-  
-  // Default thresholds
-  let lowThreshold = gender === 'male' ? 0.079 : 0.077;
-  let highThreshold = gender === 'male' ? 0.083 : 0.081;
-  
-  // Age-adjusted thresholds if age is provided (Fix #3: Demographic Customization)
-  if (age) {
-    // Slight adjustments for seniors
-    if (age >= 65) {
-      lowThreshold += 0.002;
-      highThreshold += 0.002;
-    }
-  }
-  
-  if (absi < lowThreshold) return 'optimal';
-  if (absi >= lowThreshold && absi < highThreshold) return 'warning';
-  return 'risk';
+// Informational-only: absolute ABSI cutoffs are not validated without age/sex z-scores
+export const getABSIStatus = (
+  _absi: number,
+  _gender?: "male" | "female",
+  _age?: number
+): HealthStatus => {
+  return "neutral";
 };
 
-export const getABSIDescription = (absi: number, gender: 'male' | 'female', age?: number): string => {
-  if (gender === 'male') {
-    // Age-specific interpretation
-    const lowThreshold = age && age >= 65 ? 0.081 : 0.079;
-    const highThreshold = age && age >= 65 ? 0.085 : 0.083;
-    
-    if (absi < lowThreshold) return 'Lower Risk';
-    if (absi >= lowThreshold && absi < highThreshold) return 'Moderate Risk';
-    return 'Higher Risk';
-  } else {
-    const lowThreshold = age && age >= 65 ? 0.079 : 0.077;
-    const highThreshold = age && age >= 65 ? 0.083 : 0.081;
-    
-    if (absi < lowThreshold) return 'Lower Risk';
-    if (absi >= lowThreshold && absi < highThreshold) return 'Moderate Risk';
-    return 'Higher Risk';
-  }
+export const getABSIDescription = (
+  _absi: number,
+  _gender?: "male" | "female",
+  _age?: number
+): string => {
+  return "Informational body-shape index (requires population z-score for risk banding)";
 };
 
 export const calculateABSIWithStatus = (input: ABSIInput): CalculationResult<number> => {

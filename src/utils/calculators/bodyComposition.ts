@@ -1,5 +1,9 @@
 
 import { HealthStatus } from "@/lib/utils";
+import {
+  CLINICAL_THRESHOLDS,
+  EthnicityBackground,
+} from "./clinicalConfig";
 import { 
   BMIInput, 
   BMIResult,
@@ -29,36 +33,67 @@ export const calculateBMIImperial = (weightLb: number, heightIn: number): number
   return (weightLb * 703) / (heightIn * heightIn);
 };
 
-export const getBMIStatus = (bmi: number): HealthStatus => {
+export const getBMIStatus = (
+  bmi: number,
+  background: EthnicityBackground = "general"
+): HealthStatus => {
   if (isNaN(bmi) || bmi <= 0) {
     return "neutral";
   }
-  
-  if (bmi < 18.5) return 'warning'; // Underweight
-  if (bmi >= 18.5 && bmi < 25) return 'optimal'; // Normal
-  if (bmi >= 25 && bmi < 30) return 'warning'; // Overweight
-  return 'risk'; // Obese
+
+  const cutoffs =
+    background === "asian-middle-eastern-black"
+      ? CLINICAL_THRESHOLDS.bmi.adjusted
+      : CLINICAL_THRESHOLDS.bmi.standard;
+
+  // Reserve "Worth a chat with a clinician" for truly actionable extremes
+  if (bmi < cutoffs.severeUnderweight || bmi >= cutoffs.severeObese) {
+    return "risk";
+  }
+  if (bmi >= cutoffs.underweight && bmi < cutoffs.overweight) {
+    return "optimal";
+  }
+  return "warning";
 };
 
-export const getBMIDescription = (bmi: number): string => {
+export const getBMIDescription = (
+  bmi: number,
+  background: EthnicityBackground = "general"
+): string => {
   if (isNaN(bmi) || bmi <= 0) {
     return "Invalid BMI";
   }
-  
-  if (bmi < 18.5) return 'Underweight';
-  if (bmi >= 18.5 && bmi < 25) return 'Healthy Weight';
-  if (bmi >= 25 && bmi < 30) return 'Overweight';
-  if (bmi >= 30 && bmi < 35) return 'Obesity Class I';
-  if (bmi >= 35 && bmi < 40) return 'Obesity Class II';
-  return 'Obesity Class III';
+
+  const cutoffs =
+    background === "asian-middle-eastern-black"
+      ? CLINICAL_THRESHOLDS.bmi.adjusted
+      : CLINICAL_THRESHOLDS.bmi.standard;
+
+  if (bmi < cutoffs.severeUnderweight) return "Very low BMI (< 16)";
+  if (bmi < cutoffs.underweight) return "Below usual range";
+  if (bmi < cutoffs.overweight) return "In the usual range";
+  if (bmi < cutoffs.obese) {
+    return background === "asian-middle-eastern-black"
+      ? "Above usual action point (23+)"
+      : "Above usual range (25–29.9)";
+  }
+  if (bmi < cutoffs.severeObese) {
+    return background === "asian-middle-eastern-black"
+      ? "Higher range (action point 27.5+)"
+      : "Higher range (30–39.9)";
+  }
+  return "Very high range (≥ 40)";
 };
 
-export const calculateBMIWithDetail = (input: BMIInput): BMIResult => {
+export const calculateBMIWithDetail = (
+  input: BMIInput,
+  background: EthnicityBackground = "general"
+): BMIResult => {
   const bmiValue = calculateBMI(input);
   return {
     value: bmiValue,
-    status: getBMIStatus(bmiValue),
-    category: getBMIDescription(bmiValue)
+    status: getBMIStatus(bmiValue, background),
+    category: getBMIDescription(bmiValue, background),
   };
 };
 
@@ -90,24 +125,54 @@ export const calculateBodyFat = (input: BodyFatInput): number => {
   }
 };
 
-export const getBodyFatStatus = (bodyFat: number, gender: 'male' | 'female'): HealthStatus => {
+export const getBodyFatAgeBand = (
+  gender: "male" | "female",
+  age: number = 30
+) => {
+  const safeAge = Number.isFinite(age) && age > 0 ? age : 30;
+  const bands = CLINICAL_THRESHOLDS.bodyFat.ageBands[gender];
+  return bands.find((b) => safeAge <= b.maxAge) ?? bands[bands.length - 1];
+};
+
+export const getBodyFatRange = (bodyFat: number) => {
+  const margin = CLINICAL_THRESHOLDS.bodyFat.uncertaintyMarginPct;
+  return {
+    low: Math.max(2, Math.round((bodyFat - margin) * 10) / 10),
+    high: Math.min(70, Math.round((bodyFat + margin) * 10) / 10),
+  };
+};
+
+export const doesBodyFatBandStraddle = (
+  bodyFat: number,
+  gender: "male" | "female",
+  age: number = 30
+): boolean => {
+  if (isNaN(bodyFat) || bodyFat < 0) return false;
+  const band = getBodyFatAgeBand(gender, age);
+  const { low, high } = getBodyFatRange(bodyFat);
+  return (
+    (low < band.low && high >= band.low) ||
+    (low <= band.optimalMax && high > band.optimalMax)
+  );
+};
+
+export const getBodyFatStatus = (
+  bodyFat: number,
+  gender: "male" | "female",
+  age: number = 30
+): HealthStatus => {
   if (isNaN(bodyFat) || bodyFat < 0) {
     return "neutral";
   }
-  
-  if (gender === 'male') {
-    if (bodyFat < 6) return 'warning'; // Essential fat
-    if (bodyFat >= 6 && bodyFat < 14) return 'optimal'; // Athletes
-    if (bodyFat >= 14 && bodyFat < 18) return 'optimal'; // Fitness
-    if (bodyFat >= 18 && bodyFat < 25) return 'warning'; // Average
-    return 'risk'; // Obese
-  } else {
-    if (bodyFat < 16) return 'warning'; // Essential fat
-    if (bodyFat >= 16 && bodyFat < 23) return 'optimal'; // Athletes
-    if (bodyFat >= 23 && bodyFat < 30) return 'optimal'; // Fitness
-    if (bodyFat >= 30 && bodyFat < 35) return 'warning'; // Average
-    return 'risk'; // Obese
-  }
+
+  const band = getBodyFatAgeBand(gender, age);
+  const veryLow = gender === "male" ? 5 : 12;
+
+  if (bodyFat < veryLow) return "risk";
+  if (bodyFat < band.low) return "warning";
+  if (bodyFat <= band.optimalMax) return "optimal";
+  if (bodyFat <= band.upperPeekMax) return "warning";
+  return "warning";
 };
 
 export const calculateBodyFatWithStatus = (input: BodyFatInput): CalculationResult<number> => {
@@ -133,45 +198,35 @@ export const calculateRFM = ({ height, waist, gender }: RFMInput): number => {
   }
 };
 
-export const getRFMStatus = (rfm: number, gender: 'male' | 'female'): HealthStatus => {
-  if (isNaN(rfm) || rfm < 0) {
-    return "neutral";
-  }
-  
-  // Status ranges similar to body fat percentage
-  if (gender === 'male') {
-    if (rfm < 6) return 'warning'; // Too low
-    if (rfm >= 6 && rfm < 18) return 'optimal'; // Healthy
-    if (rfm >= 18 && rfm < 25) return 'warning'; // Overweight
-    return 'risk'; // Obese
-  } else {
-    if (rfm < 14) return 'warning'; // Too low
-    if (rfm >= 14 && rfm < 30) return 'optimal'; // Healthy
-    if (rfm >= 30 && rfm < 35) return 'warning'; // Overweight
-    return 'risk'; // Obese
-  }
+export const getRFMStatus = (
+  rfm: number,
+  gender: "male" | "female",
+  age: number = 30
+): HealthStatus => {
+  return getBodyFatStatus(rfm, gender, age);
 };
 
-export const calculateRFMWithStatus = (input: RFMInput): CalculationResult<number> => {
+export const calculateRFMWithStatus = (
+  input: RFMInput,
+  age: number = 30
+): CalculationResult<number> => {
   const rfmValue = calculateRFM(input);
   return {
     value: rfmValue,
-    status: getRFMStatus(rfmValue, input.gender),
-    description: getRFMDescription(rfmValue, input.gender)
+    status: getRFMStatus(rfmValue, input.gender, age),
+    description: getRFMDescription(rfmValue, input.gender, age),
   };
 };
 
 // Function to get RFM description
-export const getRFMDescription = (rfm: number, gender: 'male' | 'female'): string => {
-  if (gender === 'male') {
-    if (rfm < 6) return 'Very Low Fat (Potentially Unhealthy)';
-    if (rfm >= 6 && rfm < 18) return 'Healthy Range';
-    if (rfm >= 18 && rfm < 25) return 'Moderately High';
-    return 'High Fat';
-  } else {
-    if (rfm < 14) return 'Very Low Fat (Potentially Unhealthy)';
-    if (rfm >= 14 && rfm < 30) return 'Healthy Range';
-    if (rfm >= 30 && rfm < 35) return 'Moderately High';
-    return 'High Fat';
-  }
+export const getRFMDescription = (
+  rfm: number,
+  gender: "male" | "female",
+  age: number = 30
+): string => {
+  const band = getBodyFatAgeBand(gender, age);
+  if (rfm < band.low) return "Below usual range (very low)";
+  if (rfm <= band.optimalMax) return "In the usual range";
+  if (rfm <= band.upperPeekMax) return "Slightly above usual range";
+  return "Higher range";
 };

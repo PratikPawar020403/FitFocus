@@ -79,22 +79,46 @@ export const calculateWilks = (
 };
 
 /**
+ * IPF GL Points (2020 Classic / Raw) — powerlifting sport score, not a health metric.
+ * Clamps bodyWeight to [40, 200] kg to match the formula's valid range.
+ */
+export const calculateIPFGL = (
+  bodyWeight: number,
+  totalKg: number,
+  gender: "male" | "female"
+): number => {
+  if (bodyWeight <= 0 || totalKg < 0) {
+    throw new Error("Body weight must be positive and total must be non-negative");
+  }
+  const bw = Math.max(40, Math.min(200, bodyWeight));
+  const { A, B, C } =
+    gender === "male"
+      ? { A: 1199.72839, B: 1025.18162, C: 0.00921 }
+      : { A: 610.32796, B: 1045.59282, C: 0.03048 };
+
+  const denom = A - B * Math.exp(-C * bw);
+  if (denom <= 0) return 0;
+  const gl = (100 / denom) * totalKg;
+  return Math.round(gl * 100) / 100;
+};
+
+export const getIPFGLDescription = (glPoints: number): string => {
+  if (glPoints >= 100) return "Elite powerlifting sport score (not a health metric)";
+  if (glPoints >= 80) return "Competitive national-level sport score (not a health metric)";
+  if (glPoints >= 65) return "Experienced lifter sport score (not a health metric)";
+  if (glPoints >= 50) return "Intermediate sport score (not a health metric)";
+  return "Building base strength — powerlifting sport score, not a health metric";
+};
+
+/**
  * Get the status based on Wilks score
  * @param wilksScore - The calculated Wilks score
  * @returns Status string and health status
  */
 export const getWilksStatus = (wilksScore: number): HealthStatus => {
-  if (wilksScore >= 500) {
-    return "optimal";
-  } else if (wilksScore >= 400) {
-    return "optimal";
-  } else if (wilksScore >= 300) {
-    return "warning";
-  } else if (wilksScore >= 200) {
-    return "warning";
-  } else {
-    return "neutral";
-  }
+  if (wilksScore >= 400) return "optimal";
+  if (wilksScore >= 200) return "warning";
+  return "neutral";
 };
 
 /**

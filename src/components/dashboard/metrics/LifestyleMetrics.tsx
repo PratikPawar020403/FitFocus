@@ -3,7 +3,7 @@ import MetricCard from "../../ui-custom/MetricCard";
 import { Droplet, Moon, Dumbbell } from "lucide-react";
 import { Footprints } from "../../ui-custom/lucideIconImports";
 import { UserMetrics } from "@/utils/storage";
-import { getStepsStatus, getWilksStatus } from "@/utils/calculators";
+import { getStepsStatus } from "@/utils/calculators";
 
 interface LifestyleMetricsProps {
   metrics: UserMetrics;
@@ -16,10 +16,7 @@ const LifestyleMetrics: React.FC<LifestyleMetricsProps> = ({
   profile,
   onMetricClick,
 }) => {
-  const wilksStatus =
-    metrics.wilksScore !== undefined
-      ? getWilksStatus(metrics.wilksScore)
-      : "neutral";
+  const sportScore = metrics.ipfGlScore ?? metrics.wilksScore;
 
   return (
     <>
@@ -38,36 +35,41 @@ const LifestyleMetrics: React.FC<LifestyleMetricsProps> = ({
 
       {Boolean(metrics.dailySteps && profile.age) &&
         metrics.dailySteps !== undefined &&
-        profile.age !== undefined && (
-          <MetricCard
-            title="Steps"
-            value={metrics.dailySteps}
-            icon={Footprints}
-            category="lifestyle"
-            status={getStepsStatus(metrics.dailySteps, profile.age)}
-            range={
-              profile.age >= 60
-                ? {
-                    min: 2000,
-                    max: 10000,
-                    optimalStart: 6000,
-                    optimalEnd: 10000,
-                    numericValue: metrics.dailySteps,
-                  }
-                : {
-                    min: 2000,
-                    max: 12000,
-                    optimalStart: 8000,
-                    optimalEnd: 12000,
-                    numericValue: metrics.dailySteps,
-                  }
-            }
-            description="Daily Steps"
-            onClick={() => onMetricClick("daily-steps")}
-            tooltipText="Daily step count — Physical activity indicator"
-            decimals={0}
-          />
-        )}
+        profile.age !== undefined && (() => {
+          const stepsStatus = getStepsStatus(metrics.dailySteps, profile.age);
+          const isOptimal = stepsStatus === "optimal";
+          return (
+            <MetricCard
+              title="Steps"
+              value={metrics.dailySteps}
+              icon={Footprints}
+              category="lifestyle"
+              status={isOptimal ? "optimal" : "neutral"}
+              statusLabel={isOptimal ? undefined : "Building"}
+              range={
+                profile.age >= 60
+                  ? {
+                      min: 2000,
+                      max: 10000,
+                      optimalStart: 6000,
+                      optimalEnd: 10000,
+                      numericValue: metrics.dailySteps,
+                    }
+                  : {
+                      min: 2000,
+                      max: 12000,
+                      optimalStart: 8000,
+                      optimalEnd: 12000,
+                      numericValue: metrics.dailySteps,
+                    }
+              }
+              description="Daily Steps"
+              onClick={() => onMetricClick("daily-steps")}
+              tooltipText="Daily step count — Physical activity indicator"
+              decimals={0}
+            />
+          );
+        })()}
 
       {Boolean(metrics.sleepEfficiency) &&
         metrics.sleepEfficiency !== undefined && (
@@ -83,25 +85,18 @@ const LifestyleMetrics: React.FC<LifestyleMetricsProps> = ({
           />
         )}
 
-      {Boolean(metrics.wilksScore) && metrics.wilksScore !== undefined && (
+      {Boolean(sportScore) && sportScore !== undefined && (
         <MetricCard
-          title="Wilks"
-          value={metrics.wilksScore}
+          title="IPF GL"
+          value={sportScore}
           icon={Dumbbell}
           category="lifestyle"
-          status={wilksStatus}
-          statusLabel={wilksStatus === "warning" ? "Building" : undefined}
-          range={{
-            min: 100,
-            max: 550,
-            optimalStart: 400,
-            optimalEnd: 550,
-            numericValue: metrics.wilksScore,
-          }}
-          description="Wilks Coefficient"
+          status="neutral"
+          statusLabel="Tracked"
+          description="Sport score, not a health metric"
           onClick={() => onMetricClick("wilks")}
-          tooltipText="Wilks Coefficient — Relative powerlifting strength"
-          decimals={1}
+          tooltipText="Powerlifting sport score — not a health metric"
+          decimals={2}
         />
       )}
     </>

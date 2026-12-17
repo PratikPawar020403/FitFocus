@@ -69,13 +69,10 @@ const WilksResults: React.FC<WilksResultsProps> = ({
           style={serifFont}
           className="text-lg sm:text-xl font-bold text-[#262A27] focus:outline-none"
         >
-          Wilks Coefficient Results
+          Powerlifting Sport Score
         </h2>
         <div className="flex items-center gap-2 shrink-0">
-          <StatusPill
-            status={resolvedStatus}
-            labelOverride={resolvedStatus === "warning" ? "Building" : undefined}
-          />
+          <StatusPill status="neutral" labelOverride="Sport score only" />
           <span
             className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${classification.badge}`}
           >
@@ -92,7 +89,7 @@ const WilksResults: React.FC<WilksResultsProps> = ({
         >
           {wilksScore.toFixed(2)}
         </p>
-        <p className="text-xs text-[#5E645A]">Wilks Score</p>
+        <p className="text-xs text-[#5E645A]">Wilks Score · Powerlifting sport score (not a health metric)</p>
         <p className="text-sm font-medium text-[#4F554D] pt-1">{description}</p>
       </div>
 
