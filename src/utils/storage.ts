@@ -57,6 +57,7 @@ export interface UserMetrics {
 export interface UserProfile {
   age?: number;
   isUnder18?: boolean;
+  adultConfirmed?: boolean;
   ethnicityBackground?: EthnicityBackground;
   gender?: 'male' | 'female' | 'other';
   weight?: number; // in kg

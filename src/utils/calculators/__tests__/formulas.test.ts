@@ -33,6 +33,11 @@ import {
 } from "@/utils/calculators/clinicalExplorers";
 import { doesBodyFatBandStraddle } from "@/utils/calculators/bodyComposition";
 import { getWHRStatus } from "@/utils/calculators/waistRatios/whr";
+import {
+  getEnergyFuelChartModel,
+  getWeightAndWaistChartModel,
+} from "@/utils/calculators/chartSummaries";
+import { getTipsForMetrics } from "@/hooks/useTips";
 import { isUnder18Age } from "@/utils/calculators/safetyGuards";
 
 describe("FitFocus Formula Verification", () => {
@@ -303,5 +308,120 @@ describe("FitFocus Formula Verification", () => {
     const steps = 8500;
     expect(Math.round(((steps * 0.7163) / 1000) * 10) / 10).toBe(6.1);
     expect(Math.round(steps * 0.04)).toBe(340);
+  });
+
+  it("Phase A chart models: Weight/Waist boundaries, hidden state, and Energy sums", () => {
+    // Hidden when BMI < 18.5, under 18, or adultConfirmed === false
+    expect(
+      getWeightAndWaistChartModel({ bmi: 18.4, whtr: 0.45, age: 25, adultConfirmed: true }).hidden
+    ).toBe(true);
+    expect(
+      getWeightAndWaistChartModel({ bmi: 22.0, whtr: 0.45, age: 17, isUnder18: true }).hidden
+    ).toBe(true);
+    expect(
+      getWeightAndWaistChartModel({ bmi: 22.0, whtr: 0.45, age: 25, adultConfirmed: false }).hidden
+    ).toBe(true);
+
+    // BMI 18.5 and 24.9 with WHtR 0.5 (<= 0.5 is usual waist) -> both-usual
+    const at185 = getWeightAndWaistChartModel({
+      bmi: 18.5,
+      whtr: 0.5,
+      heightCm: 170,
+      age: 30,
+      adultConfirmed: true,
+    });
+    expect(at185.hidden).toBe(false);
+    expect(at185.region).toBe("both-usual");
+    expect(at185.bmiUpper).toBe(25);
+
+    const at249 = getWeightAndWaistChartModel({
+      bmi: 24.9,
+      whtr: 0.5,
+      heightCm: 170,
+      age: 30,
+      adultConfirmed: true,
+    });
+    expect(at249.region).toBe("both-usual");
+
+    // WHtR 0.51 (> 0.5) at BMI 24.9 -> bmi-usual-waist-above
+    expect(
+      getWeightAndWaistChartModel({
+        bmi: 24.9,
+        whtr: 0.51,
+        age: 30,
+        adultConfirmed: true,
+      }).region
+    ).toBe("bmi-usual-waist-above");
+
+    // BMI 25 at WHtR 0.48 -> bmi-above-waist-usual
+    expect(
+      getWeightAndWaistChartModel({
+        bmi: 25.0,
+        whtr: 0.48,
+        age: 30,
+        adultConfirmed: true,
+      }).region
+    ).toBe("bmi-above-waist-usual");
+
+    // Background selector adjusted (23 / 27.5): BMI 23.0 is above usual, 22.9 is usual
+    const adj23 = getWeightAndWaistChartModel({
+      bmi: 23.0,
+      whtr: 0.48,
+      age: 30,
+      adultConfirmed: true,
+      ethnicityBackground: "asian-middle-eastern-black",
+    });
+    expect(adj23.bmiUpper).toBe(23);
+    expect(adj23.region).toBe("bmi-above-waist-usual");
+
+    const adj229 = getWeightAndWaistChartModel({
+      bmi: 22.9,
+      whtr: 0.48,
+      age: 30,
+      adultConfirmed: true,
+      ethnicityBackground: "asian-middle-eastern-black",
+    });
+    expect(adj229.region).toBe("both-usual");
+
+    expect(getBMIStatus(27.5, "asian-middle-eastern-black")).toBe("warning");
+    expect(
+      getWeightAndWaistChartModel({
+        bmi: 27.5,
+        whtr: 0.51,
+        age: 30,
+        adultConfirmed: true,
+        ethnicityBackground: "asian-middle-eastern-black",
+      }).region
+    ).toBe("both-above");
+
+    // Energy and fuel chart: BMR + movement = TDEE and ±10% range
+    const energy = getEnergyFuelChartModel({
+      bmr: 1718,
+      tdee: 2662,
+      proteinRange: { min: 112, max: 144, goal: "Active" },
+    });
+    expect(energy.hasData).toBe(true);
+    expect(energy.restingKcal).toBe(1718);
+    expect(energy.movementKcal).toBe(944);
+    expect(energy.restingKcal + energy.movementKcal).toBe(energy.totalKcal);
+    expect(energy.tdeeRange).toEqual({ min: 2396, max: 2928 });
+    expect(energy.proteinStrip?.kcalMin).toBe(448);
+    expect(energy.proteinStrip?.kcalMax).toBe(576);
+  });
+
+  it("Dashboard tips BMI cutoffs respect ethnicityBackground (23 vs 25)", () => {
+    const hasWeightTip = (bmi: number, ethnicityBackground?: "general" | "asian-middle-eastern-black") =>
+      getTipsForMetrics({ bmi }, { ethnicityBackground }).some((t) => t.id === "weight-management");
+
+    // Standard cutoff (25): 24.9 -> false, 25.0 -> true
+    expect(hasWeightTip(24.9, "general")).toBe(false);
+    expect(hasWeightTip(25.0, "general")).toBe(true);
+
+    // Adjusted cutoff (23): 22.9 -> false, 23.0 -> true
+    expect(hasWeightTip(22.9, "asian-middle-eastern-black")).toBe(false);
+    expect(hasWeightTip(23.0, "asian-middle-eastern-black")).toBe(true);
+
+    // Low-weight guard suppresses weight-management tip even if never triggered above
+    expect(hasWeightTip(18.4, "general")).toBe(false);
   });
 });

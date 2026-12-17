@@ -284,8 +284,13 @@ const MetricCard: React.FC<MetricCardProps> = ({
                 {unit ? ` ${unit}` : ""}
               </span>
             </div>
-            <div className="relative h-2 rounded-full bg-[#ECE6D4] overflow-visible">
+            <div
+              role="img"
+              aria-label={`${title}: ${displayValue}${unit ? ` ${unit}` : ""}, usual range ${range.optimalStart} to ${range.optimalEnd}${unit ? ` ${unit}` : ""}, status ${resolvedLabel}`}
+              className="relative h-2 rounded-full bg-[#ECE6D4] overflow-visible"
+            >
               <div
+                aria-hidden="true"
                 className="absolute inset-y-0 rounded-full bg-[#C8DCA4]/85"
                 style={{
                   left: `${optLeftPct}%`,
@@ -293,6 +298,7 @@ const MetricCard: React.FC<MetricCardProps> = ({
                 }}
               />
               <div
+                aria-hidden="true"
                 className={cn(
                   "absolute top-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full border-2 border-[#FCF9F0] shadow-sm transition-all duration-500 ease-out motion-reduce:transition-none",
                   meta.markerClass

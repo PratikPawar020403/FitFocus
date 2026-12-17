@@ -4,6 +4,7 @@ import { Droplet, Moon, Dumbbell } from "lucide-react";
 import { Footprints } from "../../ui-custom/lucideIconImports";
 import { UserMetrics } from "@/utils/storage";
 import { getStepsStatus } from "@/utils/calculators";
+import { CLINICAL_THRESHOLDS } from "@/utils/calculators/clinicalConfig";
 
 interface LifestyleMetricsProps {
   metrics: UserMetrics;
@@ -47,19 +48,19 @@ const LifestyleMetrics: React.FC<LifestyleMetricsProps> = ({
               status={isOptimal ? "optimal" : "neutral"}
               statusLabel={isOptimal ? undefined : "Building"}
               range={
-                profile.age >= 60
+                profile.age >= CLINICAL_THRESHOLDS.steps.seniorAge
                   ? {
-                      min: 2000,
-                      max: 10000,
-                      optimalStart: 6000,
-                      optimalEnd: 10000,
+                      min: CLINICAL_THRESHOLDS.steps.displayRanges.senior.min,
+                      max: CLINICAL_THRESHOLDS.steps.displayRanges.senior.max,
+                      optimalStart: CLINICAL_THRESHOLDS.steps.seniorTarget,
+                      optimalEnd: CLINICAL_THRESHOLDS.steps.displayRanges.senior.max,
                       numericValue: metrics.dailySteps,
                     }
                   : {
-                      min: 2000,
-                      max: 12000,
-                      optimalStart: 8000,
-                      optimalEnd: 12000,
+                      min: CLINICAL_THRESHOLDS.steps.displayRanges.adult.min,
+                      max: CLINICAL_THRESHOLDS.steps.displayRanges.adult.max,
+                      optimalStart: CLINICAL_THRESHOLDS.steps.adultTarget,
+                      optimalEnd: CLINICAL_THRESHOLDS.steps.displayRanges.adult.max,
                       numericValue: metrics.dailySteps,
                     }
               }

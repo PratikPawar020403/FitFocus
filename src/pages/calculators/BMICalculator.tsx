@@ -86,6 +86,8 @@ const BMICalculator = () => {
       weight: weightValue,
       height: heightValue,
       ethnicityBackground: bgValue,
+      adultConfirmed: true,
+      isUnder18: false,
     });
     setIsSaved(true);
   };

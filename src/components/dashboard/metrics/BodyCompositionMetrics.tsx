@@ -13,7 +13,10 @@ import {
   getABSIStatus,
   getBRIStatus,
 } from "@/utils/calculators";
-import type { EthnicityBackground } from "@/utils/calculators/clinicalConfig";
+import {
+  CLINICAL_THRESHOLDS,
+  type EthnicityBackground,
+} from "@/utils/calculators/clinicalConfig";
 
 interface BodyCompositionMetricsProps {
   metrics: UserMetrics;
@@ -30,10 +33,18 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
   profile,
   onMetricClick,
 }) => {
-  const bmiOptimalEnd =
-    profile.ethnicityBackground === "asian-middle-eastern-black" ? 23 : 25;
+  const bmiCutoffs =
+    profile.ethnicityBackground === "asian-middle-eastern-black"
+      ? CLINICAL_THRESHOLDS.bmi.adjusted
+      : CLINICAL_THRESHOLDS.bmi.standard;
+  const bmiOptimalEnd = bmiCutoffs.overweight;
   const bfBand =
     profile.gender ? getBodyFatAgeBand(profile.gender, profile.age) : null;
+  const bfDisplayRange =
+    profile.gender ? CLINICAL_THRESHOLDS.bodyFat.displayRanges[profile.gender] : null;
+  const whrRange =
+    profile.gender ? CLINICAL_THRESHOLDS.waistRatios.whr[profile.gender] : null;
+  const whtrRange = CLINICAL_THRESHOLDS.waistRatios.whtr;
 
   return (
     <>
@@ -46,9 +57,9 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
           category="body-composition"
           status={getBMIStatus(metrics.bmi, profile.ethnicityBackground)}
           range={{
-            min: 14,
-            max: 36,
-            optimalStart: 18.5,
+            min: CLINICAL_THRESHOLDS.bmi.displayRange.min,
+            max: CLINICAL_THRESHOLDS.bmi.displayRange.max,
+            optimalStart: bmiCutoffs.underweight,
             optimalEnd: bmiOptimalEnd,
             numericValue: metrics.bmi,
           }}
@@ -82,13 +93,17 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
                 ? "Either side of the usual range"
                 : undefined
             }
-            range={{
-              min: profile.gender === "male" ? 4 : 12,
-              max: profile.gender === "male" ? 35 : 46,
-              optimalStart: bfBand.low,
-              optimalEnd: bfBand.optimalMax,
-              numericValue: metrics.bodyFatPercentage,
-            }}
+            range={
+              bfDisplayRange
+                ? {
+                    min: bfDisplayRange.min,
+                    max: bfDisplayRange.max,
+                    optimalStart: bfBand.low,
+                    optimalEnd: bfBand.optimalMax,
+                    numericValue: metrics.bodyFatPercentage,
+                  }
+                : undefined
+            }
             description="U.S. Navy Estimate (±4%)"
             onClick={() => onMetricClick("body-fat")}
             tooltipText="Body Fat Percentage — U.S. Navy Method"
@@ -115,10 +130,10 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
               : undefined
           }
           range={
-            profile.gender && bfBand
+            profile.gender && bfBand && bfDisplayRange
               ? {
-                  min: profile.gender === "male" ? 4 : 12,
-                  max: profile.gender === "male" ? 35 : 46,
+                  min: bfDisplayRange.min,
+                  max: bfDisplayRange.max,
                   optimalStart: bfBand.low,
                   optimalEnd: bfBand.optimalMax,
                   numericValue: metrics.rfm,
@@ -140,21 +155,15 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
             category="body-composition"
             status={getWHRStatus(metrics.whr, profile.gender)}
             range={
-              profile.gender === "male"
+              whrRange
                 ? {
-                    min: 0.7,
-                    max: 1.1,
-                    optimalStart: 0.75,
-                    optimalEnd: 0.9,
+                    min: whrRange.min,
+                    max: whrRange.max,
+                    optimalStart: whrRange.optimalStart,
+                    optimalEnd: whrRange.optimalEnd,
                     numericValue: metrics.whr,
                   }
-                : {
-                    min: 0.65,
-                    max: 1.0,
-                    optimalStart: 0.7,
-                    optimalEnd: 0.85,
-                    numericValue: metrics.whr,
-                  }
+                : undefined
             }
             description="Waist-to-Hip Ratio"
             onClick={() => onMetricClick("waist-ratios")}
@@ -171,10 +180,10 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
           category="body-composition"
           status={getWHtRStatus(metrics.whtr)}
           range={{
-            min: 0.35,
-            max: 0.7,
-            optimalStart: 0.4,
-            optimalEnd: 0.5,
+            min: whtrRange.min,
+            max: whtrRange.max,
+            optimalStart: whtrRange.optimalStart,
+            optimalEnd: whtrRange.optimalEnd,
             numericValue: metrics.whtr,
           }}
           description="Waist-to-Height Ratio"

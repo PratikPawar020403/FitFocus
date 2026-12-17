@@ -6,20 +6,21 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import { UserMetrics } from "@/utils/storage";
+import { UserMetrics, UserProfile } from "@/utils/storage";
 import TipCard from "./tips/TipCard";
 import { useTips } from "@/hooks/useTips";
 
 interface HealthTipsProps {
   metrics: UserMetrics;
+  profile?: UserProfile;
 }
 
 const serifFont = {
   fontFamily: '"Playfair Display", Georgia, serif',
 };
 
-const HealthTips = ({ metrics }: HealthTipsProps) => {
-  const relevantTips = useTips(metrics);
+const HealthTips = ({ metrics, profile }: HealthTipsProps) => {
+  const relevantTips = useTips(metrics, profile);
 
   return (
     <Card className="relative overflow-hidden rounded-2xl border border-[#E4DEC9] bg-[#FCF9F0] shadow-[0_6px_22px_rgba(45,42,30,0.05)] text-left">

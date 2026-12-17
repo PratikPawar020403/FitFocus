@@ -10,12 +10,19 @@ import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { DashboardHeaderBlobs } from "@/components/dashboard/DashboardHeaderBlobs";
 import { cn } from "@/lib/utils";
 
+import type { EthnicityBackground } from "@/utils/calculators/clinicalConfig";
+
 interface DashboardProfile {
   gender?: "male" | "female";
   age?: number;
+  isUnder18?: boolean;
+  adultConfirmed?: boolean;
+  ethnicityBackground?: EthnicityBackground;
   weight?: number;
   height?: number;
   waist?: number;
+  waistNavy?: number;
+  waistWho?: number;
   hip?: number;
   neck?: number;
   wrist?: number;
@@ -25,8 +32,7 @@ interface DashboardProfile {
     | "light"
     | "moderate"
     | "active"
-    | "very-active"
-    | "extra-active";
+    | "very-active";
 }
 
 const grainStyle: React.CSSProperties = {
@@ -86,9 +92,17 @@ const Dashboard = () => {
         dashboardProfile.gender = storedProfile.gender as "male" | "female";
       }
       if (storedProfile.age) dashboardProfile.age = storedProfile.age;
+      if (storedProfile.isUnder18 !== undefined)
+        dashboardProfile.isUnder18 = storedProfile.isUnder18;
+      if (storedProfile.adultConfirmed !== undefined)
+        dashboardProfile.adultConfirmed = storedProfile.adultConfirmed;
+      if (storedProfile.ethnicityBackground)
+        dashboardProfile.ethnicityBackground = storedProfile.ethnicityBackground;
       if (storedProfile.weight) dashboardProfile.weight = storedProfile.weight;
       if (storedProfile.height) dashboardProfile.height = storedProfile.height;
       if (storedProfile.waist) dashboardProfile.waist = storedProfile.waist;
+      if (storedProfile.waistNavy) dashboardProfile.waistNavy = storedProfile.waistNavy;
+      if (storedProfile.waistWho) dashboardProfile.waistWho = storedProfile.waistWho;
       if (storedProfile.hip) dashboardProfile.hip = storedProfile.hip;
       if (storedProfile.neck) dashboardProfile.neck = storedProfile.neck;
       if (storedProfile.wrist) dashboardProfile.wrist = storedProfile.wrist;

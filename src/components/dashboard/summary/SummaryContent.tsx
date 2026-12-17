@@ -3,6 +3,7 @@ import React from "react";
 import { storage, UserMetrics } from "@/utils/storage";
 import { formatMetricWithUnit } from "@/utils/metricHelpers";
 import { isLowWeightOrLowFat, SAFETY_COPY } from "@/utils/calculators/safetyGuards";
+import { CLINICAL_THRESHOLDS } from "@/utils/calculators/clinicalConfig";
 import {
   getABSIDescription,
   getBMIDescription,
@@ -71,10 +72,10 @@ const SummaryContent: React.FC<SummaryContentProps> = ({
         type: whtrStatus === 'optimal' ? 'optimal' : whtrStatus === 'risk' ? 'risk' : 'warning',
         title: `Waist-to-Height Ratio: ${whtrDesc}`,
         content:
-          metrics.whtr < 0.4
+          metrics.whtr < CLINICAL_THRESHOLDS.waistRatios.whtr.low
             ? `Your Waist-to-Height Ratio is ${formatMetricWithUnit(metrics.whtr, '', 3)} — ${whtrDesc.toLowerCase()}.`
             : whtrStatus === 'optimal'
-              ? `Your Waist-to-Height Ratio of ${formatMetricWithUnit(metrics.whtr, '', 3)} is below the 0.5 boundary.`
+              ? `Your Waist-to-Height Ratio of ${formatMetricWithUnit(metrics.whtr, '', 3)} is below the ${CLINICAL_THRESHOLDS.waistRatios.whtr.optimalEnd} boundary.`
               : `Your Waist-to-Height Ratio of ${formatMetricWithUnit(metrics.whtr, '', 3)} is ${whtrDesc.toLowerCase()}.`,
       });
     }
@@ -95,9 +96,15 @@ const SummaryContent: React.FC<SummaryContentProps> = ({
       const bg = fullProfile.ethnicityBackground ?? "general";
       const status = getBMIStatus(metrics.bmi, bg);
       const desc = getBMIDescription(metrics.bmi, bg);
-      const isSenior70Plus = Boolean(profile.age && profile.age >= 70);
+      const bmiCutoffs =
+        bg === "asian-middle-eastern-black"
+          ? CLINICAL_THRESHOLDS.bmi.adjusted
+          : CLINICAL_THRESHOLDS.bmi.standard;
+      const isSenior70Plus = Boolean(
+        profile.age && profile.age >= CLINICAL_THRESHOLDS.bmi.olderAdultMinAge
+      );
 
-      if (isSenior70Plus && metrics.bmi < 22) {
+      if (isSenior70Plus && metrics.bmi < CLINICAL_THRESHOLDS.bmi.olderAdultAttentionBelow) {
         summaryPoints.push({
           type: 'warning',
           title: 'BMI below ~22 (older adult note)',
@@ -114,7 +121,7 @@ const SummaryContent: React.FC<SummaryContentProps> = ({
           type: status === 'risk' ? 'risk' : 'warning',
           title: desc,
           content:
-            metrics.bmi < 18.5
+            metrics.bmi < bmiCutoffs.underweight
               ? `Your BMI of ${formatMetricWithUnit(metrics.bmi, 'kg/m²')} sits below the usual adult range. If this isn't your normal baseline, checking in with a clinician can help.`
               : `Your BMI of ${formatMetricWithUnit(metrics.bmi, 'kg/m²')} is ${desc.toLowerCase()}. Pair it with Waist-to-Height Ratio for fuller context.`,
         });
