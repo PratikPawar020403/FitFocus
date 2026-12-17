@@ -10,6 +10,10 @@ import {
   getBodyFatAgeBand,
   getBodyFatStatus,
   getBRIDescription,
+  getWHRDescription,
+  getWHRStatus,
+  getWHtRDescription,
+  getWHtRStatus,
 } from "@/utils/calculators";
 import TipCard from "../tips/TipCard";
 
@@ -56,6 +60,33 @@ const SummaryContent: React.FC<SummaryContentProps> = ({
         type: 'primary',
         title: SAFETY_COPY.lowWeightSupportTitle,
         content: SAFETY_COPY.lowWeightSupportBody,
+      });
+    }
+
+    // WHtR (hero waist measure, first among waist ratios)
+    if (metrics.whtr) {
+      const whtrStatus = getWHtRStatus(metrics.whtr);
+      const whtrDesc = getWHtRDescription(metrics.whtr);
+      summaryPoints.push({
+        type: whtrStatus === 'optimal' ? 'optimal' : whtrStatus === 'risk' ? 'risk' : 'warning',
+        title: `Waist-to-Height Ratio: ${whtrDesc}`,
+        content:
+          metrics.whtr < 0.4
+            ? `Your Waist-to-Height Ratio is ${formatMetricWithUnit(metrics.whtr, '', 3)} — ${whtrDesc.toLowerCase()}.`
+            : whtrStatus === 'optimal'
+              ? `Your Waist-to-Height Ratio of ${formatMetricWithUnit(metrics.whtr, '', 3)} is below the 0.5 boundary.`
+              : `Your Waist-to-Height Ratio of ${formatMetricWithUnit(metrics.whtr, '', 3)} is ${whtrDesc.toLowerCase()}.`,
+      });
+    }
+
+    // WHR using shared WHO helper
+    if (metrics.whr && profile.gender) {
+      const whrStatus = getWHRStatus(metrics.whr, profile.gender);
+      const whrDesc = getWHRDescription(metrics.whr, profile.gender);
+      summaryPoints.push({
+        type: whrStatus === 'optimal' ? 'optimal' : 'warning',
+        title: `Waist-to-Hip Ratio: ${whrDesc}`,
+        content: `Your Waist-to-Hip Ratio is ${formatMetricWithUnit(metrics.whr, '', 3)} (${whrDesc}).`,
       });
     }
 

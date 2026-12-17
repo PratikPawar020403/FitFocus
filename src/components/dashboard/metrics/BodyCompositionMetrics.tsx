@@ -191,7 +191,7 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
           icon={Ruler}
           category="body-composition"
           status={getABSIStatus(metrics.absi)}
-          description="A Body Shape Index (informational)"
+          description="ABSI (informational)"
           onClick={() => onMetricClick("waist-ratios")}
           tooltipText="A Body Shape Index — Informational body-shape estimate"
           decimals={4}
@@ -205,7 +205,7 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
           icon={Ruler}
           category="body-composition"
           status={getBRIStatus(metrics.bri)}
-          description="Body Roundness Index (informational)"
+          description="BRI (informational)"
           onClick={() => onMetricClick("waist-ratios")}
           tooltipText="Body Roundness Index — Informational body shape estimate"
           decimals={2}

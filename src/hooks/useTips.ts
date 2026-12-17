@@ -17,13 +17,6 @@ export const useTips = (metrics: UserMetrics) => {
 
     const availableTips: (HealthTip & { condition: (metrics: UserMetrics) => boolean })[] = [
       {
-        id: 'low-weight-support',
-        title: SAFETY_COPY.lowWeightSupportTitle,
-        content: SAFETY_COPY.lowWeightSupportBody,
-        type: 'primary',
-        condition: () => lowWeightOrFat,
-      },
-      {
         id: 'weight-management',
         title: 'Gentle movement & nourishment',
         content: 'Small, sustainable habits — like adding a daily walk and balanced meals — support steady energy without harsh restriction.',

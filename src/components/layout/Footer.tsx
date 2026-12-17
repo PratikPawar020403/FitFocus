@@ -69,7 +69,7 @@ const Footer: React.FC<FooterProps> = () => {
   return (
     <footer
       ref={footerRef}
-      className="relative overflow-hidden bg-[#254731] text-[#fbf5e6] mt-auto flex flex-col justify-between"
+      className="relative overflow-hidden bg-[#254731] text-[#fbf5e6] mt-auto flex flex-col justify-start"
       style={
         dropMinHeight
           ? undefined

@@ -60,7 +60,7 @@ const MetricField: React.FC<MetricFieldProps> = ({
   }, [value, decimals]);
 
   const handleSliderChange = (newValue: number[]) => {
-    const validValue = clampValue(newValue[0], min, max);
+    const validValue = Math.max(min, Math.min(max, newValue[0]));
     onChange(validValue);
   };
 

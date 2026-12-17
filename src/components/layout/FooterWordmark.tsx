@@ -232,6 +232,7 @@ export const FooterWordmark: React.FC<FooterWordmarkProps> = ({
       const padBottom = parseFloat(footerStyle.paddingBottom) || 0;
       const wrapStyle = getComputedStyle(wrap);
       const wrapPadB = parseFloat(wrapStyle.paddingBottom) || 0;
+      const wrapMarT = parseFloat(wrapStyle.marginTop) || 0;
 
       stage.style.setProperty("--fs", "100px");
       let total = 0;
@@ -243,7 +244,7 @@ export const FooterWordmark: React.FC<FooterWordmarkProps> = ({
       const fsByWidth = (100 * footerWidth * 0.84) / total;
       const availH = Math.max(
         0,
-        vh - topH - legalH - padTop - padBottom - wrapPadB - 12
+        vh - topH - legalH - padTop - padBottom - wrapPadB - wrapMarT - 12
       );
       const fsByHeight = availH / 0.8;
 
@@ -635,8 +636,8 @@ export const FooterWordmark: React.FC<FooterWordmarkProps> = ({
   return (
     <div
       ref={wrapRef}
-      className="mt-auto w-full select-none"
-      style={{ paddingBottom: "clamp(16px, 4vh, 96px)" }}
+      className="mt-8 sm:mt-[56px] w-full select-none"
+      style={{ paddingBottom: "clamp(28px, 4.5vh, 48px)" }}
     >
       <div ref={stageRef} className="stage relative w-full">
         <svg
