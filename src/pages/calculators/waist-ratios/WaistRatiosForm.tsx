@@ -112,20 +112,27 @@ const WaistRatiosForm: React.FC<WaistRatiosFormProps> = ({
         </RadioGroup>
       </div>
 
-      <MetricField
-        label="Waist Circumference"
-        value={waist}
-        onChange={(v) => {
-          setWaist(v);
-          if (errors.waist) setErrors((p) => ({ ...p, waist: undefined }));
-        }}
-        min={40}
-        max={200}
-        unit="cm"
-        categoryId="body-composition"
-        error={errors.waist}
-        inputRef={waistRef}
-      />
+      <div className="space-y-1.5">
+        <MetricField
+          label="Waist Circumference (WHO midpoint site)"
+          value={waist}
+          onChange={(v) => {
+            setWaist(v);
+            if (errors.waist) setErrors((p) => ({ ...p, waist: undefined }));
+          }}
+          min={40}
+          max={200}
+          step={0.1}
+          decimals={1}
+          unit="cm"
+          categoryId="body-composition"
+          error={errors.waist}
+          inputRef={waistRef}
+        />
+        <p className="text-[11px] text-[#5E645A] leading-relaxed">
+          Measure midway between your lowest rib and the top of your hip bone, after a normal breath out.
+        </p>
+      </div>
 
       <MetricField
         label="Hip Circumference"
@@ -136,6 +143,8 @@ const WaistRatiosForm: React.FC<WaistRatiosFormProps> = ({
         }}
         min={40}
         max={200}
+        step={0.1}
+        decimals={1}
         unit="cm"
         categoryId="body-composition"
         error={errors.hip}
@@ -151,6 +160,8 @@ const WaistRatiosForm: React.FC<WaistRatiosFormProps> = ({
         }}
         min={100}
         max={250}
+        step={0.1}
+        decimals={1}
         unit="cm"
         categoryId="body-composition"
         error={errors.height}
@@ -166,6 +177,8 @@ const WaistRatiosForm: React.FC<WaistRatiosFormProps> = ({
         }}
         min={30}
         max={300}
+        step={0.1}
+        decimals={1}
         unit="kg"
         categoryId="body-composition"
         error={errors.weight}

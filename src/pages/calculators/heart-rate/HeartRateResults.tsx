@@ -3,6 +3,16 @@ import { cn, formatNumber, HealthStatus } from "@/lib/utils";
 import { HeartPulse, Heart, Clock } from "lucide-react";
 import { getRHRDescription } from "@/utils/calculators/fitness";
 import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
   NeoNatureCard,
   NeoNatureNote,
   SavedToDashboardBadge,
@@ -21,6 +31,7 @@ interface HeartRateResultsProps {
   };
   rhrStatus: HealthStatus;
   intensityLevel: "moderate" | "vigorous";
+  hrMethod?: "mhr" | "karvonen";
   isSaved: boolean;
   isStale: boolean;
   resultHeadingRef: React.RefObject<HTMLHeadingElement>;
@@ -37,6 +48,7 @@ const HeartRateResults: React.FC<HeartRateResultsProps> = ({
   targetHR,
   rhrStatus,
   intensityLevel,
+  hrMethod = "mhr",
   isSaved,
   isStale,
   resultHeadingRef,
@@ -133,14 +145,14 @@ const HeartRateResults: React.FC<HeartRateResultsProps> = ({
               value={restingHR}
               min={45}
               max={110}
-              optimalStart={50}
-              optimalEnd={70}
+              optimalStart={55}
+              optimalEnd={80}
               status={rhrStatus}
               unit="bpm"
             />
 
             <p className="text-xs sm:text-sm text-[#4F554D] leading-relaxed">
-              Beats per minute while at complete rest. Lower resting heart rates typically reflect stronger cardiovascular efficiency.
+              Tip: measure first thing in the morning, seated or lying down, and average over a few days.
             </p>
 
             <div className="rounded-xl border border-[#E9D8CE] bg-[#FAF5E4]/75 p-3.5">
@@ -148,11 +160,10 @@ const HeartRateResults: React.FC<HeartRateResultsProps> = ({
                 Reference Ranges
               </h3>
               <ul className="text-xs space-y-1 text-[#4F554D] grid grid-cols-1 sm:grid-cols-2 gap-x-4">
-                <li>• Below 60 bpm: Athletic</li>
-                <li>• 60–70 bpm: Good</li>
-                <li>• 70–80 bpm: Average</li>
-                <li>• 80–100 bpm: Above Average</li>
-                <li>• Above 100 bpm: High (Tachycardia)</li>
+                <li>• Below 60 bpm: Common in fit people (talk to a clinician if dizzy, faint, or short of breath)</li>
+                <li>• 60–80 bpm: Typical resting rate</li>
+                <li>• 81–100 bpm: Toward the higher end of the usual 60–100 range</li>
+                <li>• Above 100 bpm (true rest): Elevated — recheck (caffeine, stress, fever, thyroid, anaemia, or meds)</li>
               </ul>
             </div>
           </div>
@@ -180,7 +191,7 @@ const HeartRateResults: React.FC<HeartRateResultsProps> = ({
                 <span className="text-sm font-medium text-[#5E645A]">bpm</span>
               </p>
               <p className="text-xs sm:text-sm text-[#4F554D] leading-relaxed">
-                Estimated cardiovascular upper ceiling using the Tanaka formula (208 − 0.7 × Age).
+                Estimated using the Tanaka formula (208 − 0.7 × Age). Individual max heart rate varies by about ±10–12 bpm.
               </p>
             </div>
           </NeoNatureCard>
@@ -206,16 +217,77 @@ const HeartRateResults: React.FC<HeartRateResultsProps> = ({
                 <span className="text-sm font-medium text-[#5E645A]">bpm</span>
               </p>
               <span className="inline-block text-xs font-semibold px-2.5 py-0.5 bg-[#F7DFD6] text-[#782E16] rounded-full">
-                {intensityLevel === "moderate"
-                  ? "Moderate (50–70%)"
-                  : "Vigorous (70–85%)"}
+                {hrMethod === "karvonen"
+                  ? intensityLevel === "moderate"
+                    ? "Moderate (40–59% HRR)"
+                    : "Vigorous (60–89% HRR)"
+                  : intensityLevel === "moderate"
+                    ? "Moderate (50–70% MHR)"
+                    : "Vigorous (70–85% MHR)"}
               </span>
               <p className="text-xs text-[#5E645A] leading-relaxed">
-                Calculated as a percentage of your Maximum Heart Rate (MHR).
+                {hrMethod === "karvonen"
+                  ? "Calculated using Karvonen Heart Rate Reserve (MHR − RHR)."
+                  : "Calculated as a percentage of your Maximum Heart Rate (MHR)."}
               </p>
             </div>
           </NeoNatureCard>
         </div>
+        <NeoNatureCard categoryId="cardiovascular">
+          <div className="p-5 space-y-3">
+            <h3 style={serifFont} className="text-base sm:text-lg font-bold text-[#262A27]">
+              Heart Rate Zones Overview
+            </h3>
+            <div className="h-44 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={[
+                    { name: "Resting", bpm: Math.round(restingHR), fill: "#4967AC" },
+                    {
+                      name: "Moderate",
+                      bpm: Math.round(
+                        hrMethod === "karvonen"
+                          ? restingHR + (mhr - restingHR) * 0.5
+                          : mhr * 0.6
+                      ),
+                      fill: "#7B9949",
+                    },
+                    {
+                      name: "Vigorous",
+                      bpm: Math.round(
+                        hrMethod === "karvonen"
+                          ? restingHR + (mhr - restingHR) * 0.75
+                          : mhr * 0.78
+                      ),
+                      fill: "#E5A92A",
+                    },
+                    { name: "Max (est.)", bpm: Math.round(mhr), fill: "#C96D4B" },
+                  ]}
+                  margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 4" vertical={false} stroke="#E9D8CE" />
+                  <XAxis dataKey="name" tick={{ fill: "#5E645A", fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fill: "#5E645A", fontSize: 11 }} axisLine={false} tickLine={false} width={40} />
+                  <Tooltip
+                    formatter={(val: number) => [`${val} bpm`, "Heart Rate"]}
+                    contentStyle={{
+                      backgroundColor: "#FCF9F0",
+                      borderColor: "#E9D8CE",
+                      borderRadius: "0.75rem",
+                      fontSize: "12px",
+                    }}
+                  />
+                  <Bar dataKey="bpm" radius={[8, 8, 0, 0]} maxBarSize={44}>
+                    <Cell fill="#4967AC" />
+                    <Cell fill="#7B9949" />
+                    <Cell fill="#E5A92A" />
+                    <Cell fill="#C96D4B" />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </NeoNatureCard>
       </div>
 
       <SavedToDashboardBadge visible={isSaved} />

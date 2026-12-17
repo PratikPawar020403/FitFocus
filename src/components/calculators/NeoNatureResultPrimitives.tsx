@@ -2,45 +2,13 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertCircle, ArrowRight, Check, CircleDot, Leaf } from "lucide-react";
 import { cn, HealthStatus } from "@/lib/utils";
+import { CLINICAL_STATUS_META } from "@/utils/calculators/clinicalConfig";
 import {
   ActiveCalculatorCategory,
   CALCULATOR_CATEGORY_THEMES,
 } from "@/components/calculators/calculatorTheme";
 
-export const STATUS_PILL_META: Record<
-  HealthStatus,
-  {
-    label: string;
-    pillClass: string;
-    markerClass: string;
-    noteType: "optimal" | "warning" | "risk" | "primary";
-  }
-> = {
-  optimal: {
-    label: "In range",
-    pillClass: "bg-[#E5EFD5] text-[#2B4612] border-[#C4D8A2]",
-    markerClass: "bg-[#4E6E24]",
-    noteType: "optimal",
-  },
-  warning: {
-    label: "Worth a look",
-    pillClass: "bg-[#FBEAC0] text-[#664405] border-[#E4C472]",
-    markerClass: "bg-[#C48B14]",
-    noteType: "warning",
-  },
-  risk: {
-    label: "Needs care",
-    pillClass: "bg-[#F7DFD6] text-[#782E16] border-[#DDB09F]",
-    markerClass: "bg-[#B95232]",
-    noteType: "risk",
-  },
-  neutral: {
-    label: "Tracked",
-    pillClass: "bg-[#EFEAD8] text-[#4C5248] border-[#D8D1BE]",
-    markerClass: "bg-[#656B5E]",
-    noteType: "primary",
-  },
-};
+export const STATUS_PILL_META = CLINICAL_STATUS_META;
 
 export const StatusPill: React.FC<{
   status: HealthStatus;
@@ -53,7 +21,7 @@ export const StatusPill: React.FC<{
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full border",
+        "inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full border whitespace-normal text-left",
         meta.pillClass
       )}
     >
@@ -200,6 +168,8 @@ export const ScaleRangeBar: React.FC<{
   optimalEnd: number;
   status: HealthStatus;
   unit?: string;
+  uncertaintyMargin?: number;
+  heroMarker?: { value: number; label: string };
   segments?: { label: string; range: string }[];
 }> = ({
   value,
@@ -209,6 +179,8 @@ export const ScaleRangeBar: React.FC<{
   optimalEnd,
   status,
   unit = "",
+  uncertaintyMargin,
+  heroMarker,
   segments,
 }) => {
   const [settled, setSettled] = useState(false);
@@ -226,38 +198,67 @@ export const ScaleRangeBar: React.FC<{
     return () => window.cancelAnimationFrame(raf);
   }, [value]);
 
+  const span = Math.max(0.001, max - min);
   const meta = STATUS_PILL_META[status] || STATUS_PILL_META.neutral;
-  const clampedPct = Math.max(
-    3,
-    Math.min(97, ((value - min) / Math.max(0.001, max - min)) * 100)
-  );
-  const optLeft = Math.max(
-    0,
-    Math.min(100, ((optimalStart - min) / Math.max(0.001, max - min)) * 100)
-  );
+  const clampedPct = Math.max(3, Math.min(97, ((value - min) / span) * 100));
+  const optLeft = Math.max(0, Math.min(100, ((optimalStart - min) / span) * 100));
   const optRight = Math.max(
     optLeft,
-    Math.min(100, ((optimalEnd - min) / Math.max(0.001, max - min)) * 100)
+    Math.min(100, ((optimalEnd - min) / span) * 100)
   );
+  const uncertaintyHalfPct =
+    typeof uncertaintyMargin === "number" && uncertaintyMargin > 0
+      ? Math.min(25, (uncertaintyMargin / span) * 100)
+      : 0;
+  const heroPct = heroMarker
+    ? Math.max(4, Math.min(96, ((heroMarker.value - min) / span) * 100))
+    : null;
 
   return (
     <div className="space-y-2.5 text-left">
       <div className="flex items-center justify-between text-xs text-[#5E645A]">
         <span>Where you sit</span>
         <span className="tabular-nums font-medium">
-          Healthy range: {optimalStart}–{optimalEnd}
+          Usual range: {optimalStart}–{optimalEnd}
           {unit ? ` ${unit}` : ""}
         </span>
       </div>
 
-      <div className="relative h-2.5 rounded-full bg-[#EAE3CF] overflow-visible">
+      <div
+        className="relative h-3 rounded-full overflow-visible"
+        style={{
+          background:
+            "linear-gradient(90deg, #E8DFC5 0%, #D9E5C1 28%, #C8DCA4 50%, #F2DBA0 76%, #E3B6A6 100%)",
+        }}
+      >
         <div
-          className="absolute inset-y-0 rounded-full bg-[#C8DCA4]"
+          className="absolute inset-y-0 rounded-full bg-[#8BAE52]/35 border border-[#7B9949]/30"
           style={{
             left: `${optLeft}%`,
             width: `${Math.max(6, optRight - optLeft)}%`,
           }}
         />
+        {uncertaintyHalfPct > 0 && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-y-0 rounded-full bg-[#25472F]/20 transition-all duration-500 ease-out motion-reduce:transition-none"
+            style={{
+              left: `${Math.max(0, (settled ? clampedPct : 6) - uncertaintyHalfPct)}%`,
+              width: `${Math.min(100, uncertaintyHalfPct * 2)}%`,
+            }}
+          />
+        )}
+        {heroPct !== null && heroMarker && (
+          <div
+            aria-hidden="true"
+            className="absolute -top-1.5 -bottom-1.5 w-0.5 bg-[#25472F]"
+            style={{ left: `${heroPct}%` }}
+          >
+            <span className="absolute -top-4 -translate-x-1/2 rounded bg-[#25472F] px-1.5 py-0.5 text-[10px] font-bold text-[#FAF5E4] tabular-nums">
+              {heroMarker.label}
+            </span>
+          </div>
+        )}
         <div
           className={cn(
             "absolute top-1/2 -translate-y-1/2 h-4 w-4 rounded-full border-2 border-[#FCF9F0] shadow-sm transition-all duration-500 ease-out motion-reduce:transition-none",

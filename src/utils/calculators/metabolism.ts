@@ -51,21 +51,27 @@ export const calculateOriginalHarrisBenedictBMR = ({ weight, height, age, gender
   }
 };
 
-// Total Daily Energy Expenditure (TDEE)
+// Total Daily Energy Expenditure (TDEE) — max multiplier capped at 1.9
 export const calculateTDEE = ({ bmr, activityLevel }: TDEEInput): number => {
-  // Validation
   if (bmr <= 0) {
     throw new Error("BMR must be a positive value");
   }
-  
-  const activityMultipliers = {
-    sedentary: 1.2, // Little or no exercise
-    light: 1.375, // Light exercise 1-3 days per week
-    moderate: 1.55, // Moderate exercise 3-5 days per week
-    active: 1.725, // Hard exercise 6-7 days per week
-    'very-active': 1.9, // Very hard exercise & physical job or 2x training
-    'extra-active': 2.3 // Professional athlete level
+
+  const activityMultipliers: Record<string, number> = {
+    sedentary: 1.2, // Desk job + minimal intentional exercise
+    light: 1.375, // Desk job + a walk or two, or 1–3 light workouts/week
+    moderate: 1.55, // Mostly seated work + 3–5 solid workouts/week
+    active: 1.725, // On your feet often or 6–7 vigorous sessions/week
+    "very-active": 1.9, // Physical job plus daily hard training
+    "extra-active": 1.9, // Legacy fallback capped at 1.9
   };
-  
-  return bmr * activityMultipliers[activityLevel];
+
+  return bmr * (activityMultipliers[activityLevel] ?? 1.55);
+};
+
+export const getTDEERange = (tdee: number): { min: number; max: number } => {
+  return {
+    min: Math.round(tdee * 0.9),
+    max: Math.round(tdee * 1.1),
+  };
 };

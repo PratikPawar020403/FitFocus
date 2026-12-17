@@ -53,7 +53,7 @@ const SleepEfficiencyInfoSection: React.FC = () => {
             </ul>
 
             <p className="leading-relaxed">
-              Sleep specialists often consider sleep efficiency of 85% or higher as indicative of healthy sleep. Lower percentages may suggest underlying sleep issues that could benefit from further evaluation.
+              Sleep specialists often consider sleep efficiency of 85% or higher as indicative of restful sleep. Lower percentages may suggest underlying sleep issues that could benefit from further evaluation.
             </p>
           </div>
         </div>

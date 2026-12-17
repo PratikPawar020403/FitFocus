@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn, formatNumber, HealthStatus } from "@/lib/utils";
+import { CLINICAL_STATUS_META } from "@/utils/calculators/clinicalConfig";
 import {
   AlertCircle,
   ArrowUpRight,
@@ -92,35 +93,7 @@ const categoryThemes: Record<
   },
 };
 
-const statusMeta: Record<
-  HealthStatus,
-  {
-    label: string;
-    pillClass: string;
-    markerClass: string;
-  }
-> = {
-  optimal: {
-    label: "In range",
-    pillClass: "bg-[#E5EFD5] text-[#2B4612] border-[#C4D8A2]",
-    markerClass: "bg-[#4E6E24]",
-  },
-  warning: {
-    label: "Worth a look",
-    pillClass: "bg-[#FBEAC0] text-[#664405] border-[#E4C472]",
-    markerClass: "bg-[#C48B14]",
-  },
-  risk: {
-    label: "Needs care",
-    pillClass: "bg-[#F7DFD6] text-[#782E16] border-[#DDB09F]",
-    markerClass: "bg-[#B95232]",
-  },
-  neutral: {
-    label: "Tracked",
-    pillClass: "bg-[#EFEAD8] text-[#4C5248] border-[#D8D1BE]",
-    markerClass: "bg-[#656B5E]",
-  },
-};
+const statusMeta = CLINICAL_STATUS_META;
 
 const serifFont = {
   fontFamily: '"Playfair Display", Georgia, serif',

@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Dumbbell } from "lucide-react";
 import { calculateWilksWithStatus } from "@/utils/calculators";
+import { calculateIPFGL, getIPFGLDescription } from "@/utils/calculators/strength";
 import { storage } from "@/utils/storage";
 import WilksResults from "./WilksResults";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -34,6 +35,7 @@ interface WilksFormData {
 
 const WilksForm = () => {
   const [wilksScore, setWilksScore] = useState<number | null>(null);
+  const [ipfGlScore, setIpfGlScore] = useState<number | null>(null);
   const [status, setStatus] = useState<string>("neutral");
   const [description, setDescription] = useState<string>("");
   const [isSaved, setIsSaved] = useState(false);
@@ -51,21 +53,21 @@ const WilksForm = () => {
       bodyWeight: 70,
       liftedWeight: 0,
       gender: "male",
-      benchPress: 0,
-      squat: 0,
-      deadlift: 0,
-      calculationMethod: "combined",
+      benchPress: 80,
+      squat: 120,
+      deadlift: 140,
+      calculationMethod: "separate",
     },
   });
 
   const [formValues, setFormValues] = useState<WilksFormData>({
     bodyWeight: 70,
-    liftedWeight: 0,
+    liftedWeight: 340,
     gender: "male",
-    benchPress: 0,
-    squat: 0,
-    deadlift: 0,
-    calculationMethod: "combined",
+    benchPress: 80,
+    squat: 120,
+    deadlift: 140,
+    calculationMethod: "separate",
   });
 
   const watchCalculationMethod = watch("calculationMethod");
@@ -135,12 +137,16 @@ const WilksForm = () => {
       gender: data.gender,
     });
 
+    const gl = calculateIPFGL(data.bodyWeight, data.liftedWeight, data.gender);
     setWilksScore(result.value);
-    setStatus(result.status || "neutral");
-    setDescription(result.description || "");
+    setIpfGlScore(gl);
+    setStatus("neutral");
+    setDescription(getIPFGLDescription(gl));
     setLastCalculatedKey(currentKey);
 
     storage.saveMetric("wilksScore", result.value);
+    storage.saveMetric("ipfGlScore", gl);
+    storage.saveMetric("sbdTotal", data.liftedWeight);
     storage.saveProfile({
       weight: data.bodyWeight,
       gender: data.gender,
@@ -263,7 +269,8 @@ const WilksForm = () => {
               onChange={handleBenchPressChange}
               min={0}
               max={500}
-              step={1}
+              step={0.5}
+              decimals={1}
               unit="kg"
               categoryId="lifestyle"
             />
@@ -274,7 +281,8 @@ const WilksForm = () => {
               onChange={handleSquatChange}
               min={0}
               max={500}
-              step={1}
+              step={0.5}
+              decimals={1}
               unit="kg"
               categoryId="lifestyle"
             />
@@ -285,7 +293,8 @@ const WilksForm = () => {
               onChange={handleDeadliftChange}
               min={0}
               max={500}
-              step={1}
+              step={0.5}
+              decimals={1}
               unit="kg"
               categoryId="lifestyle"
             />
@@ -304,7 +313,8 @@ const WilksForm = () => {
             onChange={(v) => { handleLiftedWeightChange(v); if (errors.liftedWeight) setErrors((p) => ({ ...p, liftedWeight: undefined })); }}
             min={0}
             max={1000}
-            step={1}
+            step={0.5}
+            decimals={1}
             unit="kg"
             categoryId="lifestyle"
             error={errors.liftedWeight}

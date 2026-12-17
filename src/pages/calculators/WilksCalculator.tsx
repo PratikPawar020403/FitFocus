@@ -16,8 +16,8 @@ const serifFont = {
 const WilksCalculator = () => {
   return (
     <CalculatorLayout
-      title="Wilks Coefficient Calculator"
-      description="Compare relative powerlifting strength across different body weights and genders using your total or individual lifts."
+      title="IPF GL & Strength Score"
+      description="Powerlifting sport score (not a health metric) — compare Squat + Bench + Deadlift totals across body weights."
       category="Sleep & Lifestyle"
       categoryId="lifestyle"
       calculatorId="wilks"
@@ -62,10 +62,10 @@ const WilksCalculator = () => {
                 style={serifFont}
                 className="font-bold text-lg text-[#262A27]"
               >
-                Why Use Wilks?
+                Sport Score, Not a Health Metric
               </h2>
               <p className="text-sm text-[#4F554D] leading-relaxed">
-                The Wilks Coefficient normalizes strength totals across different body weights and genders so lifters can compare relative strength fairly.
+                IPF GL Points normalize your Squat + Bench + Deadlift total across body weights (clamped 40–200 kg) for powerlifting comparison. It is purely a sport score, not a medical or health indicator.
               </p>
               <NeoNatureNote
                 title="Score Benchmarks"

@@ -20,23 +20,44 @@ import {
   getBMIStatus,
   getStepsStatus,
 } from "@/utils/calculators";
+import {
+  calculateKarvonenZones,
+  getRHRDescription,
+  getRHRStatus,
+} from "@/utils/calculators/fitness";
+import { calculateIPFGL } from "@/utils/calculators/strength";
+import {
+  calculateProteinAndLeanMass,
+  calculateVO2MaxEstimate,
+  evaluateBloodPressure,
+} from "@/utils/calculators/clinicalExplorers";
+import { doesBodyFatBandStraddle } from "@/utils/calculators/bodyComposition";
+import { getWHRStatus } from "@/utils/calculators/waistRatios/whr";
+import { isUnder18Age } from "@/utils/calculators/safetyGuards";
 
 describe("FitFocus Formula Verification", () => {
-  it("BMI exact boundaries (18.5, 25, 30)", () => {
+  it("BMI exact boundaries (18.5, 25, 30) and adjusted cutoffs (23, 27.5)", () => {
     const bmi185 = calculateBMI({ weight: 74, height: 200 });
     expect(bmi185).toBeCloseTo(18.5, 1);
     expect(getBMIStatus(bmi185)).toBe("optimal");
-    expect(getBMIDescription(bmi185)).toBe("Healthy Weight");
+    expect(getBMIDescription(bmi185)).toBe("In the usual range");
 
     const bmi25 = calculateBMI({ weight: 100, height: 200 });
     expect(bmi25).toBeCloseTo(25.0, 1);
     expect(getBMIStatus(bmi25)).toBe("warning");
-    expect(getBMIDescription(bmi25)).toBe("Overweight");
+    expect(getBMIDescription(bmi25)).toBe("Above usual range (25–29.9)");
 
     const bmi30 = calculateBMI({ weight: 120, height: 200 });
     expect(bmi30).toBeCloseTo(30.0, 1);
-    expect(getBMIStatus(bmi30)).toBe("risk");
-    expect(getBMIDescription(bmi30)).toBe("Obesity Class I");
+    expect(getBMIStatus(bmi30)).toBe("warning");
+    expect(getBMIDescription(bmi30)).toBe("Higher range (30–39.9)");
+
+    expect(getBMIStatus(40)).toBe("risk");
+    expect(getBMIStatus(15.5)).toBe("risk");
+
+    // Adjusted action points (23 / 27.5)
+    expect(getBMIStatus(23.5, "asian-middle-eastern-black")).toBe("warning");
+    expect(getBMIDescription(28, "asian-middle-eastern-black")).toContain("27.5");
   });
 
   it("U.S. Navy Body Fat (metric cm) and RFM", () => {
@@ -72,7 +93,7 @@ describe("FitFocus Formula Verification", () => {
     ).toBeCloseTo(30.2, 1);
   });
 
-  it("Waist ratios (WHR, WHtR, ABSI, BRI)", () => {
+  it("Waist ratios (WHR, WHtR, ABSI in metres, BRI with guard)", () => {
     expect(calculateWHR({ waist: 82, hip: 98, gender: "male" })).toBeCloseTo(
       0.837,
       3
@@ -80,8 +101,99 @@ describe("FitFocus Formula Verification", () => {
     expect(calculateWHtR({ waist: 82, height: 178 })).toBeCloseTo(0.461, 3);
     expect(
       calculateABSI({ waist: 82, height: 178, weight: 75, gender: "male", age: 30 })
-    ).toBeCloseTo(0.74551, 4);
+    ).toBeCloseTo(0.07455, 4);
     expect(calculateBRI({ waist: 82, height: 178 })).toBeCloseTo(2.65, 2);
+    expect(() => calculateBRI({ waist: 220, height: 60 })).toThrow();
+  });
+
+  it("RHR bands (no Tachycardia), Karvonen HRR, and IPF GL points", () => {
+    expect(getRHRStatus(55)).toBe("optimal");
+    expect(getRHRStatus(72)).toBe("optimal");
+    expect(getRHRStatus(90)).toBe("warning");
+    expect(getRHRStatus(105)).toBe("risk");
+    expect(getRHRDescription(105).toLowerCase()).not.toContain("tachycardia");
+
+    const karvonenMod = calculateKarvonenZones(30, 60, "moderate");
+    // MHR 187, HRR = 127: 60 + 0.4*127 = 111, 60 + 0.59*127 = 135
+    expect(karvonenMod.lower).toBe(111);
+    expect(karvonenMod.upper).toBe(135);
+
+    expect(calculateIPFGL(80, 500, "male")).toBeGreaterThan(60);
+  });
+
+  it("Part 3 explorers: Blood Pressure, VO2max, and Protein & Lean Mass", () => {
+    expect(evaluateBloodPressure(116, 74).status).toBe("optimal");
+    expect(evaluateBloodPressure(125, 76).category).toContain("Elevated");
+    expect(evaluateBloodPressure(135, 84).category).toContain("Stage 1");
+    expect(evaluateBloodPressure(146, 92).category).toContain("Stage 2");
+    expect(evaluateBloodPressure(184, 122, true).emergency).toBe(true);
+    expect(evaluateBloodPressure(184, 122, false).emergency).toBe(false);
+    expect(evaluateBloodPressure(85, 55).status).toBe("neutral");
+    expect(evaluateBloodPressure(85, 55).category).toContain("Lower than usual");
+
+    const vo2 = calculateVO2MaxEstimate(30, 60, "male");
+    // 15.3 * (187 / 60) = 47.685 -> 47.7
+    expect(vo2.vo2max).toBeCloseTo(47.7, 1);
+    expect(vo2.status).toBe("neutral");
+
+    const proteinNoBf = calculateProteinAndLeanMass({
+      weightKg: 70,
+      heightCm: 170,
+      bodyFatPct: null,
+      goal: "baseline",
+    });
+    expect(proteinNoBf.leanBodyMassKg).toBeNull();
+    expect(proteinNoBf.ffmi).toBeNull();
+    expect(proteinNoBf.proteinMinG).toBe(56);
+
+    const protein = calculateProteinAndLeanMass({
+      weightKg: 80,
+      heightCm: 175,
+      bodyFatPct: 20,
+      goal: "resistance",
+    });
+    expect(protein.leanBodyMassKg).toBe(64);
+    expect(protein.proteinMinG).toBe(112);
+    expect(protein.proteinMaxG).toBe(160);
+  });
+
+  it("BP boundary matrix, WHR 0.85/0.90 cutoffs, 18+ age gate, and body fat straddle", () => {
+    expect(evaluateBloodPressure(119, 79).status).toBe("optimal");
+    expect(evaluateBloodPressure(120, 79).category).toContain("Elevated");
+    expect(evaluateBloodPressure(129, 79).category).toContain("Elevated");
+    expect(evaluateBloodPressure(130, 79).category).toContain("Stage 1");
+    expect(evaluateBloodPressure(139, 89).category).toContain("Stage 1");
+    expect(evaluateBloodPressure(140, 89).category).toContain("Stage 2");
+    expect(evaluateBloodPressure(139, 90).category).toContain("Stage 2");
+    expect(evaluateBloodPressure(180, 120).isCrisis).toBe(true);
+    expect(evaluateBloodPressure(181, 80).isCrisis).toBe(true);
+    expect(evaluateBloodPressure(85, 55).status).toBe("neutral");
+
+    // WHR cutoffs +/- 0.001
+    expect(getWHRStatus(0.899, "male")).toBe("optimal");
+    expect(getWHRStatus(0.9, "male")).toBe("optimal");
+    expect(getWHRStatus(0.901, "male")).toBe("warning");
+    expect(getWHRStatus(0.849, "female")).toBe("optimal");
+    expect(getWHRStatus(0.85, "female")).toBe("optimal");
+    expect(getWHRStatus(0.851, "female")).toBe("warning");
+
+    // Age gate 18+
+    expect(isUnder18Age(17)).toBe(true);
+    expect(isUnder18Age(18)).toBe(false);
+
+    // Body fat +/-4% straddle check (male <=39 optimalMax = 20)
+    expect(doesBodyFatBandStraddle(22, "male", 29)).toBe(true);
+    expect(doesBodyFatBandStraddle(14, "male", 29)).toBe(false);
+  });
+
+  it("Exact decimal precision for waist 92.5, lift 142.5, and weight 53.2", () => {
+    expect(calculateBMI({ weight: 53.2, height: 170 })).toBeCloseTo(18.4083, 4);
+    expect(calculateWHtR({ waist: 92.5, height: 175 })).toBeCloseTo(92.5 / 175, 5);
+    expect(calculateWHR({ waist: 92.5, hip: 100, gender: "male" })).toBeCloseTo(0.925, 5);
+    expect(calculateIPFGL(80, 142.5, "male")).toBeCloseTo(
+      (calculateIPFGL(80, 285, "male") / 2),
+      1
+    );
   });
 
   it("BMR formulas (1718, 1411, 1901)", () => {

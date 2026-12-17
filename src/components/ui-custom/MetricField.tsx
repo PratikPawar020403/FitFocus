@@ -43,13 +43,19 @@ const MetricField: React.FC<MetricFieldProps> = ({
   error,
   inputRef,
 }) => {
-  const [inputValue, setInputValue] = useState<string>(value.toFixed(decimals));
+  const [inputValue, setInputValue] = useState<string>(
+    decimals > 0 ? String(value) : value.toFixed(0)
+  );
   const fieldId = React.useId();
   const theme = categoryId ? CALCULATOR_CATEGORY_THEMES[categoryId] : undefined;
 
   useEffect(() => {
     if (Number.isFinite(value)) {
-      setInputValue(value.toFixed(decimals));
+      setInputValue((prev) => {
+        const parsed = parseFloat(prev);
+        if (!Number.isNaN(parsed) && parsed === value) return prev;
+        return decimals > 0 ? String(value) : value.toFixed(0);
+      });
     }
   }, [value, decimals]);
 
@@ -79,8 +85,9 @@ const MetricField: React.FC<MetricFieldProps> = ({
     }
 
     const numericValue = parseFloat(inputValue);
-    const validValue = clampValue(numericValue, min, max);
-    setInputValue(validValue.toFixed(decimals));
+    const clamped = clampValue(numericValue, min, max);
+    const validValue = decimals === 0 ? Math.round(clamped) : clamped;
+    setInputValue(decimals > 0 ? String(validValue) : validValue.toFixed(0));
     onChange(validValue);
   };
 

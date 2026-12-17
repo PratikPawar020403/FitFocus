@@ -13,6 +13,8 @@ interface HeartRateFormProps {
   setRestingHR: (value: number) => void;
   intensityLevel: "moderate" | "vigorous";
   setIntensityLevel: (value: "moderate" | "vigorous") => void;
+  hrMethod: "mhr" | "karvonen";
+  setHrMethod: (value: "mhr" | "karvonen") => void;
   onCalculate: () => void;
 }
 
@@ -23,6 +25,8 @@ const HeartRateForm: React.FC<HeartRateFormProps> = ({
   setRestingHR,
   intensityLevel,
   setIntensityLevel,
+  hrMethod,
+  setHrMethod,
   onCalculate,
 }) => {
   const theme = CALCULATOR_CATEGORY_THEMES.cardiovascular;
@@ -90,6 +94,40 @@ const HeartRateForm: React.FC<HeartRateFormProps> = ({
 
       <div className="space-y-2">
         <Label className="text-sm font-medium text-[#262A27]">
+          Zone Formula
+        </Label>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setHrMethod("mhr")}
+            aria-pressed={hrMethod === "mhr"}
+            className={cn(
+              "rounded-xl border px-3 py-2 text-xs font-semibold transition-colors min-h-[44px]",
+              hrMethod === "mhr"
+                ? "border-[#C96D4B] bg-[#FBF0EB] text-[#782E16]"
+                : "border-[#E4D1C7] bg-[#FAF5E4] text-[#4F554D] hover:border-[#C96D4B]"
+            )}
+          >
+            % of Max HR
+          </button>
+          <button
+            type="button"
+            onClick={() => setHrMethod("karvonen")}
+            aria-pressed={hrMethod === "karvonen"}
+            className={cn(
+              "rounded-xl border px-3 py-2 text-xs font-semibold transition-colors min-h-[44px]",
+              hrMethod === "karvonen"
+                ? "border-[#C96D4B] bg-[#FBF0EB] text-[#782E16]"
+                : "border-[#E4D1C7] bg-[#FAF5E4] text-[#4F554D] hover:border-[#C96D4B]"
+            )}
+          >
+            Karvonen (HRR)
+          </button>
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label className="text-sm font-medium text-[#262A27]">
           Exercise Intensity
         </Label>
         <RadioGroup
@@ -109,7 +147,11 @@ const HeartRateForm: React.FC<HeartRateFormProps> = ({
             )}
           >
             <RadioGroupItem value="moderate" id="hr-moderate" />
-            <span className="text-sm font-medium">Moderate (50–70% of MHR)</span>
+            <span className="text-sm font-medium">
+              {hrMethod === "karvonen"
+                ? "Moderate (40–59% HR Reserve)"
+                : "Moderate (50–70% of MHR)"}
+            </span>
           </label>
           <label
             htmlFor="hr-vigorous"
@@ -121,7 +163,11 @@ const HeartRateForm: React.FC<HeartRateFormProps> = ({
             )}
           >
             <RadioGroupItem value="vigorous" id="hr-vigorous" />
-            <span className="text-sm font-medium">Vigorous (70–85% of MHR)</span>
+            <span className="text-sm font-medium">
+              {hrMethod === "karvonen"
+                ? "Vigorous (60–89% HR Reserve)"
+                : "Vigorous (70–85% of MHR)"}
+            </span>
           </label>
         </RadioGroup>
       </div>

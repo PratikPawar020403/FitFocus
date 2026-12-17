@@ -18,7 +18,7 @@ export const formatMetricWithUnit = (
   decimals: number = 1
 ): string => {
   if (value === undefined) return 'N/A';
-  return `${value.toFixed(decimals)} ${unit}`;
+  return unit ? `${value.toFixed(decimals)} ${unit}` : value.toFixed(decimals);
 };
 
 /**

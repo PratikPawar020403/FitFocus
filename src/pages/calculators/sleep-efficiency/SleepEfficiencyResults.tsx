@@ -1,6 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { HealthStatus, formatTime } from "@/lib/utils";
+import { getTotalSleepAssessment } from "@/utils/calculators/sleep";
+import { storage } from "@/utils/storage";
 import {
   NeoNatureCard,
   SavedToDashboardBadge,
@@ -64,6 +66,11 @@ const SleepEfficiencyResults: React.FC<SleepEfficiencyResultsProps> = ({
   }
 
   const timeAwake = Math.max(0, timeInBed - timeSleeping);
+  const storedAge = storage.getProfile().age;
+  const [customAge, setCustomAge] = useState<number>(storedAge ?? 30);
+  const [editingAge, setEditingAge] = useState(false);
+  const [hasCustomAge, setHasCustomAge] = useState(Boolean(storedAge));
+  const totalSleep = getTotalSleepAssessment(timeSleeping, customAge);
   const resolvedStatus = (
     status === "optimal" || status === "warning" || status === "risk"
       ? status
@@ -152,9 +159,52 @@ const SleepEfficiencyResults: React.FC<SleepEfficiencyResultsProps> = ({
           </div>
         </div>
 
-        <p className="text-xs sm:text-sm text-[#4F554D] leading-relaxed">
-          Sleep efficiency of 85% or higher is generally considered healthy. Lower values may benefit from a consistent bedtime and reduced screen exposure.
-        </p>
+        <div className="space-y-2">
+          {!hasCustomAge && !editingAge && (
+            <button
+              type="button"
+              onClick={() => setEditingAge(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#D5DEEC] bg-[#F1F5FB] px-3 py-1 text-xs font-medium text-[#223564] hover:bg-[#E4ECF8]"
+            >
+              Using age 30, change
+            </button>
+          )}
+          {editingAge && (
+            <div className="flex items-center gap-2 text-xs">
+              <label htmlFor="sleep-age-inline" className="font-medium text-[#262A27]">
+                Age:
+              </label>
+              <input
+                id="sleep-age-inline"
+                type="number"
+                min={18}
+                max={100}
+                value={customAge}
+                onChange={(e) => {
+                  const val = Math.max(18, Math.min(100, Number(e.target.value) || 30));
+                  setCustomAge(val);
+                  setHasCustomAge(true);
+                  storage.saveProfile({ age: val });
+                }}
+                className="w-20 rounded-lg border border-[#D5DEEC] bg-[#FAF5E4] px-2 py-1 text-xs text-[#262A27]"
+              />
+              <button
+                type="button"
+                onClick={() => setEditingAge(false)}
+                className="rounded-full bg-[#385393] px-2.5 py-1 text-xs font-semibold text-white"
+              >
+                Done
+              </button>
+            </div>
+          )}
+          <p className="text-xs sm:text-sm text-[#4F554D] leading-relaxed">
+            Total sleep time is{" "}
+            <span className="font-semibold text-[#262A27] tabular-nums">
+              {totalSleep.hours} h
+            </span>{" "}
+            ({totalSleep.targetText}). Efficiency of 85%+ is in the usual range, though efficiency alone can mislead if total sleep is very short.
+          </p>
+        </div>
 
         <SavedToDashboardBadge visible={isSaved} />
       </div>

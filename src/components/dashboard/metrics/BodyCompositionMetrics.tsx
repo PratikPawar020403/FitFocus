@@ -3,17 +3,25 @@ import MetricCard from "../../ui-custom/MetricCard";
 import { Scale, Ruler, Activity } from "lucide-react";
 import { UserMetrics } from "@/utils/storage";
 import {
+  doesBodyFatBandStraddle,
   getBMIStatus,
+  getBodyFatAgeBand,
   getBodyFatStatus,
+  getRFMStatus,
   getWHRStatus,
   getWHtRStatus,
   getABSIStatus,
   getBRIStatus,
 } from "@/utils/calculators";
+import type { EthnicityBackground } from "@/utils/calculators/clinicalConfig";
 
 interface BodyCompositionMetricsProps {
   metrics: UserMetrics;
-  profile: { gender?: "male" | "female" };
+  profile: {
+    gender?: "male" | "female";
+    age?: number;
+    ethnicityBackground?: EthnicityBackground;
+  };
   onMetricClick: (calculator: string) => void;
 }
 
@@ -22,6 +30,11 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
   profile,
   onMetricClick,
 }) => {
+  const bmiOptimalEnd =
+    profile.ethnicityBackground === "asian-middle-eastern-black" ? 23 : 25;
+  const bfBand =
+    profile.gender ? getBodyFatAgeBand(profile.gender, profile.age) : null;
+
   return (
     <>
       {Boolean(metrics.bmi) && metrics.bmi !== undefined && (
@@ -31,12 +44,12 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
           icon={Scale}
           unit="kg/m²"
           category="body-composition"
-          status={getBMIStatus(metrics.bmi)}
+          status={getBMIStatus(metrics.bmi, profile.ethnicityBackground)}
           range={{
             min: 14,
             max: 36,
             optimalStart: 18.5,
-            optimalEnd: 25,
+            optimalEnd: bmiOptimalEnd,
             numericValue: metrics.bmi,
           }}
           description="Body Mass Index"
@@ -47,32 +60,36 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
 
       {Boolean(metrics.bodyFatPercentage && profile.gender) &&
         metrics.bodyFatPercentage !== undefined &&
-        profile.gender && (
+        profile.gender &&
+        bfBand && (
           <MetricCard
             title="Body Fat"
             value={metrics.bodyFatPercentage}
             icon={Activity}
             unit="%"
             category="body-composition"
-            status={getBodyFatStatus(metrics.bodyFatPercentage, profile.gender)}
-            range={
-              profile.gender === "male"
-                ? {
-                    min: 4,
-                    max: 35,
-                    optimalStart: 6,
-                    optimalEnd: 18,
-                    numericValue: metrics.bodyFatPercentage,
-                  }
-                : {
-                    min: 12,
-                    max: 45,
-                    optimalStart: 16,
-                    optimalEnd: 30,
-                    numericValue: metrics.bodyFatPercentage,
-                  }
+            status={getBodyFatStatus(
+              metrics.bodyFatPercentage,
+              profile.gender,
+              profile.age
+            )}
+            statusLabel={
+              doesBodyFatBandStraddle(
+                metrics.bodyFatPercentage,
+                profile.gender,
+                profile.age
+              )
+                ? "Either side of the usual range"
+                : undefined
             }
-            description="U.S. Navy Estimate"
+            range={{
+              min: profile.gender === "male" ? 4 : 12,
+              max: profile.gender === "male" ? 35 : 46,
+              optimalStart: bfBand.low,
+              optimalEnd: bfBand.optimalMax,
+              numericValue: metrics.bodyFatPercentage,
+            }}
+            description="U.S. Navy Estimate (±4%)"
             onClick={() => onMetricClick("body-fat")}
             tooltipText="Body Fat Percentage — U.S. Navy Method"
           />
@@ -85,29 +102,27 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
           icon={Activity}
           unit="%"
           category="body-composition"
-          description="Relative Fat Mass"
+          description="Relative Fat Mass (±4%)"
           status={
             profile.gender
-              ? getBodyFatStatus(metrics.rfm, profile.gender)
+              ? getRFMStatus(metrics.rfm, profile.gender, profile.age)
               : "neutral"
           }
+          statusLabel={
+            profile.gender &&
+            doesBodyFatBandStraddle(metrics.rfm, profile.gender, profile.age)
+              ? "Either side of the usual range"
+              : undefined
+          }
           range={
-            profile.gender
-              ? profile.gender === "male"
-                ? {
-                    min: 4,
-                    max: 35,
-                    optimalStart: 6,
-                    optimalEnd: 18,
-                    numericValue: metrics.rfm,
-                  }
-                : {
-                    min: 12,
-                    max: 45,
-                    optimalStart: 16,
-                    optimalEnd: 30,
-                    numericValue: metrics.rfm,
-                  }
+            profile.gender && bfBand
+              ? {
+                  min: profile.gender === "male" ? 4 : 12,
+                  max: profile.gender === "male" ? 35 : 46,
+                  optimalStart: bfBand.low,
+                  optimalEnd: bfBand.optimalMax,
+                  numericValue: metrics.rfm,
+                }
               : undefined
           }
           onClick={() => onMetricClick("body-fat")}
@@ -137,7 +152,7 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
                     min: 0.65,
                     max: 1.0,
                     optimalStart: 0.7,
-                    optimalEnd: 0.8,
+                    optimalEnd: 0.85,
                     numericValue: metrics.whr,
                   }
             }
@@ -175,34 +190,11 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
           value={metrics.absi}
           icon={Ruler}
           category="body-composition"
-          status={
-            profile.gender
-              ? getABSIStatus(metrics.absi, profile.gender)
-              : "neutral"
-          }
-          range={
-            profile.gender
-              ? profile.gender === "male"
-                ? {
-                    min: 0.068,
-                    max: 0.092,
-                    optimalStart: 0.07,
-                    optimalEnd: 0.079,
-                    numericValue: metrics.absi,
-                  }
-                : {
-                    min: 0.066,
-                    max: 0.09,
-                    optimalStart: 0.068,
-                    optimalEnd: 0.077,
-                    numericValue: metrics.absi,
-                  }
-              : undefined
-          }
-          description="A Body Shape Index"
+          status={getABSIStatus(metrics.absi)}
+          description="A Body Shape Index (informational)"
           onClick={() => onMetricClick("waist-ratios")}
-          tooltipText="A Body Shape Index — Abdominal fat risk indicator"
-          decimals={3}
+          tooltipText="A Body Shape Index — Informational body-shape estimate"
+          decimals={4}
         />
       )}
 
@@ -213,17 +205,10 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
           icon={Ruler}
           category="body-composition"
           status={getBRIStatus(metrics.bri)}
-          range={{
-            min: 1,
-            max: 9,
-            optimalStart: 1,
-            optimalEnd: 3.5,
-            numericValue: metrics.bri,
-          }}
-          description="Body Roundness Index"
+          description="Body Roundness Index (informational)"
           onClick={() => onMetricClick("waist-ratios")}
-          tooltipText="Body Roundness Index — Body shape estimate"
-          decimals={1}
+          tooltipText="Body Roundness Index — Informational body shape estimate"
+          decimals={2}
         />
       )}
     </>

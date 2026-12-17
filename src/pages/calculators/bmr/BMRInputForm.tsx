@@ -106,7 +106,8 @@ const BMRInputForm: React.FC<BMRInputFormProps> = ({
         onChange={(v) => { setWeight(v); if (errors.weight) setErrors((p) => ({ ...p, weight: undefined })); }}
         min={30}
         max={250}
-        step={0.5}
+        step={0.1}
+        decimals={1}
         unit="kg"
         categoryId="metabolism"
         error={errors.weight}
@@ -119,6 +120,8 @@ const BMRInputForm: React.FC<BMRInputFormProps> = ({
         onChange={(v) => { setHeight(v); if (errors.height) setErrors((p) => ({ ...p, height: undefined })); }}
         min={100}
         max={250}
+        step={0.1}
+        decimals={1}
         unit="cm"
         categoryId="metabolism"
         error={errors.height}

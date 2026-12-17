@@ -15,9 +15,15 @@ import {
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
+import type { EthnicityBackground } from "@/utils/calculators/clinicalConfig";
+
 interface DashboardMetricsProps {
   metrics: UserMetrics;
-  profile: { gender?: "male" | "female"; age?: number };
+  profile: {
+    gender?: "male" | "female";
+    age?: number;
+    ethnicityBackground?: EthnicityBackground;
+  };
   onMetricClick: (calculator: string) => void;
 }
 
@@ -285,15 +291,22 @@ const DashboardMetrics = ({
   );
 
   const hasCardio = Boolean(
-    metrics.restingHeartRate || metrics.mhr || metrics.targetHeartRate
+    metrics.restingHeartRate ||
+      metrics.mhr ||
+      metrics.targetHeartRate ||
+      metrics.bloodPressure ||
+      metrics.vo2max
   );
 
-  const hasMetabolic = Boolean(metrics.bmr || metrics.tdee);
+  const hasMetabolic = Boolean(
+    metrics.bmr || metrics.tdee || metrics.lbm || metrics.proteinRange
+  );
 
   const hasLifestyle = Boolean(
     metrics.waterIntake ||
       (metrics.dailySteps && profile.age) ||
       metrics.sleepEfficiency ||
+      metrics.ipfGlScore ||
       metrics.wilksScore
   );
 
@@ -368,10 +381,10 @@ const DashboardMetrics = ({
       to: "/calculators/sleep-efficiency",
     });
   }
-  if (!metrics.wilksScore) {
+  if (!metrics.ipfGlScore && !metrics.wilksScore) {
     lifestyleGhosts.push({
-      label: "Wilks Score",
-      hint: "Compare relative strength across body weights.",
+      label: "IPF GL & Strength Score",
+      hint: "Powerlifting sport score (not a health metric).",
       to: "/calculators/wilks",
     });
   }

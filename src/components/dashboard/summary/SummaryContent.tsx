@@ -1,7 +1,16 @@
 
 import React from "react";
-import { UserMetrics } from "@/utils/storage";
+import { storage, UserMetrics } from "@/utils/storage";
 import { formatMetricWithUnit } from "@/utils/metricHelpers";
+import { isLowWeightOrLowFat, SAFETY_COPY } from "@/utils/calculators/safetyGuards";
+import {
+  getABSIDescription,
+  getBMIDescription,
+  getBMIStatus,
+  getBodyFatAgeBand,
+  getBodyFatStatus,
+  getBRIDescription,
+} from "@/utils/calculators";
 import TipCard from "../tips/TipCard";
 
 interface SummaryContentProps {
@@ -39,163 +48,90 @@ const SummaryContent: React.FC<SummaryContentProps> = ({
   // Generate a summary based on available metrics
   const generateSummary = () => {
     const summaryPoints = [];
-    
-    // BMI insights with age-specific adjustments (Fix #3)
+    const fullProfile = { ...storage.getProfile(), ...profile };
+    const lowWeightOrFat = isLowWeightOrLowFat(metrics, fullProfile);
+
+    if (lowWeightOrFat) {
+      summaryPoints.push({
+        type: 'primary',
+        title: SAFETY_COPY.lowWeightSupportTitle,
+        content: SAFETY_COPY.lowWeightSupportBody,
+      });
+    }
+
+    // BMI insights using shared helpers
     if (metrics.bmi) {
-      const isSenior = profile.age && profile.age >= 65;
-      const isAsian = profile.ethnicity?.toLowerCase() === 'asian';
-      
-      // Adjusted BMI thresholds for demographic groups
-      let underweightThreshold = 18.5;
-      let overweightThreshold = 25;
-      
-      // Adjustments for seniors
-      if (isSenior) {
-        underweightThreshold = 22; // Higher underweight threshold for seniors
-        overweightThreshold = 27; // Higher overweight threshold for seniors
-      }
-      
-      // Adjustments for Asian ethnicity
-      if (isAsian) {
-        overweightThreshold = 23; // Lower overweight threshold for Asian populations
-      }
-      
-      if (metrics.bmi < underweightThreshold) {
+      const bg = fullProfile.ethnicityBackground ?? "general";
+      const status = getBMIStatus(metrics.bmi, bg);
+      const desc = getBMIDescription(metrics.bmi, bg);
+      const isSenior70Plus = Boolean(profile.age && profile.age >= 70);
+
+      if (isSenior70Plus && metrics.bmi < 22) {
         summaryPoints.push({
           type: 'warning',
-          title: 'BMI is on the low side',
-          content: `Your BMI of ${formatMetricWithUnit(metrics.bmi, 'kg/m²')} indicates you may be underweight. Consider consulting with a healthcare provider.`,
-          citation: isSenior ? "Winter JE, et al. Age and Ageing, 2014. BMI and all-cause mortality in older adults." : undefined
+          title: 'BMI below ~22 (older adult note)',
+          content: `For adults over 70, a BMI of ${formatMetricWithUnit(metrics.bmi, 'kg/m²')} (below ~22) may deserve attention rather than a gold star. Check in with your clinician.`,
         });
-      } else if (metrics.bmi >= overweightThreshold) {
+      } else if (status === 'optimal') {
         summaryPoints.push({
-          type: 'warning',
-          title: 'BMI is above range',
-          content: `Your BMI of ${formatMetricWithUnit(metrics.bmi, 'kg/m²')} is above the healthy range. Consider focusing on balanced nutrition and regular physical activity.`,
-          citation: isAsian ? "WHO Expert Consultation. Lancet, 2004. Appropriate body-mass index for Asian populations." : undefined
+          type: 'optimal',
+          title: desc,
+          content: `Your BMI of ${formatMetricWithUnit(metrics.bmi, 'kg/m²')} sits right in the usual adult range. Pair it with Waist-to-Height Ratio for fuller context.`,
         });
       } else {
         summaryPoints.push({
-          type: 'optimal',
-          title: 'BMI is in range',
-          content: `Your BMI of ${formatMetricWithUnit(metrics.bmi, 'kg/m²')} is within the healthy range. Keep maintaining your current lifestyle habits.`,
+          type: status === 'risk' ? 'risk' : 'warning',
+          title: desc,
+          content:
+            metrics.bmi < 18.5
+              ? `Your BMI of ${formatMetricWithUnit(metrics.bmi, 'kg/m²')} sits below the usual adult range. If this isn't your normal baseline, checking in with a clinician can help.`
+              : `Your BMI of ${formatMetricWithUnit(metrics.bmi, 'kg/m²')} is ${desc.toLowerCase()}. Pair it with Waist-to-Height Ratio for fuller context.`,
         });
       }
     }
-    
-    // BRI insights (updated with new thresholds) (Fix #1)
+
+    // BRI (informational only via shared helper)
     if (metrics.bri) {
-      if (metrics.bri < 3.5) {
-        summaryPoints.push({
-          type: 'optimal',
-          title: 'Body shape looks steady',
-          content: `Your Body Roundness Index (BRI) of ${formatMetricWithUnit(metrics.bri, '')} indicates a lower risk profile for cardiovascular and metabolic conditions.`,
-          citation: "Thomas DM, et al. JAMA Network Open, 2024. Body Roundness Index: Updated evidence-based thresholds for cardiovascular and metabolic risk assessment."
-        });
-      } else if (metrics.bri < 7) {
-        summaryPoints.push({
-          type: 'warning',
-          title: 'Body shape: worth a look',
-          content: `Your Body Roundness Index (BRI) of ${formatMetricWithUnit(metrics.bri, '')} indicates a moderate risk profile. Consider focusing on waist circumference reduction.`,
-          citation: "Thomas DM, et al. JAMA Network Open, 2024. Body Roundness Index: Updated evidence-based thresholds for cardiovascular and metabolic risk assessment."
-        });
-      } else {
-        summaryPoints.push({
-          type: 'risk',
-          title: 'Body shape: needs care',
-          content: `Your Body Roundness Index (BRI) of ${formatMetricWithUnit(metrics.bri, '')} indicates elevated health risks. Consider consulting a healthcare provider for a comprehensive assessment.`,
-          citation: "Thomas DM, et al. JAMA Network Open, 2024. Body Roundness Index: Updated evidence-based thresholds for cardiovascular and metabolic risk assessment."
-        });
-      }
+      summaryPoints.push({
+        type: 'primary',
+        title: 'Body Roundness Index (informational)',
+        content: `Your BRI estimate is ${formatMetricWithUnit(metrics.bri, '')}. ${getBRIDescription(metrics.bri)}.`,
+      });
     }
-    
-    // Body Fat insights (if available)
+
+    // Body Fat using shared age-banded helpers
     if (metrics.bodyFatPercentage && profile.gender) {
-      // Age-specific adjustments for body fat (Fix #3)
-      let lowThreshold = profile.gender === 'male' ? 6 : 16;
-      let highThreshold = profile.gender === 'male' ? 25 : 35;
-      
-      // Age adjustments
-      if (profile.age) {
-        if (profile.age >= 40 && profile.age < 60) {
-          // Slightly higher acceptable ranges for middle age
-          highThreshold += 2;
-        } else if (profile.age >= 60) {
-          // Even higher acceptable ranges for seniors
-          highThreshold += 5;
-        }
-      }
-      
-      if (metrics.bodyFatPercentage < lowThreshold) {
+      const bfStatus = getBodyFatStatus(
+        metrics.bodyFatPercentage,
+        profile.gender,
+        profile.age
+      );
+      const band = getBodyFatAgeBand(profile.gender, profile.age);
+
+      if (metrics.bodyFatPercentage < band.low) {
         summaryPoints.push({
-          type: 'warning',
-          title: 'Body fat is on the low side',
-          content: `Your body fat of ${formatMetricWithUnit(metrics.bodyFatPercentage, '%')} is below the essential fat threshold. This may impact hormone function and overall health.`,
+          type: bfStatus === 'risk' ? 'risk' : 'warning',
+          title: 'Body fat estimate is on the low side',
+          content: `Your body fat estimate of ${formatMetricWithUnit(metrics.bodyFatPercentage, '%')} (±4%) sits below the usual range (${band.low}–${band.optimalMax}%) for your age.`,
         });
-      } else if (metrics.bodyFatPercentage > highThreshold) {
+      } else if (metrics.bodyFatPercentage > band.optimalMax) {
         summaryPoints.push({
           type: 'warning',
-          title: 'Body fat is above range',
-          content: `Your body fat of ${formatMetricWithUnit(metrics.bodyFatPercentage, '%')} is above recommended levels. Consider focusing on both nutrition and exercise.`,
+          title: 'Body fat estimate is above the usual band',
+          content: `Your body fat estimate of ${formatMetricWithUnit(metrics.bodyFatPercentage, '%')} (±4%) sits above the usual ${band.low}–${band.optimalMax}% range for your age.`,
         });
       }
     }
-    
-    // ABSI insights
-    if (metrics.absi && profile.gender) {
-      // Get age-adjusted thresholds (Fix #3)
-      const isSenior = profile.age && profile.age >= 65;
-      const lowThreshold = profile.gender === 'male' 
-        ? (isSenior ? 0.081 : 0.079) 
-        : (isSenior ? 0.079 : 0.077);
-      const highThreshold = profile.gender === 'male'
-        ? (isSenior ? 0.085 : 0.083)
-        : (isSenior ? 0.083 : 0.081);
-      
-      if (metrics.absi < lowThreshold) {
-        summaryPoints.push({
-          type: 'optimal',
-          title: 'Favorable waist distribution',
-          content: `Your A Body Shape Index (ABSI) of ${formatMetricWithUnit(metrics.absi, '', 5)} indicates a healthy fat distribution with lower mortality risk.`,
-          citation: "Krakauer NY, Krakauer JC. PLoS One, 2012. A new body shape index predicts mortality hazard independently of body mass index."
-        });
-      } else if (metrics.absi >= highThreshold) {
-        summaryPoints.push({
-          type: 'warning',
-          title: 'Waist distribution: worth a look',
-          content: `Your A Body Shape Index (ABSI) of ${formatMetricWithUnit(metrics.absi, '', 5)} suggests central obesity which may increase health risks even with a normal BMI.`,
-          citation: "Krakauer NY, Krakauer JC. PLoS One, 2012. A new body shape index predicts mortality hazard independently of body mass index."
-        });
-      }
+
+    // ABSI (informational only via shared helper)
+    if (metrics.absi) {
+      summaryPoints.push({
+        type: 'primary',
+        title: 'A Body Shape Index (informational)',
+        content: `Your ABSI is ${formatMetricWithUnit(metrics.absi, '', 4)}. ${getABSIDescription(metrics.absi)}.`,
+      });
     }
-    
-    // Composite Risk Score insights (Fix #7)
-    if (metrics.compositeRisk) {
-      const riskScore = metrics.compositeRisk;
-      if (riskScore < 0.7) {
-        summaryPoints.push({
-          type: 'optimal',
-          title: 'Low composite risk',
-          content: `Your composite risk score of ${formatMetricWithUnit(riskScore, '', 2)} indicates lower overall metabolic health risks based on multiple body metrics.`,
-          citation: "Integrated assessment approach combining multiple metrics for comprehensive health risk evaluation."
-        });
-      } else if (riskScore >= 0.7 && riskScore < 1.2) {
-        summaryPoints.push({
-          type: 'warning',
-          title: 'Moderate composite risk',
-          content: `Your composite risk score of ${formatMetricWithUnit(riskScore, '', 2)} suggests moderate metabolic health risks. Consider lifestyle modifications.`,
-          citation: "Integrated assessment approach combining multiple metrics for comprehensive health risk evaluation."
-        });
-      } else {
-        summaryPoints.push({
-          type: 'risk',
-          title: 'Elevated composite risk',
-          content: `Your composite risk score of ${formatMetricWithUnit(riskScore, '', 2)} indicates higher metabolic health risks. Consider consulting a healthcare provider.`,
-          citation: "Integrated assessment approach combining multiple metrics for comprehensive health risk evaluation."
-        });
-      }
-    }
-    
+
     return summaryPoints;
   };
   

@@ -125,11 +125,11 @@ const WaterIntakeResults: React.FC<WaterIntakeResultsProps> = ({
         </div>
 
         <p className="text-xs sm:text-sm text-[#4F554D] leading-relaxed">
-          Calculated for a body weight of{" "}
+          Informational estimate for a body weight of{" "}
           <span className="font-semibold text-[#262A27] tabular-nums">
             {weight} kg
           </span>
-          . Adjust upward for exercise, heat, or high altitude.
+          . Fluid needs vary with exercise, heat, and diet — and if you have heart, kidney, or liver conditions with fluid restrictions, always follow your clinician's advice.
         </p>
 
         <SavedToDashboardBadge visible={isSaved} />

@@ -15,6 +15,9 @@ import WaterIntakeCalculator from "./pages/calculators/WaterIntakeCalculator";
 import DailyStepsCalculator from "./pages/calculators/DailyStepsCalculator";
 import SleepEfficiencyCalculator from "./pages/calculators/SleepEfficiencyCalculator";
 import WilksCalculator from "./pages/calculators/WilksCalculator";
+import BloodPressureCalculator from "./pages/calculators/BloodPressureCalculator";
+import VO2MaxCalculator from "./pages/calculators/VO2MaxCalculator";
+import ProteinLeanMassCalculator from "./pages/calculators/ProteinLeanMassCalculator";
 import NotFound from "./pages/NotFound";
 import BodyFatCalculator from "./pages/calculators/BodyFatCalculator";
 import ScrollToTop from "@/components/layout/ScrollToTop";
@@ -43,6 +46,9 @@ const App = () => (
           <Route path="/calculators/daily-steps" element={<DailyStepsCalculator />} />
           <Route path="/calculators/sleep-efficiency" element={<SleepEfficiencyCalculator />} />
           <Route path="/calculators/wilks" element={<WilksCalculator />} />
+          <Route path="/calculators/blood-pressure" element={<BloodPressureCalculator />} />
+          <Route path="/calculators/vo2max" element={<VO2MaxCalculator />} />
+          <Route path="/calculators/protein-lean-mass" element={<ProteinLeanMassCalculator />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </TooltipProvider>

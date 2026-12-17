@@ -89,19 +89,10 @@ const MetricsSection = ({
   const energyData = hasEnergyComparison
     ? [
         {
-          name: isMobile ? "Resting" : "Resting (BMR)",
-          fullName: "Resting (BMR)",
-          kcal: Math.round(metrics.bmr || 0),
-        },
-        {
-          name: isMobile ? "Activity" : "Activity Burn",
-          fullName: "Activity Burn",
-          kcal: activeBurn,
-        },
-        {
-          name: isMobile ? "Total" : "Total (TDEE)",
-          fullName: "Total (TDEE)",
-          kcal: Math.round(metrics.tdee || 0),
+          name: isMobile ? "Daily Energy" : "Daily Energy (BMR + Activity = TDEE)",
+          bmr: Math.round(metrics.bmr || 0),
+          activity: activeBurn,
+          total: Math.round(metrics.tdee || 0),
         },
       ]
     : [];
@@ -133,7 +124,7 @@ const MetricsSection = ({
               Daily Energy Breakdown
             </CardTitle>
             <CardDescription className="text-[#5E645A]">
-              Comparing your calculated Basal Metabolic Rate against Total Daily Energy Expenditure
+              Stacked breakdown: Resting (BMR) + Activity Burn = Total (TDEE) · ±10% estimate
             </CardDescription>
           </CardHeader>
           <CardContent className="relative pt-2">
@@ -172,26 +163,31 @@ const MetricsSection = ({
                       fontSize: "12px",
                       boxShadow: "0 8px 20px rgba(45, 42, 30, 0.08)",
                     }}
-                    labelFormatter={(_, payload) =>
-                      payload?.[0]?.payload?.fullName || ""
-                    }
-                    formatter={(value: number) => [`${value} kcal/day`, "Energy"]}
+                    formatter={(value: number, name: string) => [
+                      `${value} kcal/day`,
+                      name === "bmr" ? "Resting (BMR)" : "Activity Burn",
+                    ]}
                   />
                   <Bar
-                    dataKey="kcal"
-                    radius={[10, 10, 0, 0]}
-                    maxBarSize={58}
+                    dataKey="bmr"
+                    stackId="energy"
+                    fill="#7B9949"
+                    radius={[0, 0, 10, 10]}
+                    maxBarSize={88}
                     isAnimationActive={!reducedMotion}
                     animationDuration={650}
                     animationEasing="ease-out"
-                  >
-                    {energyData.map((entry, idx) => (
-                      <Cell
-                        key={entry.fullName}
-                        fill={ENERGY_COLORS[idx % ENERGY_COLORS.length]}
-                      />
-                    ))}
-                  </Bar>
+                  />
+                  <Bar
+                    dataKey="activity"
+                    stackId="energy"
+                    fill="#E5A92A"
+                    radius={[10, 10, 0, 0]}
+                    maxBarSize={88}
+                    isAnimationActive={!reducedMotion}
+                    animationDuration={650}
+                    animationEasing="ease-out"
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>
