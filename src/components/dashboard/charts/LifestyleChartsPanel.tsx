@@ -99,7 +99,7 @@ const LifestyleChartsPanel: React.FC<LifestyleChartsPanelProps> = ({
                 className="rounded-2xl border border-[#E4DEC9] bg-[#FAF5E4]/75 p-4 sm:p-5"
               >
                 <svg
-                  viewBox="0 0 480 96"
+                  viewBox="0 -14 480 116"
                   className="w-full h-auto block"
                   aria-hidden="true"
                 >
@@ -152,7 +152,7 @@ const LifestyleChartsPanel: React.FC<LifestyleChartsPanelProps> = ({
                   />
                   <text
                     x={pathX(stepsModel.progressPct)}
-                    y={pathY(stepsModel.progressPct) - 16}
+                    y={pathY(stepsModel.progressPct) - 22}
                     textAnchor="middle"
                     fontSize="11.5"
                     fontWeight="700"

@@ -292,10 +292,10 @@ const ProteinLeanMassCalculator = () => {
               )}
 
               <NeoNatureNote
-                title="Kidney-disease caveat"
+                title="Personal estimate note"
                 tone="warning"
               >
-                Higher protein targets (1.0–2.0 g/kg) are meant for healthy kidneys. If you have chronic kidney disease or reduced kidney function, always follow your clinician or renal dietitian's protein target.
+                These protein ranges are general wellness estimates based on body weight and your selected activity goal. If you have specific medical or dietary needs, follow your clinician or dietitian's guidance.
               </NeoNatureNote>
             </div>
           </NeoNatureCard>

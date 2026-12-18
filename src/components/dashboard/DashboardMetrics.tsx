@@ -1,10 +1,15 @@
-import React from "react";
+import React, { useEffect, useId, useState } from "react";
 import { UserMetrics } from "@/utils/storage";
 import BodyCompositionMetrics from "./metrics/BodyCompositionMetrics";
 import CardiovascularMetrics from "./metrics/CardiovascularMetrics";
 import MetabolicMetrics from "./metrics/MetabolicMetrics";
 import LifestyleMetrics from "./metrics/LifestyleMetrics";
 import { MetricCategory } from "../ui-custom/MetricCard";
+import {
+  DashboardMetricId,
+  getMetricExplainer,
+  MetricExplainerContext,
+} from "@/data/metricExplainers";
 import {
   Activity,
   ArrowRight,
@@ -161,6 +166,40 @@ const serifFont = {
   fontFamily: '"Playfair Display", Georgia, serif',
 };
 
+function useGridColumns(): number {
+  const getCols = () => {
+    if (typeof window === "undefined") return 4;
+    const w = window.innerWidth;
+    if (w >= 1280) return 4;
+    if (w >= 1024) return 3;
+    if (w >= 640) return 2;
+    return 1;
+  };
+  const [cols, setCols] = useState<number>(getCols);
+  useEffect(() => {
+    const onResize = () => setCols(getCols());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return cols;
+}
+
+function flattenCardElements(node: React.ReactNode): React.ReactElement[] {
+  const out: React.ReactElement[] = [];
+  React.Children.forEach(node, (child) => {
+    if (!React.isValidElement(child)) return;
+    if (child.type === React.Fragment) {
+      out.push(...flattenCardElements(child.props.children));
+    } else if (child.props && "metricId" in child.props) {
+      out.push(child);
+    } else if (child.type && typeof child.type === "function") {
+      const rendered = (child.type as (p: unknown) => React.ReactNode)(child.props);
+      out.push(...flattenCardElements(rendered));
+    }
+  });
+  return out;
+}
+
 const CategorySection = ({
   title,
   subtitle,
@@ -170,6 +209,7 @@ const CategorySection = ({
   emptyTo,
   hasContent,
   ghostCards = [],
+  explainerContext,
   children,
 }: {
   title: string;
@@ -180,9 +220,88 @@ const CategorySection = ({
   emptyTo: string;
   hasContent: boolean;
   ghostCards?: GhostCalculator[];
+  explainerContext?: MetricExplainerContext;
   children: React.ReactNode;
 }) => {
   const theme = SECTION_THEMES[category];
+  const cols = useGridColumns();
+  const [expandedMetricId, setExpandedMetricId] = useState<DashboardMetricId | null>(null);
+  const panelId = useId();
+
+  const cardElements = hasContent ? flattenCardElements(children) : [];
+  const totalGridItems = cardElements.length + ghostCards.length;
+  const expandedIdx = expandedMetricId
+    ? cardElements.findIndex((el) => el.props.metricId === expandedMetricId)
+    : -1;
+  const insertAfterIdx =
+    expandedIdx >= 0
+      ? Math.min(
+          totalGridItems - 1,
+          (Math.floor(expandedIdx / cols) + 1) * cols - 1
+        )
+      : -1;
+  const activeExplainer =
+    expandedIdx >= 0 && expandedMetricId
+      ? getMetricExplainer(
+          expandedMetricId,
+          cardElements[expandedIdx].props.explainerContext ?? explainerContext
+        )
+      : null;
+  const activeCardTitle =
+    expandedIdx >= 0 ? String(cardElements[expandedIdx].props.title ?? "") : "";
+
+  const handleToggleExpand = (id: DashboardMetricId) => {
+    setExpandedMetricId((prev) => (prev === id ? null : id));
+  };
+
+  const renderDetailsPanel = () =>
+    activeExplainer ? (
+      <div
+        id={panelId}
+        key={`panel-${activeExplainer.id}`}
+        className="col-span-full rounded-2xl border border-[#4A6623]/45 bg-[#FCF9F0] p-4 sm:p-5 shadow-[0_10px_28px_rgba(38,42,39,0.08)] text-left"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-[#E4DEC9]">
+          <div className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="inline-block h-2.5 w-2.5 rounded-full bg-[#4A6623]"
+            />
+            <span className="text-xs font-bold uppercase tracking-[0.08em] text-[#25472F]">
+              More about {activeCardTitle}
+            </span>
+          </div>
+          <Link
+            to={activeExplainer.calculatorTo}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#223564] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4967AC] rounded px-1"
+          >
+            <span>Open calculator</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm leading-relaxed text-[#353B34]">
+          <p>
+            <strong className="font-semibold text-[#262A27]">How it works:</strong>{" "}
+            {activeExplainer.formulaPlain}
+          </p>
+          <p>
+            <strong className="font-semibold text-[#262A27]">Usual range:</strong>{" "}
+            {activeExplainer.usualRange}
+          </p>
+          <p>
+            <strong className="font-semibold text-[#262A27]">What moves it:</strong>{" "}
+            {activeExplainer.whatMovesIt}
+          </p>
+          <p>
+            <strong className="font-semibold text-[#262A27]">How to measure:</strong>{" "}
+            {activeExplainer.howToMeasure}
+          </p>
+        </div>
+        <p className="mt-3 pt-2.5 border-t border-[#ECE6D4] text-xs sm:text-sm font-medium text-[#2F4A2C]">
+          Pip: {activeExplainer.pipLine}
+        </p>
+      </div>
+    ) : null;
 
   return (
     <section className="space-y-4 text-left">
@@ -228,39 +347,53 @@ const CategorySection = ({
 
       {hasContent ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start">
-          {children}
-          {ghostCards.map((ghost, idx) => (
-            <Link
-              key={ghost.to}
-              to={ghost.to}
-              className={cn(
-                "group flex flex-col justify-between rounded-2xl border border-dashed border-[#D3CCB8] bg-[#FAF5E4]/65 p-4 sm:p-5 transition-all duration-300 ease-out motion-reduce:transition-none no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]",
-                theme.ghostHover,
-                idx > 0 && "hidden sm:flex"
-              )}
-            >
-              <div className="space-y-1">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#565B50]">
-                  Next step
-                </span>
-                <p className="text-xs text-[#5E645A] leading-relaxed">
-                  {ghost.hint}
-                </p>
-              </div>
-              <span
-                className={cn(
-                  "mt-3 inline-flex items-center gap-1.5 text-sm font-semibold",
-                  theme.ghostAccent
-                )}
-              >
-                <span>Try {ghost.label}</span>
-                <ArrowRight
-                  className="h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
-                  aria-hidden="true"
-                />
-              </span>
-            </Link>
+          {cardElements.map((cardEl, idx) => (
+            <React.Fragment key={cardEl.props.metricId ?? idx}>
+              {React.cloneElement(cardEl, {
+                isExpanded: expandedMetricId === cardEl.props.metricId,
+                onToggleExpand: handleToggleExpand,
+                detailsPanelId: panelId,
+              })}
+              {idx === insertAfterIdx && renderDetailsPanel()}
+            </React.Fragment>
           ))}
+          {ghostCards.map((ghost, gIdx) => {
+            const totalIdx = cardElements.length + gIdx;
+            return (
+              <React.Fragment key={ghost.to}>
+                <Link
+                  to={ghost.to}
+                  className={cn(
+                    "group flex flex-col justify-between rounded-2xl border border-dashed border-[#D3CCB8] bg-[#FAF5E4]/65 p-4 sm:p-5 transition-all duration-300 ease-out motion-reduce:transition-none no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]",
+                    theme.ghostHover,
+                    gIdx > 0 && "hidden sm:flex"
+                  )}
+                >
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#565B50]">
+                      Next step
+                    </span>
+                    <p className="text-xs text-[#5E645A] leading-relaxed">
+                      {ghost.hint}
+                    </p>
+                  </div>
+                  <span
+                    className={cn(
+                      "mt-3 inline-flex items-center gap-1.5 text-sm font-semibold",
+                      theme.ghostAccent
+                    )}
+                  >
+                    <span>Try {ghost.label}</span>
+                    <ArrowRight
+                      className="h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </Link>
+                {totalIdx === insertAfterIdx && renderDetailsPanel()}
+              </React.Fragment>
+            );
+          })}
         </div>
       ) : (
         <Link

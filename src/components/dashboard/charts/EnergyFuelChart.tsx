@@ -220,12 +220,12 @@ const EnergyFuelChart: React.FC<EnergyFuelChartProps> = ({
                       />
                     </div>
                     <p className="text-[11px] text-[#5E645A]">
-                      Higher protein ranges are for healthy kidneys.{" "}
+                      General protein estimate based on body weight and activity goal.{" "}
                       <Link
                         to="/calculators/protein-lean-mass"
                         className="font-semibold underline text-[#223564] hover:text-[#385393]"
                       >
-                        Review kidney caveat →
+                        Open Protein tool →
                       </Link>
                     </p>
                   </div>

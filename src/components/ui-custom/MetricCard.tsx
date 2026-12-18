@@ -51,6 +51,9 @@ interface MetricCardProps {
   onClick?: () => void;
   tooltipText?: string;
   decimals?: number;
+  isExpanded?: boolean;
+  onToggleExpand?: (metricId: DashboardMetricId) => void;
+  detailsPanelId?: string;
 }
 
 const categoryThemes: Record<
@@ -131,6 +134,9 @@ const MetricCard: React.FC<MetricCardProps> = ({
   onClick,
   tooltipText,
   decimals = 1,
+  isExpanded: controlledExpanded,
+  onToggleExpand,
+  detailsPanelId,
 }) => {
   const theme = categoryThemes[category];
   const meta = statusMeta[status] || statusMeta.neutral;
@@ -139,8 +145,11 @@ const MetricCard: React.FC<MetricCardProps> = ({
     typeof value === "number" ? formatNumber(value, decimals) : value;
 
   const [settled, setSettled] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const panelId = useId();
+  const [localExpanded, setLocalExpanded] = useState(false);
+  const fallbackPanelId = useId();
+  const isControlled = typeof onToggleExpand === "function";
+  const expanded = isControlled ? Boolean(controlledExpanded) : localExpanded;
+  const panelId = detailsPanelId || fallbackPanelId;
   const explainer = getMetricExplainer(metricId, explainerContext);
 
   useEffect(() => {
@@ -180,6 +189,7 @@ const MetricCard: React.FC<MetricCardProps> = ({
       className={cn(
         "group relative overflow-hidden bg-[#FCF9F0] text-[#262A27] rounded-2xl border shadow-[0_6px_22px_rgba(45,42,30,0.05)] transition-all duration-300 ease-out motion-reduce:transition-none text-left",
         theme.border,
+        expanded && "ring-2 ring-[#4A6623]/40 border-[#4A6623]",
         onClick &&
           cn(
             "hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 hover:shadow-[0_12px_28px_rgba(45,42,30,0.09)]",
@@ -255,9 +265,9 @@ const MetricCard: React.FC<MetricCardProps> = ({
           </Tooltip>
         </div>
 
-        {/* Middle Row: Serif Value + Status Pill on one compact row */}
-        <div className="flex items-baseline justify-between gap-2 flex-wrap sm:flex-nowrap">
-          <div className="flex items-baseline gap-1.5 min-w-0">
+        {/* Middle Row: Serif Value + Status Pill (wraps cleanly below value when long) */}
+        <div className="flex items-baseline justify-between gap-2 flex-wrap">
+          <div className="flex items-baseline gap-1.5 shrink-0">
             <span
               style={serifFont}
               className={cn(
@@ -274,21 +284,21 @@ const MetricCard: React.FC<MetricCardProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 min-w-0 max-w-full">
             {status !== "neutral" && (
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border",
+                  "inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border max-w-full",
                   meta.pillClass
                 )}
               >
                 {renderStatusIcon()}
-                <span>{resolvedLabel}</span>
+                <span className="leading-tight">{resolvedLabel}</span>
               </span>
             )}
             {onClick && (
               <ArrowUpRight
-                className="h-4 w-4 text-[#7B8075] transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#262A27] motion-reduce:transition-none"
+                className="h-4 w-4 shrink-0 text-[#7B8075] transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#262A27] motion-reduce:transition-none"
                 aria-hidden="true"
               />
             )}
@@ -352,7 +362,13 @@ const MetricCard: React.FC<MetricCardProps> = ({
             type="button"
             aria-expanded={expanded}
             aria-controls={panelId}
-            onClick={() => setExpanded((v) => !v)}
+            onClick={() => {
+              if (isControlled && onToggleExpand) {
+                onToggleExpand(metricId);
+              } else {
+                setLocalExpanded((v) => !v);
+              }
+            }}
             className={cn(
               "w-full flex items-center justify-between gap-2 rounded-lg px-1.5 py-1 text-xs font-semibold text-[#4F554D] hover:text-[#262A27] hover:bg-[#FAF5E4]/80 transition-colors focus-visible:outline-none focus-visible:ring-2",
               theme.focusRing
@@ -368,47 +384,49 @@ const MetricCard: React.FC<MetricCardProps> = ({
             />
           </button>
 
-          <div
-            id={panelId}
-            hidden={!expanded}
-            className={cn(
-              "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
-              expanded ? "grid-rows-[1fr] opacity-100 mt-2.5" : "grid-rows-[0fr] opacity-0"
-            )}
-          >
-            <div className="overflow-hidden">
-              <div className="space-y-2 rounded-xl bg-[#FAF5E4]/85 border border-[#E4DEC9] p-3 text-xs leading-relaxed text-[#353B34]">
-                <p>
-                  <strong className="font-semibold text-[#262A27]">How it works:</strong>{" "}
-                  {explainer.formulaPlain}
-                </p>
-                <p>
-                  <strong className="font-semibold text-[#262A27]">Usual range:</strong>{" "}
-                  {explainer.usualRange}
-                </p>
-                <p>
-                  <strong className="font-semibold text-[#262A27]">What moves it:</strong>{" "}
-                  {explainer.whatMovesIt}
-                </p>
-                <p>
-                  <strong className="font-semibold text-[#262A27]">How to measure:</strong>{" "}
-                  {explainer.howToMeasure}
-                </p>
-                <p className="text-[#2F4A2C] font-medium">
-                  Pip: {explainer.pipLine}
-                </p>
-                <div className="pt-1">
-                  <Link
-                    to={explainer.calculatorTo}
-                    className="inline-flex items-center gap-1 font-semibold text-[#223564] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4967AC] rounded px-0.5"
-                  >
-                    <span>Open calculator</span>
-                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                  </Link>
+          {!isControlled && (
+            <div
+              id={panelId}
+              hidden={!expanded}
+              className={cn(
+                "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
+                expanded ? "grid-rows-[1fr] opacity-100 mt-2.5" : "grid-rows-[0fr] opacity-0"
+              )}
+            >
+              <div className="overflow-hidden">
+                <div className="space-y-2 rounded-xl bg-[#FAF5E4]/85 border border-[#E4DEC9] p-3 text-xs leading-relaxed text-[#353B34]">
+                  <p>
+                    <strong className="font-semibold text-[#262A27]">How it works:</strong>{" "}
+                    {explainer.formulaPlain}
+                  </p>
+                  <p>
+                    <strong className="font-semibold text-[#262A27]">Usual range:</strong>{" "}
+                    {explainer.usualRange}
+                  </p>
+                  <p>
+                    <strong className="font-semibold text-[#262A27]">What moves it:</strong>{" "}
+                    {explainer.whatMovesIt}
+                  </p>
+                  <p>
+                    <strong className="font-semibold text-[#262A27]">How to measure:</strong>{" "}
+                    {explainer.howToMeasure}
+                  </p>
+                  <p className="text-[#2F4A2C] font-medium">
+                    Pip: {explainer.pipLine}
+                  </p>
+                  <div className="pt-1">
+                    <Link
+                      to={explainer.calculatorTo}
+                      className="inline-flex items-center gap-1 font-semibold text-[#223564] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4967AC] rounded px-0.5"
+                    >
+                      <span>Open calculator</span>
+                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                    </Link>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       </CardContent>
     </Card>

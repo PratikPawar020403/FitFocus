@@ -201,7 +201,7 @@ export function getMetricExplainer(
         formulaPlain:
           "Heartbeats per minute counted while you are completely at rest.",
         usualRange:
-          "60–80 bpm in usual resting range (AHA general adult range 60–100 bpm)",
+          "60–80 bpm (usual resting range in app config)",
         whatMovesIt:
           "Sleep quality, hydration, caffeine, stress, temperature, and aerobic fitness.",
         howToMeasure:
@@ -333,11 +333,10 @@ export function getMetricExplainer(
         whatMovesIt:
           "Body weight, age, and whether you're aiming for general maintenance or regular strength work.",
         howToMeasure:
-          "Choose the goal that matches your routine; higher ranges assume healthy kidneys.",
+          "Choose the activity goal that matches your routine and use your current body weight.",
         pipLine:
           "A flexible daily range rather than a number you need to hit to the gram.",
         calculatorTo: "/calculators/protein-lean-mass",
-        reviewFlag: "Mentions 'higher ranges assume healthy kidneys' — confirm phrasing with clinician.",
       };
 
     case "water":
@@ -350,9 +349,9 @@ export function getMetricExplainer(
         whatMovesIt:
           "Body weight, warm weather, sweat during exercise, and water-rich foods.",
         howToMeasure:
-          "Use your current weight; adjust naturally for heat, activity, and thirst.",
+          "Use your current body weight; remember that thirst and climate vary.",
         pipLine:
-          "A friendly hydration guide — plain thirst and pale-yellow urine are helpful cues too.",
+          "A friendly hydration guide — plain thirst and daily routine are helpful cues too.",
         calculatorTo: "/calculators/water-intake",
       };
 
@@ -385,7 +384,7 @@ export function getMetricExplainer(
         howToMeasure:
           "Note the time you turn out lights to try sleeping and when you actually wake for the day.",
         pipLine:
-          "Pairs best with total sleep hours (most adults feel best around 7–9 hours).",
+          "Pairs best with total sleep hours (many adults do well with about 7–9 hours).",
         calculatorTo: "/calculators/sleep-efficiency",
       };
 

@@ -105,23 +105,30 @@ All 20 Dashboard `MetricCard`s read their expanded explainer copy from `getMetri
 
 | Metric ID | Usual Range / Estimate Label | Pip Line | Review Flag |
 |---|---|---|---|
-| `bmi` | `18.5–25` (standard) / `18.5–23` (adjusted by background) | A quick weight-to-height ratio — it can't tell muscle from fat on its own. | — |
-| `body-fat` | Age & sex band (`±4%` estimate band) | Tape estimates carry about a ±4% wiggle room compared with lab scans. | — |
+| `bmi` | `18.5–25` (standard) / `18.5–23` (adjusted by background) | A quick weight-to-height ratio — it can't tell muscle from fat on its own. | Check WHO/NICE standard (`18.5–25`) and adjusted (`18.5–23`) background cutoffs. |
+| `body-fat` | Age & sex band (`±4%` estimate band) | Tape estimates carry about a ±4% wiggle room compared with lab scans. | Check Gallagher age/sex bands and `±4%` uncertainty wording. |
 | `rfm` | Age & sex band (`±4%` estimate band) | Uses just height and waist — handy to compare alongside the Navy estimate. | — |
-| `whr` | `≤ 0.90` (men) / `≤ 0.85` (women) — WHO sex-specific reference | Looks at body shape balance rather than total weight. | — |
-| `whtr` | `0.4–0.5` (below the 0.5 boundary) | Think of the string test: a common guide is a waist under half your height. | — |
+| `whr` | `≤ 0.90` (men) / `≤ 0.85` (women) — WHO sex-specific reference | Looks at body shape balance rather than total weight. | Check WHO (2008) `0.90` / `0.85` thresholds. |
+| `whtr` | `0.4–0.5` (below the 0.5 boundary) | Think of the string test: a common guide is a waist under half your height. | Check NICE NG246 `0.4–0.5` usual range and `0.5` boundary wording. |
 | `absi` | Informational only (requires age- and sex-specific z-scores) | Tracked for curiosity only — no single cutoff applies without population norms. | — |
 | `bri` | Informational only (cutoffs vary across populations) | Another way to picture waist-to-height proportion — informational only. | — |
-| `rhr` | `60–80 bpm` in usual resting range (AHA general adult range `60–100 bpm`) | Morning readings taken under calm conditions are the easiest to compare day to day. | — |
+| `rhr` | `60–80 bpm` (usual resting range in app config) | Morning readings taken under calm conditions are the easiest to compare day to day. | Check `60–80 bpm` vs AHA `60–100 bpm` (see Open Questions below). |
 | `mhr` | Personal estimate (`±10–12 bpm` individual variation; no healthy cutoff) | Everyone's true ceiling differs a bit, so treat this as a rough guidepost. | — |
 | `thr` | Personal estimate (depends on age, method, and chosen effort) | The talk test during exercise is always a good companion to these numbers. | — |
-| `blood-pressure` | Below `120/80 mmHg` (AHA/ACC 2017 adult resting reference) | A single reading can wobble — calm, repeated morning averages give clearer context. | — |
+| `blood-pressure` | Below `120/80 mmHg` (AHA/ACC 2017 adult resting reference) | A single reading can wobble — calm, repeated morning averages give clearer context. | Check `< 120/80 mmHg` AHA/ACC normal reference wording. |
 | `vo2max` | Personal estimate (uses estimated Max HR; wide individual uncertainty) | A rough ballpark only — lab testing is the only way to measure true VO₂max. | — |
 | `bmr` | Personal estimate (depends on weight, height, age, and sex) | Simply what your body uses to keep everything ticking before you even move. | — |
 | `tdee` | Personal estimate (`±10%` day-to-day variation) | Real days naturally wobble around this number — it's a starting guide, not a strict budget. | — |
 | `lean-mass` | Personal estimate (depends on body size and body fat estimate) | Includes muscle, bone, organs, and water — not just skeletal muscle. | — |
-| `protein` | Personal estimate (general adult RDA starts at `0.8 g/kg`; varies by age and training) | A flexible daily range rather than a number you need to hit to the gram. | **Flagged:** `howToMeasure` mentions `"higher ranges assume healthy kidneys"` — confirm wording with clinician. |
-| `water` | Personal estimate (no universal healthy cutoff; thirst and climate vary) | A friendly hydration guide — plain thirst and pale-yellow urine are helpful cues too. | — |
-| `steps` | `≥ 6,000` (`60+`) / `≥ 8,000` (under `60`) | Every extra 1,000 steps adds up — no need for all-or-nothing targets. | — |
-| `sleep` | `≥ 85%` of time in bed asleep | Pairs best with total sleep hours (most adults feel best around 7–9 hours). | — |
+| `protein` | Personal estimate (general adult RDA starts at `0.8 g/kg`; varies by age and training) | A flexible daily range rather than a number you need to hit to the gram. | Check `0.8 g/kg` general adult RDA baseline and protein-range wording (see Open Questions). |
+| `water` | Personal estimate (no universal healthy cutoff; thirst and climate vary) | A friendly hydration guide — plain thirst and daily routine are helpful cues too. | Check weight-based hydration guide framing (`"no universal healthy cutoff"`). |
+| `steps` | `≥ 6,000` (`60+`) / `≥ 8,000` (under `60`) | Every extra 1,000 steps adds up — no need for all-or-nothing targets. | Check Paluch et al. (2022) `6,000` (`60+`) / `8,000` (`< 60`) targets. |
+| `sleep` | `≥ 85%` of time in bed asleep | Pairs best with total sleep hours (many adults do well with about 7–9 hours). | Check `≥ 85%` sleep efficiency cutoff and `"about 7–9 hours"` wording. |
 | `ipf-gl` | Sport score, not a health metric | Purely a strength-sport comparison number — nothing to do with medical health. | — |
+
+---
+
+## Open questions for the clinician
+
+1. **Resting heart rate (`rhr`):** Config says `60–80`, AHA says `60–100`. Which should we show?
+2. **Protein (`protein`):** Previously the app showed `"Higher protein ranges are for healthy kidneys."` — removed from the Dashboard UI/explainers pending clinician review of whether and how to phrase any kidney caveat.
