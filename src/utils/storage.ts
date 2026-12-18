@@ -73,6 +73,8 @@ export interface UserProfile {
   restingHR?: number; // Resting Heart Rate
   heartRateMethod?: 'mhr' | 'karvonen';
   activityLevel?: 'sedentary' | 'light' | 'moderate' | 'active' | 'very-active';
+  timeInBedMinutes?: number;
+  totalSleepMinutes?: number;
 }
 
 // Legacy storage keys to remove once on startup so stale disk data is never read

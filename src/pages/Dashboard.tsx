@@ -8,6 +8,12 @@ import EmptyDashboard from "@/components/dashboard/EmptyDashboard";
 import MetricsSection from "@/components/dashboard/MetricsSection";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { DashboardHeaderBlobs } from "@/components/dashboard/DashboardHeaderBlobs";
+import WhatIfPlayground from "@/components/dashboard/WhatIfPlayground";
+import {
+  computeEffectiveDashboardState,
+  getPlaygroundSliderAvailability,
+  WhatIfOverrides,
+} from "@/utils/calculators/whatIfPlayground";
 import { cn } from "@/lib/utils";
 
 import type { EthnicityBackground } from "@/utils/calculators/clinicalConfig";
@@ -33,6 +39,8 @@ interface DashboardProfile {
     | "moderate"
     | "active"
     | "very-active";
+  timeInBedMinutes?: number;
+  totalSleepMinutes?: number;
 }
 
 const grainStyle: React.CSSProperties = {
@@ -71,6 +79,7 @@ const Dashboard = () => {
   const [profile, setProfile] = useState<DashboardProfile>({});
   const [loading, setLoading] = useState(true);
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const [whatIfOverrides, setWhatIfOverrides] = useState<WhatIfOverrides>({});
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -110,6 +119,10 @@ const Dashboard = () => {
         dashboardProfile.restingHR = storedProfile.restingHR;
       if (storedProfile.activityLevel)
         dashboardProfile.activityLevel = storedProfile.activityLevel;
+      if (storedProfile.timeInBedMinutes !== undefined)
+        dashboardProfile.timeInBedMinutes = storedProfile.timeInBedMinutes;
+      if (storedProfile.totalSleepMinutes !== undefined)
+        dashboardProfile.totalSleepMinutes = storedProfile.totalSleepMinutes;
 
       setProfile(dashboardProfile);
     }
@@ -125,12 +138,22 @@ const Dashboard = () => {
     storage.clearAll();
     setMetrics({});
     setProfile({});
+    setWhatIfOverrides({});
     setConfirmingReset(false);
   };
 
   const hasMetrics =
     Object.keys(metrics).length > 0 &&
     Object.keys(metrics).some((key) => key !== "lastUpdated");
+
+  const sliderAvailability = getPlaygroundSliderAvailability(metrics, profile);
+  const {
+    effectiveMetrics,
+    effectiveProfile,
+    changedKeys,
+    hasAnyChange,
+    exploredLowWeightGuard,
+  } = computeEffectiveDashboardState(metrics, profile, whatIfOverrides);
 
   if (loading) {
     return (
@@ -158,7 +181,12 @@ const Dashboard = () => {
         >
           {!hasMetrics && <DashboardHeaderBlobs />}
           <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <DashboardHeader metrics={metrics} profile={profile} hasMetrics={hasMetrics} />
+            <DashboardHeader
+              metrics={effectiveMetrics}
+              profile={effectiveProfile}
+              hasMetrics={hasMetrics}
+              isExploring={hasAnyChange}
+            />
           </div>
         </section>
 
@@ -169,9 +197,22 @@ const Dashboard = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             {hasMetrics ? (
               <>
+                <WhatIfPlayground
+                  availability={sliderAvailability}
+                  overrides={whatIfOverrides}
+                  onChangeOverrides={setWhatIfOverrides}
+                  onReset={() => setWhatIfOverrides({})}
+                  hasAnyChange={hasAnyChange}
+                  exploredLowWeightGuard={exploredLowWeightGuard}
+                  effectiveMetrics={effectiveMetrics}
+                />
+
                 <MetricsSection
-                  metrics={metrics}
-                  profile={profile}
+                  metrics={effectiveMetrics}
+                  profile={effectiveProfile}
+                  recordedMetrics={metrics}
+                  recordedProfile={profile}
+                  changedKeys={changedKeys}
                   onMetricClick={handleMetricClick}
                 />
 

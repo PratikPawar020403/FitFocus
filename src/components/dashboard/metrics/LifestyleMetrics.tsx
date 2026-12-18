@@ -9,12 +9,14 @@ import { CLINICAL_THRESHOLDS } from "@/utils/calculators/clinicalConfig";
 interface LifestyleMetricsProps {
   metrics: UserMetrics;
   profile: { age?: number };
+  changedKeys?: Set<keyof UserMetrics>;
   onMetricClick: (calculator: string) => void;
 }
 
 const LifestyleMetrics: React.FC<LifestyleMetricsProps> = ({
   metrics,
   profile,
+  changedKeys,
   onMetricClick,
 }) => {
   const sportScore = metrics.ipfGlScore ?? metrics.wilksScore;
@@ -24,6 +26,7 @@ const LifestyleMetrics: React.FC<LifestyleMetricsProps> = ({
       {Boolean(metrics.waterIntake) && metrics.waterIntake !== undefined && (
         <MetricCard
           metricId="water"
+          isPlaying={changedKeys?.has("waterIntake")}
           title="Water"
           value={metrics.waterIntake}
           icon={Droplet}
@@ -44,6 +47,7 @@ const LifestyleMetrics: React.FC<LifestyleMetricsProps> = ({
             <MetricCard
               metricId="steps"
               explainerContext={{ age: profile.age }}
+              isPlaying={changedKeys?.has("dailySteps")}
               title="Steps"
               value={metrics.dailySteps}
               icon={Footprints}
@@ -79,6 +83,7 @@ const LifestyleMetrics: React.FC<LifestyleMetricsProps> = ({
         metrics.sleepEfficiency !== undefined && (
           <MetricCard
             metricId="sleep"
+            isPlaying={changedKeys?.has("sleepEfficiency")}
             title="Sleep"
             value={metrics.sleepEfficiency}
             icon={Moon}

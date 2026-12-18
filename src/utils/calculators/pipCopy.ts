@@ -23,6 +23,8 @@ export type PipLineResult = {
 } | null;
 
 export const PIP_HERO_LINES = {
+  exploring:
+    "Just exploring: here's how your numbers move together when you try different inputs.",
   under18OrUnconfirmed:
     "These adult ranges aren't tuned for under-18s yet — take them lightly and check with a clinician if needed.",
   lowWeight:
@@ -78,11 +80,16 @@ export const PIP_LIFESTYLE_LINES = {
 
 export function getHeroPipLine(
   metrics: UserMetrics,
-  profile: UserProfile = {}
+  profile: UserProfile = {},
+  isExploring: boolean = false
 ): PipLineResult {
   const hasAny =
     Object.keys(metrics).some((k) => k !== "lastUpdated" && (metrics as Record<string, unknown>)[k] !== undefined);
   if (!hasAny) return null;
+
+  if (isExploring) {
+    return { lead: "Hi, I'm Pip.", body: PIP_HERO_LINES.exploring };
+  }
 
   if (profile.isUnder18 || isUnder18Age(profile.age)) {
     return { lead: "Hi, I'm Pip.", body: PIP_HERO_LINES.under18OrUnconfirmed };

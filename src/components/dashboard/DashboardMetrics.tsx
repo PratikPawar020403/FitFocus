@@ -35,6 +35,7 @@ interface DashboardMetricsProps {
     age?: number;
     ethnicityBackground?: EthnicityBackground;
   };
+  changedKeys?: Set<keyof UserMetrics>;
   onMetricClick: (calculator: string) => void;
 }
 
@@ -346,7 +347,7 @@ const CategorySection = ({
       </div>
 
       {hasContent ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-stretch">
           {cardElements.map((cardEl, idx) => (
             <React.Fragment key={cardEl.props.metricId ?? idx}>
               {React.cloneElement(cardEl, {
@@ -419,6 +420,7 @@ const CategorySection = ({
 const DashboardMetrics = ({
   metrics,
   profile,
+  changedKeys,
   onMetricClick,
 }: DashboardMetricsProps) => {
   const hasBody = Boolean(
@@ -549,6 +551,7 @@ const DashboardMetrics = ({
         <BodyCompositionMetrics
           metrics={metrics}
           profile={profile}
+          changedKeys={changedKeys}
           onMetricClick={onMetricClick}
         />
       </CategorySection>
@@ -587,7 +590,11 @@ const DashboardMetrics = ({
         emptyPrompt="No metabolic metrics logged yet. Estimate your BMR or TDEE."
         emptyTo="/calculators/tdee"
       >
-        <MetabolicMetrics metrics={metrics} onMetricClick={onMetricClick} />
+        <MetabolicMetrics
+          metrics={metrics}
+          changedKeys={changedKeys}
+          onMetricClick={onMetricClick}
+        />
       </CategorySection>
 
       {hasLifestyle && lifestylePip && (
@@ -607,6 +614,7 @@ const DashboardMetrics = ({
         <LifestyleMetrics
           metrics={metrics}
           profile={profile}
+          changedKeys={changedKeys}
           onMetricClick={onMetricClick}
         />
       </CategorySection>

@@ -25,12 +25,14 @@ interface BodyCompositionMetricsProps {
     age?: number;
     ethnicityBackground?: EthnicityBackground;
   };
+  changedKeys?: Set<keyof UserMetrics>;
   onMetricClick: (calculator: string) => void;
 }
 
 const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
   metrics,
   profile,
+  changedKeys,
   onMetricClick,
 }) => {
   const bmiCutoffs =
@@ -52,6 +54,7 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
         <MetricCard
           metricId="bmi"
           explainerContext={profile}
+          isPlaying={changedKeys?.has("bmi")}
           title="BMI"
           value={metrics.bmi}
           icon={Scale}
@@ -78,6 +81,7 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
           <MetricCard
             metricId="body-fat"
             explainerContext={profile}
+            isPlaying={changedKeys?.has("bodyFatPercentage")}
             title="Body Fat"
             value={metrics.bodyFatPercentage}
             icon={Activity}
@@ -118,6 +122,7 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
         <MetricCard
           metricId="rfm"
           explainerContext={profile}
+          isPlaying={changedKeys?.has("rfm")}
           title="RFM"
           value={metrics.rfm}
           icon={Activity}
@@ -157,6 +162,7 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
           <MetricCard
             metricId="whr"
             explainerContext={profile}
+            isPlaying={changedKeys?.has("whr")}
             title="WHR"
             value={metrics.whr}
             icon={Ruler}
@@ -184,6 +190,7 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
         <MetricCard
           metricId="whtr"
           explainerContext={profile}
+          isPlaying={changedKeys?.has("whtr")}
           title="WHtR"
           value={metrics.whtr}
           icon={Ruler}
@@ -207,6 +214,7 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
         <MetricCard
           metricId="absi"
           explainerContext={profile}
+          isPlaying={changedKeys?.has("absi")}
           title="ABSI"
           value={metrics.absi}
           icon={Ruler}
@@ -223,6 +231,7 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
         <MetricCard
           metricId="bri"
           explainerContext={profile}
+          isPlaying={changedKeys?.has("bri")}
           title="BRI"
           value={metrics.bri}
           icon={Ruler}

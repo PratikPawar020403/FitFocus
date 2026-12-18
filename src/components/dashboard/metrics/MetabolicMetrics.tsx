@@ -5,11 +5,13 @@ import { UserMetrics } from "@/utils/storage";
 
 interface MetabolicMetricsProps {
   metrics: UserMetrics;
+  changedKeys?: Set<keyof UserMetrics>;
   onMetricClick: (calculator: string) => void;
 }
 
 const MetabolicMetrics: React.FC<MetabolicMetricsProps> = ({
   metrics,
+  changedKeys,
   onMetricClick,
 }) => {
   return (
@@ -17,6 +19,7 @@ const MetabolicMetrics: React.FC<MetabolicMetricsProps> = ({
       {Boolean(metrics.bmr) && metrics.bmr !== undefined && (
         <MetricCard
           metricId="bmr"
+          isPlaying={changedKeys?.has("bmr")}
           title="BMR"
           value={metrics.bmr}
           icon={Flame}
@@ -32,6 +35,7 @@ const MetabolicMetrics: React.FC<MetabolicMetricsProps> = ({
       {Boolean(metrics.tdee) && metrics.tdee !== undefined && (
         <MetricCard
           metricId="tdee"
+          isPlaying={changedKeys?.has("tdee")}
           title="TDEE"
           value={metrics.tdee}
           icon={Flame}
@@ -47,6 +51,7 @@ const MetabolicMetrics: React.FC<MetabolicMetricsProps> = ({
       {Boolean(metrics.lbm) && metrics.lbm !== undefined && (
         <MetricCard
           metricId="lean-mass"
+          isPlaying={changedKeys?.has("lbm")}
           title="Lean Mass"
           value={metrics.lbm}
           icon={Utensils}
@@ -62,6 +67,7 @@ const MetabolicMetrics: React.FC<MetabolicMetricsProps> = ({
       {Boolean(metrics.proteinRange) && metrics.proteinRange && (
         <MetricCard
           metricId="protein"
+          isPlaying={changedKeys?.has("proteinRange")}
           title="Protein Target"
           value={
             metrics.proteinRange.min === metrics.proteinRange.max

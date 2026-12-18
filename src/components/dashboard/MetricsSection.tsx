@@ -30,27 +30,38 @@ interface MetricsSectionProps {
       | "active"
       | "very-active";
   };
+  recordedMetrics?: UserMetrics;
+  recordedProfile?: MetricsSectionProps["profile"];
+  changedKeys?: Set<keyof UserMetrics>;
   onMetricClick: (calculator: string) => void;
 }
 
 const MetricsSection = ({
   metrics,
   profile,
+  recordedMetrics,
+  recordedProfile,
+  changedKeys,
   onMetricClick,
 }: MetricsSectionProps) => {
+  // HealthSummary and HealthTips ALWAYS use recorded numbers, never playground overrides
+  const summaryMetrics = recordedMetrics ?? metrics;
+  const summaryProfile = recordedProfile ?? profile;
+
   return (
     <div className="space-y-10">
       <DashboardMetrics
         metrics={metrics}
         profile={profile}
+        changedKeys={changedKeys}
         onMetricClick={onMetricClick}
       />
 
       <PicturesSection metrics={metrics} profile={profile} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <HealthSummary metrics={metrics} profile={profile} />
-        <HealthTips metrics={metrics} profile={profile} />
+        <HealthSummary metrics={summaryMetrics} profile={summaryProfile} />
+        <HealthTips metrics={summaryMetrics} profile={summaryProfile} />
       </div>
     </div>
   );

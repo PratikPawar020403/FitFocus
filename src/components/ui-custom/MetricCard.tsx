@@ -54,6 +54,7 @@ interface MetricCardProps {
   isExpanded?: boolean;
   onToggleExpand?: (metricId: DashboardMetricId) => void;
   detailsPanelId?: string;
+  isPlaying?: boolean;
 }
 
 const categoryThemes: Record<
@@ -137,6 +138,7 @@ const MetricCard: React.FC<MetricCardProps> = ({
   isExpanded: controlledExpanded,
   onToggleExpand,
   detailsPanelId,
+  isPlaying = false,
 }) => {
   const theme = categoryThemes[category];
   const meta = statusMeta[status] || statusMeta.neutral;
@@ -187,8 +189,8 @@ const MetricCard: React.FC<MetricCardProps> = ({
   return (
     <Card
       className={cn(
-        "group relative overflow-hidden bg-[#FCF9F0] text-[#262A27] rounded-2xl border shadow-[0_6px_22px_rgba(45,42,30,0.05)] transition-all duration-300 ease-out motion-reduce:transition-none text-left",
-        theme.border,
+        "group relative overflow-hidden bg-[#FCF9F0] text-[#262A27] rounded-2xl border shadow-[0_6px_22px_rgba(45,42,30,0.05)] transition-all duration-300 ease-out motion-reduce:transition-none text-left h-full",
+        isPlaying ? "border-dashed border-[#4967AC]" : theme.border,
         expanded && "ring-2 ring-[#4A6623]/40 border-[#4A6623]",
         onClick &&
           cn(
@@ -230,7 +232,7 @@ const MetricCard: React.FC<MetricCardProps> = ({
         {/* Top Row: Title + Pale organic icon blob */}
         <div className="flex items-start justify-between gap-2.5">
           <div className="min-w-0 pt-0.5">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <span
                 className={cn("h-2 w-2 rounded-full shrink-0", theme.accentDot)}
                 aria-hidden="true"
@@ -238,6 +240,11 @@ const MetricCard: React.FC<MetricCardProps> = ({
               <h3 className="font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5B6056] truncate">
                 {title}
               </h3>
+              {isPlaying && (
+                <span className="inline-flex items-center rounded-full bg-[#E2EAF7] border border-[#B4C5E4] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.04em] text-[#223564]">
+                  Playing
+                </span>
+              )}
             </div>
             {description && (
               <p className="text-xs text-[#6B7066] mt-0.5 truncate">

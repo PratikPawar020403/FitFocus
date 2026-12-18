@@ -17,6 +17,7 @@ interface DashboardHeaderProps {
   metrics?: UserMetrics;
   profile?: UserProfile;
   hasMetrics?: boolean;
+  isExploring?: boolean;
 }
 
 const PEBBLE_COLORS: Record<
@@ -415,6 +416,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   metrics = {},
   profile = {},
   hasMetrics = false,
+  isExploring = false,
 }) => {
   if (!hasMetrics) {
     return (
@@ -437,7 +439,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   }
 
   const featuredTiles = buildFeaturedTiles(metrics, profile);
-  const heroPip = getHeroPipLine(metrics, profile);
+  const heroPip = getHeroPipLine(metrics, profile, isExploring);
 
   // Pick the most useful uncompleted calculator for the 1-metric hero's "Next tool" card
   const nextTool =

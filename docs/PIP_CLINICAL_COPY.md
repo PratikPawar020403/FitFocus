@@ -132,3 +132,16 @@ All 20 Dashboard `MetricCard`s read their expanded explainer copy from `getMetri
 
 1. **Resting heart rate (`rhr`):** Config says `60–80`, AHA says `60–100`. Which should we show?
 2. **Protein (`protein`):** Previously the app showed `"Higher protein ranges are for healthy kidneys."` — removed from the Dashboard UI/explainers pending clinician review of whether and how to phrase any kidney caveat.
+
+---
+
+## 8. Phase G What-If Playground Copy (`src/components/dashboard/WhatIfPlayground.tsx` & `pipCopy.ts`)
+
+| Element | Copy | Review Flag |
+|---|---|---|
+| Playground header | `Explore what changes` · `Just playing, nothing is saved` | Check framing: purely exploratory, no goal/target wording. |
+| Playground subtext | `Slide any input to see how your cards, hero, and charts move together. Summary notes and tips stay on your recorded numbers.` | Check that keeping Summary & Tips on recorded numbers is clear. |
+| Pip exploring line (`PIP_HERO_LINES.exploring`) | `Just exploring: here's how your numbers move together when you try different inputs.` | Check neutral tone while sliders are active. |
+| Explored low-weight guard note | `There's no need to push these numbers lower — these ranges are only here for calm curiosity.` | Check non-alarming low-weight wording when exploring downward. |
+| Delta readout | `Recorded: {recorded} → Exploring: {current} ({+/-diff})` | Check neutral delta phrasing (no `"lose"` / `"improve"` / `"goal"`). |
+| Changed-card badge | `Playing` | — |

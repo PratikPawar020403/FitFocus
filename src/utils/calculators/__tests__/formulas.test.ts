@@ -38,6 +38,10 @@ import {
   getMetricExplainer,
 } from "@/data/metricExplainers";
 import {
+  computeEffectiveDashboardState,
+  getPlaygroundSliderAvailability,
+} from "@/utils/calculators/whatIfPlayground";
+import {
   getBodyFatTwoMethodsModel,
   getEnergyFuelChartModel,
   getEnergyWhatIfModel,
@@ -685,5 +689,94 @@ describe("FitFocus Formula Verification", () => {
         .usualRange
     ).toContain("18.5–23");
     expect(getMetricExplainer("steps", { age: 65 }).usualRange).toContain("6,000");
+  });
+
+  it("Phase G what-if playground: guards, sleep gating, recalculation, reset, and Pip exploring line", () => {
+    const recordedMetrics = {
+      bmi: 26.1,
+      bodyFatPercentage: 22.1,
+      rfm: 26.0,
+      whtr: 0.53,
+      whr: 0.92,
+      bmr: 1754,
+      tdee: 2718,
+      waterIntake: 2.4,
+      dailySteps: 5000,
+      sleepEfficiency: 87.5,
+      ipfGlScore: 72.5,
+    };
+    const recordedProfile = {
+      gender: "male" as const,
+      age: 29,
+      weight: 80,
+      height: 175,
+      waistWho: 92,
+      hip: 100,
+      activityLevel: "moderate" as const,
+    };
+
+    // 1. Sleep slider hidden when timeInBedMinutes/totalSleepMinutes are missing
+    const noSleepAvail = getPlaygroundSliderAvailability(
+      recordedMetrics,
+      recordedProfile
+    );
+    expect(noSleepAvail.showWeight).toBe(true);
+    expect(noSleepAvail.showWaist).toBe(true);
+    expect(noSleepAvail.showSteps).toBe(true);
+    expect(noSleepAvail.showSleep).toBe(false);
+
+    // 2. Under-18 users NEVER see weight or waist sliders
+    const under18Avail = getPlaygroundSliderAvailability(recordedMetrics, {
+      ...recordedProfile,
+      age: 16,
+      isUnder18: true,
+    });
+    expect(under18Avail.showWeight).toBe(false);
+    expect(under18Avail.showWaist).toBe(false);
+
+    // 3. Low-weight / low-fat users NEVER see weight or waist sliders
+    const lowWeightAvail = getPlaygroundSliderAvailability(
+      { ...recordedMetrics, bmi: 18.2 },
+      { ...recordedProfile, weight: 55.7 }
+    );
+    expect(lowWeightAvail.showWeight).toBe(false);
+    expect(lowWeightAvail.showWaist).toBe(false);
+
+    // 4. Weight & waist sliders update dependent metrics, leave ipfGlScore & Navy untouched
+    const played = computeEffectiveDashboardState(
+      recordedMetrics,
+      { ...recordedProfile, timeInBedMinutes: 480, totalSleepMinutes: 420 },
+      { weightKg: 74, waistWhoCm: 86 }
+    );
+    expect(played.hasAnyChange).toBe(true);
+    expect(played.effectiveMetrics.bmi).toBe(24.2);
+    expect(played.effectiveMetrics.ipfGlScore).toBe(72.5);
+    expect(played.effectiveMetrics.bodyFatPercentage).toBe(22.1);
+    expect(played.changedKeys.has("bmi")).toBe(true);
+    expect(played.changedKeys.has("whtr")).toBe(true);
+    expect(played.changedKeys.has("ipfGlScore")).toBe(false);
+    expect(played.changedKeys.has("bodyFatPercentage")).toBe(false);
+
+    // Pip switches to neutral exploring line while sliders are active
+    expect(
+      getHeroPipLine(played.effectiveMetrics, played.effectiveProfile, played.hasAnyChange)?.body
+    ).toBe(PIP_HERO_LINES.exploring);
+
+    // Tips stay tied to RECORDED metrics (BMI 26.1 -> tip present even when played BMI is 24.2)
+    expect(
+      getTipsForMetrics(recordedMetrics, recordedProfile).some(
+        (t) => t.id === "weight-management"
+      )
+    ).toBe(true);
+
+    // 5. Reset returns everything to recorded values
+    const reset = computeEffectiveDashboardState(
+      recordedMetrics,
+      recordedProfile,
+      {}
+    );
+    expect(reset.hasAnyChange).toBe(false);
+    expect(reset.changedKeys.size).toBe(0);
+    expect(reset.effectiveMetrics).toEqual(recordedMetrics);
   });
 });
