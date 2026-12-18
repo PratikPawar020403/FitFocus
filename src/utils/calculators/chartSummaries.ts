@@ -6,7 +6,13 @@ import {
 } from "./clinicalConfig";
 import { getBMIStatus } from "./bodyComposition";
 import { calculateTDEE, getTDEERange } from "./metabolism";
-import { calculateKarvonenTHR, calculateMHR } from "./fitness";
+import {
+  calculateKarvonenTHR,
+  calculateKarvonenZones,
+  calculateMHR,
+  calculateTargetHeartRate,
+} from "./fitness";
+import { getWHtRStatus } from "./waistRatios/whtr";
 import { isUnder18Age } from "./safetyGuards";
 
 export interface ChartTableRow {
@@ -59,8 +65,8 @@ export const WEIGHT_WAIST_REGION_COPY: Record<
   },
   "both-above": {
     shortLabel: "Both above usual",
-    text: "Both above the usual range. Worth a chat with a clinician about next steps. Small steady changes count.",
-    status: "risk",
+    text: "Both sit above the usual range. Small, steady habits count, and checking in with a clinician can help if you'd like context.",
+    status: "warning",
   },
 };
 
@@ -143,6 +149,15 @@ export function getWeightAndWaistChartModel(input: {
   }
 
   const meta = WEIGHT_WAIST_REGION_COPY[region];
+  const whtrStatus = getWHtRStatus(whtr);
+  const bmiStatus = getBMIStatus(bmi, ethnicityBackground);
+  const chipStatus: HealthStatus =
+    bmiStatus === "risk" || whtrStatus === "risk"
+      ? "risk"
+      : bmiStatus === "warning" || whtrStatus === "warning"
+        ? "warning"
+        : "optimal";
+
   const olderAdultNote =
     typeof age === "number" &&
     age >= 70 &&
@@ -165,7 +180,7 @@ export function getWeightAndWaistChartModel(input: {
     },
     {
       label: "Region",
-      value: CLINICAL_STATUS_META[meta.status].label,
+      value: CLINICAL_STATUS_META[chipStatus].label,
       note: meta.text,
     },
   ];
@@ -179,8 +194,8 @@ export function getWeightAndWaistChartModel(input: {
     whtrLine,
     tapeWobbleY,
     region,
-    status: meta.status,
-    statusLabel: CLINICAL_STATUS_META[meta.status].label,
+    status: chipStatus,
+    statusLabel: CLINICAL_STATUS_META[chipStatus].label,
     regionText: meta.text,
     olderAdultNote,
     summaryText,
@@ -301,6 +316,7 @@ export interface HeartZonesChartModel {
   restingHR?: number;
   karvonenAvailable: boolean;
   method: "tanaka" | "karvonen";
+  intensity: "moderate" | "vigorous";
   zones: HeartZoneBand[];
   targetRange?: { lower: number; upper: number };
   summaryText: string;
@@ -336,6 +352,7 @@ export function getHeartZonesChartModel(input: {
       mhr: 0,
       karvonenAvailable: false,
       method: "tanaka",
+      intensity: "moderate",
       zones: [],
       summaryText: "",
       tableRows: [],
@@ -347,6 +364,41 @@ export function getHeartZonesChartModel(input: {
     typeof restingHR === "number" && restingHR > 0 && restingHR < mhr;
   const activeMethod: "tanaka" | "karvonen" =
     method === "karvonen" && karvonenAvailable ? "karvonen" : "tanaka";
+
+  // Infer whether the saved THR card used vigorous or moderate intensity
+  let intensity: "moderate" | "vigorous" = "moderate";
+  if (targetHeartRate) {
+    const modTanaka = calculateTargetHeartRate(age, "moderate");
+    const vigTanaka = calculateTargetHeartRate(age, "vigorous");
+    const modDist =
+      Math.abs(targetHeartRate.lower - modTanaka.lower) +
+      Math.abs(targetHeartRate.upper - modTanaka.upper);
+    const vigDist =
+      Math.abs(targetHeartRate.lower - vigTanaka.lower) +
+      Math.abs(targetHeartRate.upper - vigTanaka.upper);
+    if (karvonenAvailable && typeof restingHR === "number") {
+      const modKarv = calculateKarvonenZones(age, restingHR, "moderate");
+      const vigKarv = calculateKarvonenZones(age, restingHR, "vigorous");
+      const karvModDist =
+        Math.abs(targetHeartRate.lower - modKarv.lower) +
+        Math.abs(targetHeartRate.upper - modKarv.upper);
+      const karvVigDist =
+        Math.abs(targetHeartRate.lower - vigKarv.lower) +
+        Math.abs(targetHeartRate.upper - vigKarv.upper);
+      if (Math.min(vigDist, karvVigDist) < Math.min(modDist, karvModDist)) {
+        intensity = "vigorous";
+      }
+    } else if (vigDist < modDist) {
+      intensity = "vigorous";
+    }
+  }
+
+  const syncedTargetRange =
+    targetHeartRate !== undefined
+      ? activeMethod === "karvonen" && typeof restingHR === "number"
+        ? calculateKarvonenZones(age, restingHR, intensity)
+        : calculateTargetHeartRate(age, intensity)
+      : undefined;
 
   const zones: HeartZoneBand[] = HEART_ZONE_BANDS.map((band) => {
     if (activeMethod === "karvonen" && typeof restingHR === "number") {
@@ -377,8 +429,8 @@ export function getHeartZonesChartModel(input: {
     activeMethod === "karvonen"
       ? "Karvonen (Heart Rate Reserve)"
       : "Tanaka (% of Max HR)";
-  const targetNote = targetHeartRate
-    ? ` Your target range is ${targetHeartRate.lower}–${targetHeartRate.upper} bpm.`
+  const targetNote = syncedTargetRange
+    ? ` Your target range (${intensity}) is ${syncedTargetRange.lower}–${syncedTargetRange.upper} bpm.`
     : "";
   const restingNote =
     typeof restingHR === "number" && restingHR > 0
@@ -393,11 +445,11 @@ export function getHeartZonesChartModel(input: {
     note: z.pctLabel,
   }));
 
-  if (targetHeartRate) {
+  if (syncedTargetRange) {
     tableRows.push({
-      label: "Your target range",
-      value: `${targetHeartRate.lower}–${targetHeartRate.upper} bpm`,
-      note: "Matches your Dashboard target zone card",
+      label: `Your target range (${intensity})`,
+      value: `${syncedTargetRange.lower}–${syncedTargetRange.upper} bpm`,
+      note: "Synced with your Dashboard target zone",
     });
   }
 
@@ -407,8 +459,9 @@ export function getHeartZonesChartModel(input: {
     restingHR: typeof restingHR === "number" && restingHR > 0 ? Math.round(restingHR) : undefined,
     karvonenAvailable,
     method: activeMethod,
+    intensity,
     zones,
-    targetRange: targetHeartRate,
+    targetRange: syncedTargetRange,
     summaryText,
     tableRows,
   };

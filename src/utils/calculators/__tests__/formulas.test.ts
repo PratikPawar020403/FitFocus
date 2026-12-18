@@ -533,7 +533,7 @@ describe("FitFocus Formula Verification", () => {
     expect(validHr.karvonenAvailable).toBe(true);
     expect(validHr.method).toBe("karvonen");
     expect(validHr.zones).toHaveLength(5);
-    expect(validHr.targetRange).toEqual({ lower: 132, upper: 160 });
+    expect(validHr.targetRange).toEqual({ lower: 141, upper: 175 });
 
     // String test: waist === half height -> diffCm === 0
     const equalString = getStringTestChartModel({ waistWho: 85, heightCm: 170 });
@@ -564,5 +564,41 @@ describe("FitFocus Formula Verification", () => {
     expect(reset.isModified).toBe(false);
     expect(reset.activeLevel).toBe("moderate");
     expect(reset.totalKcal).toBe(Math.round(1628 * 1.55));
+  });
+
+  it("Phase D Weight/Waist status-to-chip mapping respects clinicalConfig", () => {
+    // BMI 26.1 (warning) + WHtR 0.526 (warning) -> "Worth a peek" (NOT clinician chat)
+    const p1Chip = getWeightAndWaistChartModel({
+      bmi: 26.1,
+      whtr: 0.526,
+      heightCm: 175,
+      age: 29,
+      adultConfirmed: true,
+    });
+    expect(p1Chip.region).toBe("both-above");
+    expect(p1Chip.status).toBe("warning");
+    expect(p1Chip.statusLabel).toBe("Worth a peek");
+
+    // WHtR >= 0.6 (risk) -> "Worth a chat with a clinician"
+    const riskChip = getWeightAndWaistChartModel({
+      bmi: 31.1,
+      whtr: 0.612,
+      heightCm: 170,
+      age: 72,
+      adultConfirmed: true,
+    });
+    expect(riskChip.status).toBe("risk");
+    expect(riskChip.statusLabel).toBe("Worth a chat with a clinician");
+
+    // Both usual -> "In the usual range"
+    const usualChip = getWeightAndWaistChartModel({
+      bmi: 22.0,
+      whtr: 0.46,
+      heightCm: 175,
+      age: 30,
+      adultConfirmed: true,
+    });
+    expect(usualChip.status).toBe("optimal");
+    expect(usualChip.statusLabel).toBe("In the usual range");
   });
 });

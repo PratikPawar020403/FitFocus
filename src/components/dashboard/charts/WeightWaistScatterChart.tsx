@@ -160,7 +160,7 @@ const WeightWaistScatterChart: React.FC<WeightWaistScatterChartProps> = (props) 
                       <line x1="0" y1="0" x2="0" y2="10" stroke="#8F6A30" strokeWidth="1.5" opacity="0.18" />
                     </pattern>
                     <pattern id="pat-cross" width="12" height="12" patternUnits="userSpaceOnUse">
-                      <path d="M0 6 H12 M6 0 V12" stroke="#C96D4B" strokeWidth="1" opacity="0.18" />
+                      <path d="M0 6 H12 M6 0 V12" stroke="#B8862D" strokeWidth="1" opacity="0.16" />
                     </pattern>
                   </defs>
 
@@ -168,8 +168,8 @@ const WeightWaistScatterChart: React.FC<WeightWaistScatterChartProps> = (props) 
                   <rect x={PAD_L} y={PAD_T} width={xSplit - PAD_L} height={ySplit - PAD_T} fill="#FDF4DA" />
                   <rect x={PAD_L} y={PAD_T} width={xSplit - PAD_L} height={ySplit - PAD_T} fill="url(#pat-diag-a)" />
 
-                  {/* Top-right: both above */}
-                  <rect x={xSplit} y={PAD_T} width={PAD_L + PLOT_W - xSplit} height={ySplit - PAD_T} fill="#F9E5DD" />
+                  {/* Top-right: both above (calm warm sand/mustard, no alarm red) */}
+                  <rect x={xSplit} y={PAD_T} width={PAD_L + PLOT_W - xSplit} height={ySplit - PAD_T} fill="#F5EAD0" />
                   <rect x={xSplit} y={PAD_T} width={PAD_L + PLOT_W - xSplit} height={ySplit - PAD_T} fill="url(#pat-cross)" />
 
                   {/* Bottom-left: both usual */}
@@ -184,7 +184,7 @@ const WeightWaistScatterChart: React.FC<WeightWaistScatterChartProps> = (props) 
                   <text x={PAD_L + 10} y={PAD_T + 20} fontSize="11" fontWeight="600" fill="#664405">
                     {WEIGHT_WAIST_REGION_COPY["bmi-usual-waist-above"].shortLabel}
                   </text>
-                  <text x={xSplit + 10} y={PAD_T + 20} fontSize="11" fontWeight="600" fill="#782E16">
+                  <text x={xSplit + 10} y={PAD_T + 20} fontSize="11" fontWeight="600" fill="#5A420E">
                     {WEIGHT_WAIST_REGION_COPY["both-above"].shortLabel}
                   </text>
                   <text x={PAD_L + 10} y={PAD_T + PLOT_H - 12} fontSize="11" fontWeight="600" fill="#2B4612">

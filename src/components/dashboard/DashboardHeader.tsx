@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Calculator } from "lucide-react";
+import { ArrowRight, Calculator } from "lucide-react";
 import { UserMetrics, UserProfile } from "@/utils/storage";
 import { CALCULATORS, type CalculatorCategoryId } from "@/data/calculators";
 import { CLINICAL_STATUS_META } from "@/utils/calculators/clinicalConfig";
@@ -10,6 +10,7 @@ import {
   getStepsStatus,
   getSleepEfficiencyStatus,
 } from "@/utils/calculators";
+import { getHeroPipLine } from "@/utils/calculators/pipCopy";
 import { cn } from "@/lib/utils";
 
 interface DashboardHeaderProps {
@@ -436,12 +437,39 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   }
 
   const featuredTiles = buildFeaturedTiles(metrics, profile);
+  const heroPip = getHeroPipLine(metrics, profile);
+
+  // Pick the most useful uncompleted calculator for the 1-metric hero's "Next tool" card
+  const nextTool =
+    !metrics.whtr && !metrics.whr
+      ? {
+          title: "Waist Ratios",
+          description:
+            "Compare your waist with your height — pairs naturally with BMI for fuller context.",
+          to: "/calculators/waist-ratios",
+          cta: "Try Waist Ratios",
+        }
+      : !metrics.restingHeartRate && !metrics.mhr
+        ? {
+            title: "Heart Rate Zones",
+            description:
+              "See your resting heart rate and five friendly effort zones.",
+            to: "/calculators/heart-rate",
+            cta: "Try Heart Rate Zones",
+          }
+        : {
+            title: "Daily Energy (TDEE)",
+            description:
+              "See how much daily energy goes to rest versus everyday movement.",
+            to: "/calculators/tdee",
+            cta: "Try TDEE",
+          };
 
   return (
     <header className="relative z-10 text-left space-y-4">
       {/* Row 1: Yellow headline block + Cobalt shape block */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <div className="lg:col-span-6 bg-[#F0B232] text-[#1F2B1C] rounded-[30px_88px_30px_30px] sm:rounded-[36px_124px_36px_36px] p-6 sm:p-8 flex flex-col justify-between gap-5 min-w-0">
+        <div className="lg:col-span-6 bg-[#F0B232] text-[#1F2B1C] rounded-[30px_88px_30px_30px] sm:rounded-[36px_124px_36px_36px] p-6 sm:p-8 flex flex-col justify-between gap-4 min-w-0">
           <div className="space-y-2.5">
             <h1
               style={serifFont}
@@ -455,6 +483,35 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
               A curious look, not a verdict.
             </p>
           </div>
+
+          {heroPip && (
+            <div className="flex items-start gap-2.5 rounded-2xl bg-[#FFFCF0]/85 border border-[#1F2B1C]/10 px-3.5 py-2.5 text-xs sm:text-sm leading-snug text-[#1F2B1C]">
+              <svg
+                viewBox="0 0 80 80"
+                className="h-8 w-8 shrink-0 mt-0.5 select-none"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path
+                  d="M40 4C62 3 77 20 75 42S62 78 39 76 3 62 5 39 18 5 40 4Z"
+                  fill="#A9C172"
+                />
+                <circle cx="29" cy="35" r="4" fill="#1F2B1C" />
+                <circle cx="51" cy="35" r="4" fill="#1F2B1C" />
+                <path
+                  d="M28 50Q40 61 52 50"
+                  stroke="#1F2B1C"
+                  strokeWidth="3"
+                  fill="none"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <p className="min-w-0">
+                {heroPip.lead && <strong className="font-bold mr-1">{heroPip.lead}</strong>}
+                <span>{heroPip.body}</span>
+              </p>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <DashboardPebbles metrics={metrics} />
@@ -473,12 +530,12 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
         </div>
       </div>
 
-      {/* Row 2: Featured metric blocks (only metrics the user has; adapts cleanly from 1 to 3) */}
+      {/* Row 2: Featured metric blocks (with a friendly Next Tool card when only 1 block exists) */}
       {featuredTiles.length > 0 && (
         <div
           className={cn(
             "grid gap-4",
-            featuredTiles.length === 1 && "grid-cols-1 max-w-md",
+            featuredTiles.length === 1 && "grid-cols-1 md:grid-cols-2",
             featuredTiles.length === 2 && "grid-cols-1 sm:grid-cols-2",
             featuredTiles.length >= 3 && "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
           )}
@@ -528,6 +585,31 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
               </div>
             </div>
           ))}
+
+          {featuredTiles.length === 1 && (
+            <div className="p-6 sm:p-7 min-w-0 rounded-[30px_68px_30px_30px] border border-[#D8CEB0] bg-[#E7DFBF] text-[#1F2B1C] flex flex-col justify-between gap-4">
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#4F554D]">
+                  Next tool
+                </span>
+                <h2 style={serifFont} className="text-2xl font-bold text-[#1F2B1C]">
+                  {nextTool.title}
+                </h2>
+                <p className="text-sm text-[#353B34] leading-relaxed">
+                  {nextTool.description}
+                </p>
+              </div>
+              <div>
+                <Link
+                  to={nextTool.to}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#2F4A2C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#253B22] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F2B1C] transition-colors no-underline"
+                >
+                  <span>{nextTool.cta}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </header>

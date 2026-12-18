@@ -275,6 +275,22 @@ const EnergyFuelChart: React.FC<EnergyFuelChartProps> = ({
                 className="w-full accent-[#3F63A8] cursor-pointer min-h-[36px]"
               />
 
+              {/* Tick marks and end labels */}
+              <div className="space-y-1">
+                <div className="flex justify-between px-1" aria-hidden="true">
+                  {ACTIVITY_LEVEL_OPTIONS.map((opt) => (
+                    <span
+                      key={opt.key}
+                      className="h-2 w-0.5 rounded-full bg-[#B8B29E]"
+                    />
+                  ))}
+                </div>
+                <div className="flex items-center justify-between text-[11px] font-medium text-[#5E645A]">
+                  <span>Mostly sitting</span>
+                  <span>Extra active</span>
+                </div>
+              </div>
+
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <output
                   htmlFor="energy-whatif-slider"

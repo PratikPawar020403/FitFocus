@@ -34,14 +34,19 @@ const HeartZonesChart: React.FC<HeartZonesChartProps> = ({
 
   if (!model.visible) return null;
 
-  const scaleMin = Math.min(
-    model.restingHR ?? model.zones[0].lower,
-    model.zones[0].lower
-  );
-  const scaleMax = Math.max(model.mhr, model.zones[model.zones.length - 1].upper);
-  const span = Math.max(1, scaleMax - scaleMin);
-  const toPct = (val: number) =>
-    Math.max(0, Math.min(100, ((val - scaleMin) / span) * 100));
+  const zoneMin = model.zones[0].lower;
+  const zoneMax = model.zones[model.zones.length - 1].upper;
+  const zoneSpan = Math.max(1, zoneMax - zoneMin);
+  const toZonePct = (val: number) =>
+    Math.max(0, Math.min(100, ((val - zoneMin) / zoneSpan) * 100));
+
+  const clampedTargetLeft = model.targetRange
+    ? toZonePct(model.targetRange.lower)
+    : 0;
+  const clampedTargetRight = model.targetRange
+    ? toZonePct(model.targetRange.upper)
+    : 0;
+  const clampedTargetWidth = Math.max(0, clampedTargetRight - clampedTargetLeft);
 
   return (
     <div className="space-y-4">
@@ -147,47 +152,47 @@ const HeartZonesChart: React.FC<HeartZonesChartProps> = ({
               <span>Max {model.mhr} bpm (Tanaka) ▼</span>
             </div>
 
-            {/* Five horizontal zones */}
-            <div className="grid grid-cols-1 sm:grid-cols-5 gap-1.5">
+            {/* Five horizontal zones (proportional bpm widths on sm+, stacked cleanly on 375px) */}
+            <div className="flex flex-col sm:flex-row gap-1.5 sm:gap-0.5">
               {model.zones.map((zone, idx) => (
                 <div
                   key={zone.id}
                   tabIndex={0}
                   aria-label={`${zone.label}: ${zone.lower} to ${zone.upper} bpm (${zone.pctLabel})`}
+                  style={{
+                    flexGrow: Math.max(1, zone.upper - zone.lower),
+                    flexBasis: 0,
+                  }}
                   className={cn(
-                    "rounded-xl px-3 py-2.5 flex sm:flex-col items-center sm:items-start justify-between gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]",
+                    "rounded-xl sm:rounded-lg px-3 py-2.5 sm:px-2.5 flex sm:flex-col items-center sm:items-start justify-between gap-1 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]",
                     ZONE_BG[idx]
                   )}
                 >
-                  <div className="text-xs font-bold leading-tight">
+                  <div className="text-xs font-bold leading-tight break-words">
                     {zone.label}
                   </div>
-                  <div className="text-xs font-semibold tabular-nums">
+                  <div className="text-[11px] sm:text-xs font-semibold tabular-nums whitespace-nowrap">
                     {zone.lower}–{zone.upper} bpm
                   </div>
                 </div>
               ))}
             </div>
 
-            {/* Existing Target Heart Rate card range overlay */}
+            {/* Existing Target Heart Rate card range overlay (clamped to zoneMin..zoneMax) */}
             {model.targetRange && (
               <div className="pt-1 space-y-1.5">
-                <div className="relative h-3 w-full rounded-full bg-[#EAE3CF]">
+                <div className="relative h-3 w-full rounded-full bg-[#EAE3CF] overflow-hidden">
                   <div
                     aria-hidden="true"
                     className="absolute inset-y-0 rounded-full bg-[#3F63A8] transition-all duration-300 motion-reduce:transition-none"
                     style={{
-                      left: `${toPct(model.targetRange.lower)}%`,
-                      width: `${Math.max(
-                        8,
-                        toPct(model.targetRange.upper) -
-                          toPct(model.targetRange.lower)
-                      )}%`,
+                      left: `${clampedTargetLeft}%`,
+                      width: `${Math.max(4, Math.min(100 - clampedTargetLeft, clampedTargetWidth))}%`,
                     }}
                   />
                 </div>
                 <p className="text-xs font-semibold text-[#223564] tabular-nums">
-                  Your target range: {model.targetRange.lower}–
+                  Your target range ({model.intensity}): {model.targetRange.lower}–
                   {model.targetRange.upper} bpm
                 </p>
               </div>

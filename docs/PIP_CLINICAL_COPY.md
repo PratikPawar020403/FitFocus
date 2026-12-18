@@ -67,5 +67,11 @@ All lines are selected dynamically in `src/utils/calculators/pipCopy.ts` from ex
   - Summary: `Your WHO waist ({waist} cm) vs half your height ({halfHeight} cm): {comparisonLabel}. Cut a string to your height and fold it in half — a common guide is for it to fit around your waist.`
 - **Energy What-If Slider (`EnergyFuelChart.tsx`):**
   - Label: `What if your activity changed?`
+  - End labels: `Mostly sitting` / `Extra active`
   - Sub-label: `Just playing, nothing is saved`
   - Reset button: `Reset`
+- **Heart Zones (`HeartZonesChart.tsx`) Target Overlay:**
+  - `Your target range ({moderate | vigorous}): {lower}–{upper} bpm` (synced with active Tanaka/Karvonen formula)
+- **Weight & Waist Scatter (`WeightWaistScatterChart.tsx`):**
+  - Chip status follows `clinicalConfig` (`"Worth a chat with a clinician"` only when `getBMIStatus` or `getWHtRStatus` returns `"risk"`, e.g. `WHtR >= 0.6`; `"Worth a peek"` for `BMI 26.1 / WHtR 0.526`).
+  - Region copy when both above: `Both sit above the usual range. Small, steady habits count, and checking in with a clinician can help if you'd like context.`
