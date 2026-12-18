@@ -5,7 +5,8 @@ import {
   EthnicityBackground,
 } from "./clinicalConfig";
 import { getBMIStatus } from "./bodyComposition";
-import { getTDEERange } from "./metabolism";
+import { calculateTDEE, getTDEERange } from "./metabolism";
+import { calculateKarvonenTHR, calculateMHR } from "./fitness";
 import { isUnder18Age } from "./safetyGuards";
 
 export interface ChartTableRow {
@@ -283,5 +284,258 @@ export function getEnergyFuelChartModel(input: {
     proteinStrip,
     summaryText,
     tableRows,
+  };
+}
+
+export type HeartZoneBand = {
+  id: string;
+  label: string;
+  pctLabel: string;
+  lower: number;
+  upper: number;
+};
+
+export interface HeartZonesChartModel {
+  visible: boolean;
+  mhr: number;
+  restingHR?: number;
+  karvonenAvailable: boolean;
+  method: "tanaka" | "karvonen";
+  zones: HeartZoneBand[];
+  targetRange?: { lower: number; upper: number };
+  summaryText: string;
+  tableRows: ChartTableRow[];
+}
+
+const HEART_ZONE_BANDS: Array<{
+  id: string;
+  label: string;
+  tanakaLower: number;
+  tanakaUpper: number;
+  karvonenLower: number;
+  karvonenUpper: number;
+}> = [
+  { id: "z1", label: "Easy stroll", tanakaLower: 50, tanakaUpper: 60, karvonenLower: 40, karvonenUpper: 50 },
+  { id: "z2", label: "Chat-pace walk", tanakaLower: 60, tanakaUpper: 70, karvonenLower: 50, karvonenUpper: 60 },
+  { id: "z3", label: "Steady effort", tanakaLower: 70, tanakaUpper: 80, karvonenLower: 60, karvonenUpper: 70 },
+  { id: "z4", label: "Hard effort", tanakaLower: 80, tanakaUpper: 90, karvonenLower: 70, karvonenUpper: 85 },
+  { id: "z5", label: "All out", tanakaLower: 90, tanakaUpper: 100, karvonenLower: 85, karvonenUpper: 100 },
+];
+
+export function getHeartZonesChartModel(input: {
+  age?: number;
+  restingHR?: number;
+  targetHeartRate?: { lower: number; upper: number };
+  method?: "tanaka" | "karvonen";
+}): HeartZonesChartModel {
+  const { age, restingHR, targetHeartRate, method = "tanaka" } = input;
+
+  if (typeof age !== "number" || age <= 0) {
+    return {
+      visible: false,
+      mhr: 0,
+      karvonenAvailable: false,
+      method: "tanaka",
+      zones: [],
+      summaryText: "",
+      tableRows: [],
+    };
+  }
+
+  const mhr = Math.round(calculateMHR(age));
+  const karvonenAvailable =
+    typeof restingHR === "number" && restingHR > 0 && restingHR < mhr;
+  const activeMethod: "tanaka" | "karvonen" =
+    method === "karvonen" && karvonenAvailable ? "karvonen" : "tanaka";
+
+  const zones: HeartZoneBand[] = HEART_ZONE_BANDS.map((band) => {
+    if (activeMethod === "karvonen" && typeof restingHR === "number") {
+      const z = calculateKarvonenTHR({
+        age,
+        restingHR,
+        intensity: { lower: band.karvonenLower, upper: band.karvonenUpper },
+      });
+      return {
+        id: band.id,
+        label: band.label,
+        pctLabel: `${band.karvonenLower}–${band.karvonenUpper}% HRR`,
+        lower: z.lower,
+        upper: z.upper,
+      };
+    }
+
+    return {
+      id: band.id,
+      label: band.label,
+      pctLabel: `${band.tanakaLower}–${band.tanakaUpper}% MHR`,
+      lower: Math.round((mhr * band.tanakaLower) / 100),
+      upper: Math.round((mhr * band.tanakaUpper) / 100),
+    };
+  });
+
+  const methodLabel =
+    activeMethod === "karvonen"
+      ? "Karvonen (Heart Rate Reserve)"
+      : "Tanaka (% of Max HR)";
+  const targetNote = targetHeartRate
+    ? ` Your target range is ${targetHeartRate.lower}–${targetHeartRate.upper} bpm.`
+    : "";
+  const restingNote =
+    typeof restingHR === "number" && restingHR > 0
+      ? ` Resting HR: ${Math.round(restingHR)} bpm.`
+      : "";
+
+  const summaryText = `Estimated max heart rate is ${mhr} bpm using Tanaka (208 − 0.7 × age), shown with ${methodLabel}.${restingNote}${targetNote}`;
+
+  const tableRows: ChartTableRow[] = zones.map((z) => ({
+    label: z.label,
+    value: `${z.lower}–${z.upper} bpm`,
+    note: z.pctLabel,
+  }));
+
+  if (targetHeartRate) {
+    tableRows.push({
+      label: "Your target range",
+      value: `${targetHeartRate.lower}–${targetHeartRate.upper} bpm`,
+      note: "Matches your Dashboard target zone card",
+    });
+  }
+
+  return {
+    visible: true,
+    mhr,
+    restingHR: typeof restingHR === "number" && restingHR > 0 ? Math.round(restingHR) : undefined,
+    karvonenAvailable,
+    method: activeMethod,
+    zones,
+    targetRange: targetHeartRate,
+    summaryText,
+    tableRows,
+  };
+}
+
+export interface StringTestChartModel {
+  hasData: boolean;
+  waistCm: number;
+  heightCm: number;
+  halfHeightCm: number;
+  diffCm: number;
+  comparisonLabel: string;
+  summaryText: string;
+  tableRows: ChartTableRow[];
+}
+
+export function getStringTestChartModel(input: {
+  waistWho?: number;
+  heightCm?: number;
+}): StringTestChartModel {
+  const { waistWho, heightCm } = input;
+
+  if (
+    typeof waistWho !== "number" ||
+    waistWho <= 0 ||
+    typeof heightCm !== "number" ||
+    heightCm <= 0
+  ) {
+    return {
+      hasData: false,
+      waistCm: 0,
+      heightCm: 0,
+      halfHeightCm: 0,
+      diffCm: 0,
+      comparisonLabel: "",
+      summaryText:
+        "Add your waist and height in Waist Ratios to see the string test.",
+      tableRows: [],
+    };
+  }
+
+  const halfHeightCm = Math.round((heightCm / 2) * 10) / 10;
+  const diffCm = Math.round((waistWho - halfHeightCm) * 10) / 10;
+  const absDiff = Math.abs(diffCm);
+
+  const comparisonLabel =
+    diffCm === 0
+      ? "Matches half your height"
+      : diffCm > 0
+        ? `${absDiff.toFixed(1)} cm over half height`
+        : `${absDiff.toFixed(1)} cm under half height`;
+
+  const summaryText = `Your WHO waist (${waistWho.toFixed(1)} cm) vs half your height (${halfHeightCm.toFixed(1)} cm): ${comparisonLabel.toLowerCase()}. Cut a string to your height and fold it in half — a common guide is for it to fit around your waist.`;
+
+  const tableRows: ChartTableRow[] = [
+    { label: "Half of your height", value: `${halfHeightCm.toFixed(1)} cm` },
+    { label: "Your waist (WHO)", value: `${waistWho.toFixed(1)} cm` },
+    { label: "Difference", value: comparisonLabel, note: "Informational guide only" },
+  ];
+
+  return {
+    hasData: true,
+    waistCm: Math.round(waistWho * 10) / 10,
+    heightCm: Math.round(heightCm * 10) / 10,
+    halfHeightCm,
+    diffCm,
+    comparisonLabel,
+    summaryText,
+    tableRows,
+  };
+}
+
+export type ActivityLevelKey = keyof typeof CLINICAL_THRESHOLDS.tdee.activityMultipliers;
+
+export const ACTIVITY_LEVEL_OPTIONS: Array<{
+  key: ActivityLevelKey;
+  label: string;
+  multiplier: number;
+}> = [
+  { key: "sedentary", label: "Mostly sitting", multiplier: CLINICAL_THRESHOLDS.tdee.activityMultipliers.sedentary },
+  { key: "light", label: "Lightly active", multiplier: CLINICAL_THRESHOLDS.tdee.activityMultipliers.light },
+  { key: "moderate", label: "Moderately active", multiplier: CLINICAL_THRESHOLDS.tdee.activityMultipliers.moderate },
+  { key: "active", label: "Very active", multiplier: CLINICAL_THRESHOLDS.tdee.activityMultipliers.active },
+  { key: "very-active", label: "Extra active", multiplier: CLINICAL_THRESHOLDS.tdee.activityMultipliers["very-active"] },
+];
+
+export function getEnergyWhatIfModel(input: {
+  bmr?: number;
+  activityLevel?: ActivityLevelKey;
+  previewLevel?: ActivityLevelKey;
+}) {
+  const savedLevel: ActivityLevelKey = input.activityLevel ?? "moderate";
+  const activeLevel: ActivityLevelKey = input.previewLevel ?? savedLevel;
+  const option =
+    ACTIVITY_LEVEL_OPTIONS.find((o) => o.key === activeLevel) ??
+    ACTIVITY_LEVEL_OPTIONS[2];
+
+  if (typeof input.bmr !== "number" || input.bmr <= 0) {
+    return {
+      hasData: false,
+      savedLevel,
+      activeLevel,
+      label: option.label,
+      totalKcal: 0,
+      restingKcal: 0,
+      movementKcal: 0,
+      tdeeRange: { min: 0, max: 0 },
+      isModified: activeLevel !== savedLevel,
+    };
+  }
+
+  const restingKcal = Math.round(input.bmr);
+  const totalKcal = Math.round(
+    calculateTDEE({ bmr: input.bmr, activityLevel: activeLevel })
+  );
+  const movementKcal = Math.max(0, totalKcal - restingKcal);
+  const tdeeRange = getTDEERange(totalKcal);
+
+  return {
+    hasData: true,
+    savedLevel,
+    activeLevel,
+    label: option.label,
+    totalKcal,
+    restingKcal,
+    movementKcal,
+    tdeeRange,
+    isModified: activeLevel !== savedLevel,
   };
 }

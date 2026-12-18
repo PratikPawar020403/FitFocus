@@ -35,6 +35,9 @@ import { doesBodyFatBandStraddle } from "@/utils/calculators/bodyComposition";
 import { getWHRStatus } from "@/utils/calculators/waistRatios/whr";
 import {
   getEnergyFuelChartModel,
+  getEnergyWhatIfModel,
+  getHeartZonesChartModel,
+  getStringTestChartModel,
   getWeightAndWaistChartModel,
 } from "@/utils/calculators/chartSummaries";
 import { getTipsForMetrics } from "@/hooks/useTips";
@@ -502,5 +505,64 @@ describe("FitFocus Formula Verification", () => {
     expect(getLifestylePipLine({ waterIntake: 2.3 })?.body).toBe(
       PIP_LIFESTYLE_LINES.trackedOnly
     );
+  });
+
+  it("Phase C charts: Heart Zones guards, String Test equality, and Energy slider reset", () => {
+    // Heart Zones: missing age hides chart
+    expect(getHeartZonesChartModel({ restingHR: 70 }).visible).toBe(false);
+
+    // Heart Zones: restingHR >= mhr disables Karvonen toggle & stays on Tanaka
+    const mhrAt30 = Math.round(calculateMHR(30)); // 187
+    const oddRhr = getHeartZonesChartModel({
+      age: 30,
+      restingHR: mhrAt30,
+      method: "karvonen",
+    });
+    expect(oddRhr.visible).toBe(true);
+    expect(oddRhr.karvonenAvailable).toBe(false);
+    expect(oddRhr.method).toBe("tanaka");
+
+    // Valid Karvonen + targetRange preserved
+    const validHr = getHeartZonesChartModel({
+      age: 29,
+      restingHR: 70,
+      targetHeartRate: { lower: 132, upper: 160 },
+      method: "karvonen",
+    });
+    expect(validHr.visible).toBe(true);
+    expect(validHr.karvonenAvailable).toBe(true);
+    expect(validHr.method).toBe("karvonen");
+    expect(validHr.zones).toHaveLength(5);
+    expect(validHr.targetRange).toEqual({ lower: 132, upper: 160 });
+
+    // String test: waist === half height -> diffCm === 0
+    const equalString = getStringTestChartModel({ waistWho: 85, heightCm: 170 });
+    expect(equalString.hasData).toBe(true);
+    expect(equalString.halfHeightCm).toBe(85);
+    expect(equalString.diffCm).toBe(0);
+    expect(equalString.comparisonLabel).toBe("Matches half your height");
+
+    // String test: waist > half height
+    const overString = getStringTestChartModel({ waistWho: 99, heightCm: 170 });
+    expect(overString.diffCm).toBe(14);
+    expect(overString.comparisonLabel).toBe("14.0 cm over half height");
+
+    // Energy what-if slider & reset returning to saved activity level
+    const previewed = getEnergyWhatIfModel({
+      bmr: 1628,
+      activityLevel: "moderate",
+      previewLevel: "very-active",
+    });
+    expect(previewed.isModified).toBe(true);
+    expect(previewed.totalKcal).toBe(Math.round(1628 * 1.9));
+
+    const reset = getEnergyWhatIfModel({
+      bmr: 1628,
+      activityLevel: "moderate",
+      previewLevel: previewed.savedLevel,
+    });
+    expect(reset.isModified).toBe(false);
+    expect(reset.activeLevel).toBe("moderate");
+    expect(reset.totalKcal).toBe(Math.round(1628 * 1.55));
   });
 });

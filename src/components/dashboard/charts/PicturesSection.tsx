@@ -2,9 +2,15 @@ import React, { useState } from "react";
 import { UserMetrics } from "@/utils/storage";
 import { EthnicityBackground } from "@/utils/calculators/clinicalConfig";
 import { isLowWeightOrLowFat } from "@/utils/calculators/safetyGuards";
+import {
+  ActivityLevelKey,
+  getHeartZonesChartModel,
+} from "@/utils/calculators/chartSummaries";
 import { cn } from "@/lib/utils";
 import WeightWaistScatterChart from "./WeightWaistScatterChart";
+import StringTestChart from "./StringTestChart";
 import EnergyFuelChart from "./EnergyFuelChart";
+import HeartZonesChart from "./HeartZonesChart";
 
 interface PicturesSectionProps {
   metrics: UserMetrics;
@@ -15,6 +21,8 @@ interface PicturesSectionProps {
     adultConfirmed?: boolean;
     ethnicityBackground?: EthnicityBackground;
     height?: number;
+    waistWho?: number;
+    activityLevel?: ActivityLevelKey;
   };
 }
 
@@ -23,13 +31,27 @@ const serifFont = {
 };
 
 const PicturesSection: React.FC<PicturesSectionProps> = ({ metrics, profile }) => {
-  const [activeTab, setActiveTab] = useState<"body" | "energy">("body");
+  const [activeTab, setActiveTab] = useState<"body" | "heart" | "energy">("body");
   const lowWeightOrFat = isLowWeightOrLowFat(metrics, profile);
 
-  const tabs: Array<{ id: "body" | "energy"; label: string }> = [
+  const hasHeartInputs = Boolean(
+    metrics.mhr || metrics.restingHeartRate || metrics.targetHeartRate
+  );
+  const heartModel = getHeartZonesChartModel({
+    age: profile.age,
+    restingHR: metrics.restingHeartRate,
+    targetHeartRate: metrics.targetHeartRate,
+  });
+  const showHeartTab = hasHeartInputs && heartModel.visible;
+
+  const tabs: Array<{ id: "body" | "heart" | "energy"; label: string }> = [
     { id: "body", label: "Body" },
+    ...(showHeartTab ? [{ id: "heart" as const, label: "Heart" }] : []),
     { id: "energy", label: "Energy and fuel" },
   ];
+
+  const resolvedTab =
+    activeTab === "heart" && !showHeartTab ? "body" : activeTab;
 
   return (
     <section
@@ -60,7 +82,7 @@ const PicturesSection: React.FC<PicturesSectionProps> = ({ metrics, profile }) =
           className="flex items-center gap-1.5 overflow-x-auto rounded-full bg-[#EFEAD8] p-1 max-w-full"
         >
           {tabs.map((tab) => {
-            const selected = activeTab === tab.id;
+            const selected = resolvedTab === tab.id;
             return (
               <button
                 key={tab.id}
@@ -83,20 +105,33 @@ const PicturesSection: React.FC<PicturesSectionProps> = ({ metrics, profile }) =
       </div>
 
       <div className="relative">
-        {activeTab === "body" ? (
-          <WeightWaistScatterChart
-            bmi={metrics.bmi}
-            whtr={metrics.whtr}
-            heightCm={profile.height}
+        {resolvedTab === "body" ? (
+          <div className="space-y-6">
+            <WeightWaistScatterChart
+              bmi={metrics.bmi}
+              whtr={metrics.whtr}
+              heightCm={profile.height}
+              age={profile.age}
+              isUnder18={profile.isUnder18}
+              adultConfirmed={profile.adultConfirmed}
+              ethnicityBackground={profile.ethnicityBackground}
+            />
+            <StringTestChart
+              waistWho={profile.waistWho}
+              heightCm={profile.height}
+            />
+          </div>
+        ) : resolvedTab === "heart" ? (
+          <HeartZonesChart
             age={profile.age}
-            isUnder18={profile.isUnder18}
-            adultConfirmed={profile.adultConfirmed}
-            ethnicityBackground={profile.ethnicityBackground}
+            restingHR={metrics.restingHeartRate}
+            targetHeartRate={metrics.targetHeartRate}
           />
         ) : (
           <EnergyFuelChart
             bmr={metrics.bmr}
             tdee={metrics.tdee}
+            activityLevel={profile.activityLevel}
             proteinRange={metrics.proteinRange}
             lowWeightOrFat={lowWeightOrFat}
           />

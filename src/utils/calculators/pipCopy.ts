@@ -24,23 +24,23 @@ export type PipLineResult = {
 
 export const PIP_HERO_LINES = {
   under18OrUnconfirmed:
-    "These adult reference ranges aren't tuned for under-18s yet. Take them lightly and check in with a parent, guardian, or clinician if you have questions.",
+    "These adult ranges aren't tuned for under-18s yet — take them lightly and check with a clinician if needed.",
   lowWeight:
-    "There's no need to push these numbers lower. If your weight or body fat sits below the usual range unexpectedly, a gentle chat with a clinician can help.",
+    "There's no need to push these numbers lower. If this is unexpected, a gentle chat with a clinician can help.",
   mixedWithClinicianChat:
-    "Some of your numbers sit in the usual range, while one or two are worth a chat with a clinician. Bring these along next time you check in — estimates are just a starting point.",
+    "Some numbers sit in the usual range, while one or two are worth a chat with a clinician. Estimates are just a starting point.",
   allClinicianChat:
-    "A few of your recorded numbers sit outside the usual range and may be worth a chat with a clinician. Estimates are only a snapshot, so context always comes first.",
+    "A few recorded numbers sit outside the usual range and may be worth a clinician chat. Context always comes first.",
   bmiUsualWaistPeek:
-    "Your weight sits in the usual range for your height, while your waist measurement is worth a peek. Checking both together gives a fuller picture than weight alone.",
+    "Your weight sits in the usual range for your height, while your waist is worth a peek. Checking both gives a fuller picture.",
   bmiPeekWaistUsual:
-    "Your waist sits in the usual range even though BMI is a little higher. Muscle mass or a larger frame can nudge BMI up on its own.",
+    "Your waist sits in the usual range even though BMI is a little higher. Muscle or frame size can nudge BMI up.",
   steadyAndPeek:
-    "Most of your recorded numbers look steady, with one or two worth getting curious about. Small, everyday habits usually matter more than any single reading.",
+    "Most of your numbers look steady, with one or two worth getting curious about. Everyday habits matter most.",
   allUsual:
-    "The numbers you've recorded so far sit right in their usual ranges. Keep doing what feels sustainable — numbers are here to inform, never to grade you.",
+    "Your recorded numbers sit right in their usual ranges. Keep doing what feels sustainable — these are guides, not grades.",
   trackedOnly:
-    "These estimates give you a calm snapshot to explore at your own pace. Add a couple more tools whenever you're curious.",
+    "These estimates give you a calm snapshot to explore at your own pace. Add more tools whenever you're curious.",
 } as const;
 
 export const PIP_CARDIO_LINES = {

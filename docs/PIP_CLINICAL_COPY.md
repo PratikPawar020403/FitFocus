@@ -8,15 +8,15 @@ All lines are selected dynamically in `src/utils/calculators/pipCopy.ts` from ex
 
 | Condition | Line |
 |---|---|
-| Under 18 (`isUnder18` or `age < 18`) | These adult reference ranges aren't tuned for under-18s yet. Take them lightly and check in with a parent, guardian, or clinician if you have questions. |
-| Low-weight / low-fat guard (`isLowWeightOrLowFat`) | There's no need to push these numbers lower. If your weight or body fat sits below the usual range unexpectedly, a gentle chat with a clinician can help. |
-| Any `"risk"` status + at least one `"optimal"` status | Some of your numbers sit in the usual range, while one or two are worth a chat with a clinician. Bring these along next time you check in — estimates are just a starting point. |
-| Any `"risk"` status (no `"optimal"` statuses) | A few of your recorded numbers sit outside the usual range and may be worth a chat with a clinician. Estimates are only a snapshot, so context always comes first. |
-| BMI `"optimal"` & WHtR not `"optimal"` | Your weight sits in the usual range for your height, while your waist measurement is worth a peek. Checking both together gives a fuller picture than weight alone. |
-| BMI not `"optimal"` & WHtR `"optimal"` | Your waist sits in the usual range even though BMI is a little higher. Muscle mass or a larger frame can nudge BMI up on its own. |
-| Any `"warning"` status (no `"risk"`) | Most of your recorded numbers look steady, with one or two worth getting curious about. Small, everyday habits usually matter more than any single reading. |
-| All banded metrics `"optimal"` | The numbers you've recorded so far sit right in their usual ranges. Keep doing what feels sustainable — numbers are here to inform, never to grade you. |
-| Only `"neutral"` / tracked metrics | These estimates give you a calm snapshot to explore at your own pace. Add a couple more tools whenever you're curious. |
+| Under 18 (`isUnder18` or `age < 18`) | These adult ranges aren't tuned for under-18s yet — take them lightly and check with a clinician if needed. |
+| Low-weight / low-fat guard (`isLowWeightOrLowFat`) | There's no need to push these numbers lower. If this is unexpected, a gentle chat with a clinician can help. |
+| Any `"risk"` status + at least one `"optimal"` status | Some numbers sit in the usual range, while one or two are worth a chat with a clinician. Estimates are just a starting point. |
+| Any `"risk"` status (no `"optimal"` statuses) | A few recorded numbers sit outside the usual range and may be worth a clinician chat. Context always comes first. |
+| BMI `"optimal"` & WHtR not `"optimal"` | Your weight sits in the usual range for your height, while your waist is worth a peek. Checking both gives a fuller picture. |
+| BMI not `"optimal"` & WHtR `"optimal"` | Your waist sits in the usual range even though BMI is a little higher. Muscle or frame size can nudge BMI up. |
+| Any `"warning"` status (no `"risk"`) | Most of your numbers look steady, with one or two worth getting curious about. Everyday habits matter most. |
+| All banded metrics `"optimal"` | Your recorded numbers sit right in their usual ranges. Keep doing what feels sustainable — these are guides, not grades. |
+| Only `"neutral"` / tracked metrics | These estimates give you a calm snapshot to explore at your own pace. Add more tools whenever you're curious. |
 
 ---
 
@@ -50,3 +50,22 @@ All lines are selected dynamically in `src/utils/calculators/pipCopy.ts` from ex
 | Sleep efficiency `< 85%` (`!== "optimal"`) | Your sleep efficiency is a little below the 85% mark, which can happen when time in bed includes restless patches. A steady wind-down routine can help. |
 | Steps or Sleep `"optimal"` (other absent) | Your recorded daily habits look steady and supportive. Small, repeatable routines matter far more than chasing a perfect score. |
 | Only Water and/or IPF GL (`"neutral"` / tracked) | Hydration and strength scores are tracked here as personal reference points rather than health verdicts. Keep what helps you feel good. |
+
+---
+
+## 5. Phase C Chart Copy (`src/utils/calculators/chartSummaries.ts` & chart components)
+
+- **Hero radar key:** `Dark band = usual range`
+- **1-metric cobalt block prompt:** `Add 2 more tools (like Waist Ratios, Heart Rate, or Sleep) to unlock your shape radar.`
+- **Heart Zones (`HeartZonesChart.tsx`):**
+  - Title & question: `Heart zones` / `How does effort step up from an easy stroll to all-out?`
+  - Effort labels (non-judgmental): `Easy stroll`, `Chat-pace walk`, `Steady effort`, `Hard effort`, `All out`
+  - Target overlay label: `Your target range`
+  - Summary: `Estimated max heart rate is {mhr} bpm using Tanaka (208 − 0.7 × age), shown with {Tanaka (% of Max HR) | Karvonen (Heart Rate Reserve)}.`
+- **String Test (`StringTestChart.tsx`):**
+  - Title & question: `The string test` / `How does your waist compare with half of your height?`
+  - Summary: `Your WHO waist ({waist} cm) vs half your height ({halfHeight} cm): {comparisonLabel}. Cut a string to your height and fold it in half — a common guide is for it to fit around your waist.`
+- **Energy What-If Slider (`EnergyFuelChart.tsx`):**
+  - Label: `What if your activity changed?`
+  - Sub-label: `Just playing, nothing is saved`
+  - Reset button: `Reset`

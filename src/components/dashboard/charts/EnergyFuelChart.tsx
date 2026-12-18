@@ -1,11 +1,17 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Table2 } from "lucide-react";
-import { getEnergyFuelChartModel } from "@/utils/calculators/chartSummaries";
+import { ArrowRight, RotateCcw, Table2 } from "lucide-react";
+import {
+  ACTIVITY_LEVEL_OPTIONS,
+  ActivityLevelKey,
+  getEnergyFuelChartModel,
+  getEnergyWhatIfModel,
+} from "@/utils/calculators/chartSummaries";
 
 interface EnergyFuelChartProps {
   bmr?: number;
   tdee?: number;
+  activityLevel?: ActivityLevelKey;
   proteinRange?: { min: number; max: number; goal: string };
   lowWeightOrFat: boolean;
 }
@@ -17,11 +23,34 @@ const serifFont = {
 const EnergyFuelChart: React.FC<EnergyFuelChartProps> = ({
   bmr,
   tdee,
+  activityLevel = "moderate",
   proteinRange,
   lowWeightOrFat,
 }) => {
   const [showTable, setShowTable] = useState(false);
-  const model = getEnergyFuelChartModel({ bmr, tdee, proteinRange });
+  const [previewLevel, setPreviewLevel] = useState<ActivityLevelKey>(activityLevel);
+
+  useEffect(() => {
+    setPreviewLevel(activityLevel);
+  }, [activityLevel]);
+
+  const whatIf = getEnergyWhatIfModel({
+    bmr,
+    activityLevel,
+    previewLevel,
+  });
+
+  const activeBmr = bmr;
+  const activeTdee = whatIf.hasData && whatIf.isModified ? whatIf.totalKcal : tdee;
+  const model = getEnergyFuelChartModel({
+    bmr: activeBmr,
+    tdee: activeTdee,
+    proteinRange,
+  });
+  const sliderIndex = Math.max(
+    0,
+    ACTIVITY_LEVEL_OPTIONS.findIndex((o) => o.key === whatIf.activeLevel)
+  );
 
   return (
     <div className="space-y-4 text-left">
@@ -208,6 +237,58 @@ const EnergyFuelChart: React.FC<EnergyFuelChartProps> = ({
           <p className="text-xs sm:text-sm text-[#353B34] leading-relaxed">
             {model.summaryText}
           </p>
+
+          {whatIf.hasData && (
+            <div className="rounded-2xl border border-[#E4DEC9] bg-[#FAF5E4]/85 p-4 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label
+                  htmlFor="energy-whatif-slider"
+                  className="text-xs sm:text-sm font-semibold text-[#262A27]"
+                >
+                  What if your activity changed?
+                </label>
+                {whatIf.isModified && (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewLevel(whatIf.savedLevel)}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#D8D1BE] bg-[#FFFCF0] px-2.5 py-1 text-xs font-semibold text-[#223564] hover:bg-[#EFEAD8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]"
+                  >
+                    <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                    <span>Reset</span>
+                  </button>
+                )}
+              </div>
+
+              <input
+                id="energy-whatif-slider"
+                type="range"
+                min={0}
+                max={ACTIVITY_LEVEL_OPTIONS.length - 1}
+                step={1}
+                value={sliderIndex}
+                aria-valuetext={`${whatIf.label}: about ${whatIf.totalKcal.toLocaleString()} kcal a day`}
+                onChange={(e) => {
+                  const idx = Number(e.target.value);
+                  const next = ACTIVITY_LEVEL_OPTIONS[idx];
+                  if (next) setPreviewLevel(next.key);
+                }}
+                className="w-full accent-[#3F63A8] cursor-pointer min-h-[36px]"
+              />
+
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <output
+                  htmlFor="energy-whatif-slider"
+                  aria-live="polite"
+                  className="text-xs sm:text-sm font-bold text-[#223564] tabular-nums"
+                >
+                  {whatIf.label}: about {whatIf.totalKcal.toLocaleString()} kcal a day
+                </output>
+                <span className="text-[11px] text-[#5E645A]">
+                  Just playing, nothing is saved
+                </span>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

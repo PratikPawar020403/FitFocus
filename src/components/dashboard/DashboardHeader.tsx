@@ -198,11 +198,11 @@ const ShapeOfYouBlock: React.FC<{
       </div>
 
       {hasPolygon ? (
-        <svg
-          viewBox="0 0 400 310"
-          className="w-full max-w-[340px] mx-auto h-auto"
+      <svg
+          viewBox="0 0 400 320"
+          className="w-full max-w-[360px] mx-auto h-auto"
           role="img"
-          aria-label={`Shape overview across ${axes.length} recorded metrics: ${axes
+          aria-label={`Shape overview across ${axes.length} recorded metrics (dark inner band shows the usual range): ${axes
             .map((a) => `${a.label} ${a.display}`)
             .join(", ")}`}
         >
@@ -217,15 +217,15 @@ const ShapeOfYouBlock: React.FC<{
           />
           {axes.map((axis, i) => {
             const angle = (Math.PI * 2 * i) / axes.length - Math.PI / 2;
-            const lx = cx + Math.cos(angle) * (maxR + 22);
-            const ly = cy + Math.sin(angle) * (maxR + 20) + 4;
+            const lx = cx + Math.cos(angle) * (maxR + 24);
+            const ly = cy + Math.sin(angle) * (maxR + 22) + 4;
             return (
               <text
                 key={axis.label}
                 x={lx.toFixed(1)}
                 y={ly.toFixed(1)}
                 textAnchor="middle"
-                fontSize="12"
+                fontSize="13"
                 fontWeight="600"
                 fill="#FFFFFF"
               >
@@ -235,27 +235,36 @@ const ShapeOfYouBlock: React.FC<{
           })}
         </svg>
       ) : (
-        <div className="flex flex-wrap items-center gap-2.5 py-2">
-          {axes.length > 0 ? (
-            axes.map((a) => (
-              <div
-                key={a.label}
-                className="rounded-2xl bg-[#35548F] border border-white/20 px-4 py-2.5"
-              >
-                <div className="text-[11px] uppercase tracking-[0.08em] text-[#DCE6FA]">
-                  {a.label}
+        <div className="space-y-3 py-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {axes.length > 0 &&
+              axes.map((a) => (
+                <div
+                  key={a.label}
+                  className="rounded-2xl bg-[#35548F] border border-white/20 px-4 py-2.5"
+                >
+                  <div className="text-[11px] uppercase tracking-[0.08em] text-[#DCE6FA]">
+                    {a.label}
+                  </div>
+                  <div style={serifFont} className="text-xl font-bold text-white">
+                    {a.display}
+                  </div>
                 </div>
-                <div style={serifFont} className="text-xl font-bold text-white">
-                  {a.display}
-                </div>
-              </div>
-            ))
-          ) : (
-            <p className="text-sm text-[#E3EAF7]">
-              Add more calculators to build your shape overview across body, heart, and daily habits.
-            </p>
-          )}
+              ))}
+          </div>
+          <p className="text-sm text-[#E3EAF7] leading-relaxed">
+            Add 2 more tools (like Waist Ratios, Heart Rate, or Sleep) to unlock your shape radar.
+          </p>
         </div>
+      )}
+      {hasPolygon && (
+        <p className="text-xs text-[#DCE6FA] flex items-center gap-2">
+          <span
+            className="inline-block h-2.5 w-2.5 rounded-sm bg-[#5578BC] border border-white/40 shrink-0"
+            aria-hidden="true"
+          />
+          <span>Dark band = usual range</span>
+        </p>
       )}
     </div>
   );
@@ -469,7 +478,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
         <div
           className={cn(
             "grid gap-4",
-            featuredTiles.length === 1 && "grid-cols-1",
+            featuredTiles.length === 1 && "grid-cols-1 max-w-md",
             featuredTiles.length === 2 && "grid-cols-1 sm:grid-cols-2",
             featuredTiles.length >= 3 && "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
           )}
