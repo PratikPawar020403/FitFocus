@@ -19,6 +19,7 @@ const CardiovascularMetrics: React.FC<CardiovascularMetricsProps> = ({
       {Boolean(metrics.restingHeartRate) &&
         metrics.restingHeartRate !== undefined && (
           <MetricCard
+            metricId="rhr"
             title="RHR"
             value={metrics.restingHeartRate}
             icon={HeartPulse}
@@ -41,6 +42,7 @@ const CardiovascularMetrics: React.FC<CardiovascularMetricsProps> = ({
 
       {Boolean(metrics.mhr) && metrics.mhr !== undefined && (
         <MetricCard
+          metricId="mhr"
           title="MHR"
           value={metrics.mhr}
           icon={Heart}
@@ -55,6 +57,7 @@ const CardiovascularMetrics: React.FC<CardiovascularMetricsProps> = ({
 
       {Boolean(metrics.targetHeartRate) && metrics.targetHeartRate && (
         <MetricCard
+          metricId="thr"
           title="THR Zone"
           value={`${metrics.targetHeartRate.lower}-${metrics.targetHeartRate.upper}`}
           icon={Clock}
@@ -68,6 +71,7 @@ const CardiovascularMetrics: React.FC<CardiovascularMetricsProps> = ({
 
       {Boolean(metrics.bloodPressure) && metrics.bloodPressure && (
         <MetricCard
+          metricId="blood-pressure"
           title="Blood Pressure"
           value={`${metrics.bloodPressure.systolic}/${metrics.bloodPressure.diastolic}`}
           icon={HeartPulse}
@@ -87,6 +91,7 @@ const CardiovascularMetrics: React.FC<CardiovascularMetricsProps> = ({
 
       {Boolean(metrics.vo2max) && metrics.vo2max !== undefined && (
         <MetricCard
+          metricId="vo2max"
           title="VO₂max (est.)"
           value={metrics.vo2max}
           icon={Wind}

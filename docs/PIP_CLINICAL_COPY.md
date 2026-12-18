@@ -96,3 +96,32 @@ All lines are selected dynamically in `src/utils/calculators/pipCopy.ts` from ex
   - `±4% band`: `Tape-based estimates typically sit within about 4 percentage points of lab scans.`
   - `sleep efficiency`: `The percentage of your total time in bed that you actually spend asleep.`
   - `250 mL glasses`: `One standard metric drinking glass (about 8.5 fl oz), used here as an everyday visual.`
+
+---
+
+## 7. Phase F Expandable Card Explainers (`src/data/metricExplainers.ts`)
+
+All 20 Dashboard `MetricCard`s read their expanded explainer copy from `getMetricExplainer(id, ctx)`. Ranges come directly from `CLINICAL_THRESHOLDS` / `getBodyFatAgeBand`, and metrics without clinical bands are marked **Informational only** or **Personal estimate**.
+
+| Metric ID | Usual Range / Estimate Label | Pip Line | Review Flag |
+|---|---|---|---|
+| `bmi` | `18.5–25` (standard) / `18.5–23` (adjusted by background) | A quick weight-to-height ratio — it can't tell muscle from fat on its own. | — |
+| `body-fat` | Age & sex band (`±4%` estimate band) | Tape estimates carry about a ±4% wiggle room compared with lab scans. | — |
+| `rfm` | Age & sex band (`±4%` estimate band) | Uses just height and waist — handy to compare alongside the Navy estimate. | — |
+| `whr` | `≤ 0.90` (men) / `≤ 0.85` (women) — WHO sex-specific reference | Looks at body shape balance rather than total weight. | — |
+| `whtr` | `0.4–0.5` (below the 0.5 boundary) | Think of the string test: a common guide is a waist under half your height. | — |
+| `absi` | Informational only (requires age- and sex-specific z-scores) | Tracked for curiosity only — no single cutoff applies without population norms. | — |
+| `bri` | Informational only (cutoffs vary across populations) | Another way to picture waist-to-height proportion — informational only. | — |
+| `rhr` | `60–80 bpm` in usual resting range (AHA general adult range `60–100 bpm`) | Morning readings taken under calm conditions are the easiest to compare day to day. | — |
+| `mhr` | Personal estimate (`±10–12 bpm` individual variation; no healthy cutoff) | Everyone's true ceiling differs a bit, so treat this as a rough guidepost. | — |
+| `thr` | Personal estimate (depends on age, method, and chosen effort) | The talk test during exercise is always a good companion to these numbers. | — |
+| `blood-pressure` | Below `120/80 mmHg` (AHA/ACC 2017 adult resting reference) | A single reading can wobble — calm, repeated morning averages give clearer context. | — |
+| `vo2max` | Personal estimate (uses estimated Max HR; wide individual uncertainty) | A rough ballpark only — lab testing is the only way to measure true VO₂max. | — |
+| `bmr` | Personal estimate (depends on weight, height, age, and sex) | Simply what your body uses to keep everything ticking before you even move. | — |
+| `tdee` | Personal estimate (`±10%` day-to-day variation) | Real days naturally wobble around this number — it's a starting guide, not a strict budget. | — |
+| `lean-mass` | Personal estimate (depends on body size and body fat estimate) | Includes muscle, bone, organs, and water — not just skeletal muscle. | — |
+| `protein` | Personal estimate (general adult RDA starts at `0.8 g/kg`; varies by age and training) | A flexible daily range rather than a number you need to hit to the gram. | **Flagged:** `howToMeasure` mentions `"higher ranges assume healthy kidneys"` — confirm wording with clinician. |
+| `water` | Personal estimate (no universal healthy cutoff; thirst and climate vary) | A friendly hydration guide — plain thirst and pale-yellow urine are helpful cues too. | — |
+| `steps` | `≥ 6,000` (`60+`) / `≥ 8,000` (under `60`) | Every extra 1,000 steps adds up — no need for all-or-nothing targets. | — |
+| `sleep` | `≥ 85%` of time in bed asleep | Pairs best with total sleep hours (most adults feel best around 7–9 hours). | — |
+| `ipf-gl` | Sport score, not a health metric | Purely a strength-sport comparison number — nothing to do with medical health. | — |

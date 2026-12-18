@@ -50,6 +50,8 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
     <>
       {Boolean(metrics.bmi) && metrics.bmi !== undefined && (
         <MetricCard
+          metricId="bmi"
+          explainerContext={profile}
           title="BMI"
           value={metrics.bmi}
           icon={Scale}
@@ -74,6 +76,8 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
         profile.gender &&
         bfBand && (
           <MetricCard
+            metricId="body-fat"
+            explainerContext={profile}
             title="Body Fat"
             value={metrics.bodyFatPercentage}
             icon={Activity}
@@ -112,6 +116,8 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
 
       {Boolean(metrics.rfm) && metrics.rfm !== undefined && (
         <MetricCard
+          metricId="rfm"
+          explainerContext={profile}
           title="RFM"
           value={metrics.rfm}
           icon={Activity}
@@ -149,6 +155,8 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
         metrics.whr !== undefined &&
         profile.gender && (
           <MetricCard
+            metricId="whr"
+            explainerContext={profile}
             title="WHR"
             value={metrics.whr}
             icon={Ruler}
@@ -174,6 +182,8 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
 
       {Boolean(metrics.whtr) && metrics.whtr !== undefined && (
         <MetricCard
+          metricId="whtr"
+          explainerContext={profile}
           title="WHtR"
           value={metrics.whtr}
           icon={Ruler}
@@ -195,6 +205,8 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
 
       {Boolean(metrics.absi) && metrics.absi !== undefined && (
         <MetricCard
+          metricId="absi"
+          explainerContext={profile}
           title="ABSI"
           value={metrics.absi}
           icon={Ruler}
@@ -209,6 +221,8 @@ const BodyCompositionMetrics: React.FC<BodyCompositionMetricsProps> = ({
 
       {Boolean(metrics.bri) && metrics.bri !== undefined && (
         <MetricCard
+          metricId="bri"
+          explainerContext={profile}
           title="BRI"
           value={metrics.bri}
           icon={Ruler}

@@ -111,6 +111,16 @@ const LifestyleChartsPanel: React.FC<LifestyleChartsPanelProps> = ({
                     strokeWidth="10"
                     strokeLinecap="round"
                   />
+                  {/* Filled progress trail up to the user's marker */}
+                  <path
+                    d="M 20 48 C 130 12, 210 12, 240 48 C 270 84, 350 84, 460 48"
+                    fill="none"
+                    stroke="#4967AC"
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                    pathLength={100}
+                    strokeDasharray={`${Math.max(1, stepsModel.progressPct)} 100`}
+                  />
                   {/* Target flag */}
                   <line
                     x1={pathX(targetPct)}

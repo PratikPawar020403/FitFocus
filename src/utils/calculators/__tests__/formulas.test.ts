@@ -34,6 +34,10 @@ import {
 import { doesBodyFatBandStraddle } from "@/utils/calculators/bodyComposition";
 import { getWHRStatus } from "@/utils/calculators/waistRatios/whr";
 import {
+  ALL_DASHBOARD_METRIC_IDS,
+  getMetricExplainer,
+} from "@/data/metricExplainers";
+import {
   getBodyFatTwoMethodsModel,
   getEnergyFuelChartModel,
   getEnergyWhatIfModel,
@@ -656,5 +660,30 @@ describe("FitFocus Formula Verification", () => {
     expect(water.glassMl).toBe(WATER_GLASS_ML);
     expect(water.glasses).toBe(9);
     expect(water.everydayLine).toContain("About 9 glasses of 250 mL");
+  });
+
+  it("Phase F metric explainers: every dashboard metric has a complete entry", () => {
+    expect(ALL_DASHBOARD_METRIC_IDS).toHaveLength(20);
+    for (const id of ALL_DASHBOARD_METRIC_IDS) {
+      const e = getMetricExplainer(id, {
+        gender: "male",
+        age: 30,
+        ethnicityBackground: "general",
+      });
+      expect(e.id).toBe(id);
+      expect(e.formulaPlain.length).toBeGreaterThan(10);
+      expect(e.usualRange.length).toBeGreaterThan(5);
+      expect(e.whatMovesIt.length).toBeGreaterThan(10);
+      expect(e.howToMeasure.length).toBeGreaterThan(10);
+      expect(e.pipLine.length).toBeGreaterThan(10);
+      expect(e.calculatorTo.startsWith("/calculators/")).toBe(true);
+    }
+
+    // Adjusted BMI background & senior steps target reflected dynamically
+    expect(
+      getMetricExplainer("bmi", { ethnicityBackground: "asian-middle-eastern-black" })
+        .usualRange
+    ).toContain("18.5–23");
+    expect(getMetricExplainer("steps", { age: 65 }).usualRange).toContain("6,000");
   });
 });

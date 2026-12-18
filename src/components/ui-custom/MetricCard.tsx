@@ -1,10 +1,18 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
+import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn, formatNumber, HealthStatus } from "@/lib/utils";
 import { CLINICAL_STATUS_META } from "@/utils/calculators/clinicalConfig";
 import {
+  DashboardMetricId,
+  getMetricExplainer,
+  MetricExplainerContext,
+} from "@/data/metricExplainers";
+import {
   AlertCircle,
+  ArrowRight,
   ArrowUpRight,
+  ChevronDown,
   CircleDot,
   Leaf,
   LucideIcon,
@@ -27,6 +35,8 @@ export interface MetricRange {
 }
 
 interface MetricCardProps {
+  metricId: DashboardMetricId;
+  explainerContext?: MetricExplainerContext;
   title: string;
   value: number | string;
   icon: LucideIcon;
@@ -105,6 +115,8 @@ const clampPercent = (val: number, min: number, max: number) => {
 };
 
 const MetricCard: React.FC<MetricCardProps> = ({
+  metricId,
+  explainerContext,
   title,
   value,
   icon: Icon,
@@ -127,6 +139,9 @@ const MetricCard: React.FC<MetricCardProps> = ({
     typeof value === "number" ? formatNumber(value, decimals) : value;
 
   const [settled, setSettled] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const panelId = useId();
+  const explainer = getMetricExplainer(metricId, explainerContext);
 
   useEffect(() => {
     if (!range) return;
@@ -167,22 +182,11 @@ const MetricCard: React.FC<MetricCardProps> = ({
         theme.border,
         onClick &&
           cn(
-            "cursor-pointer hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 hover:shadow-[0_12px_28px_rgba(45,42,30,0.09)]",
-            theme.hoverBorder,
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF5E4]",
-            theme.focusRing
+            "hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 hover:shadow-[0_12px_28px_rgba(45,42,30,0.09)]",
+            theme.hoverBorder
           ),
         className
       )}
-      onClick={onClick}
-      role={onClick ? "button" : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      onKeyDown={(e) => {
-        if (onClick && (e.key === "Enter" || e.key === " ")) {
-          e.preventDefault();
-          onClick();
-        }
-      }}
     >
       {/* Subtle warm paper grain */}
       <div
@@ -195,7 +199,24 @@ const MetricCard: React.FC<MetricCardProps> = ({
         }}
       />
 
-      <CardContent className="relative p-4 sm:p-5 flex flex-col justify-between h-full gap-3.5">
+      <CardContent className="relative p-4 sm:p-5 flex flex-col gap-3">
+        {/* Main clickable card body (opens calculator) — kept separate from the expand button */}
+        <div
+          onClick={onClick}
+          role={onClick ? "button" : undefined}
+          tabIndex={onClick ? 0 : undefined}
+          onKeyDown={(e) => {
+            if (onClick && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              onClick();
+            }
+          }}
+          className={cn(
+            "flex flex-col gap-3.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF5E4]",
+            onClick && "cursor-pointer",
+            theme.focusRing
+          )}
+        >
         {/* Top Row: Title + Pale organic icon blob */}
         <div className="flex items-start justify-between gap-2.5">
           <div className="min-w-0 pt-0.5">
@@ -323,6 +344,72 @@ const MetricCard: React.FC<MetricCardProps> = ({
             </div>
           </div>
         ) : null}
+        </div>
+
+        {/* Separate "More about this" toggle button (sibling to card body, never nested) */}
+        <div className="pt-2 border-t border-[#ECE6D4]/80">
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls={panelId}
+            onClick={() => setExpanded((v) => !v)}
+            className={cn(
+              "w-full flex items-center justify-between gap-2 rounded-lg px-1.5 py-1 text-xs font-semibold text-[#4F554D] hover:text-[#262A27] hover:bg-[#FAF5E4]/80 transition-colors focus-visible:outline-none focus-visible:ring-2",
+              theme.focusRing
+            )}
+          >
+            <span>More about this</span>
+            <ChevronDown
+              className={cn(
+                "h-3.5 w-3.5 shrink-0 transition-transform duration-200 motion-reduce:transition-none",
+                expanded && "rotate-180"
+              )}
+              aria-hidden="true"
+            />
+          </button>
+
+          <div
+            id={panelId}
+            hidden={!expanded}
+            className={cn(
+              "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
+              expanded ? "grid-rows-[1fr] opacity-100 mt-2.5" : "grid-rows-[0fr] opacity-0"
+            )}
+          >
+            <div className="overflow-hidden">
+              <div className="space-y-2 rounded-xl bg-[#FAF5E4]/85 border border-[#E4DEC9] p-3 text-xs leading-relaxed text-[#353B34]">
+                <p>
+                  <strong className="font-semibold text-[#262A27]">How it works:</strong>{" "}
+                  {explainer.formulaPlain}
+                </p>
+                <p>
+                  <strong className="font-semibold text-[#262A27]">Usual range:</strong>{" "}
+                  {explainer.usualRange}
+                </p>
+                <p>
+                  <strong className="font-semibold text-[#262A27]">What moves it:</strong>{" "}
+                  {explainer.whatMovesIt}
+                </p>
+                <p>
+                  <strong className="font-semibold text-[#262A27]">How to measure:</strong>{" "}
+                  {explainer.howToMeasure}
+                </p>
+                <p className="text-[#2F4A2C] font-medium">
+                  Pip: {explainer.pipLine}
+                </p>
+                <div className="pt-1">
+                  <Link
+                    to={explainer.calculatorTo}
+                    className="inline-flex items-center gap-1 font-semibold text-[#223564] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4967AC] rounded px-0.5"
+                  >
+                    <span>Open calculator</span>
+                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );

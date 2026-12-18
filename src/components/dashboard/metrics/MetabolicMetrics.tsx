@@ -16,6 +16,7 @@ const MetabolicMetrics: React.FC<MetabolicMetricsProps> = ({
     <>
       {Boolean(metrics.bmr) && metrics.bmr !== undefined && (
         <MetricCard
+          metricId="bmr"
           title="BMR"
           value={metrics.bmr}
           icon={Flame}
@@ -30,6 +31,7 @@ const MetabolicMetrics: React.FC<MetabolicMetricsProps> = ({
 
       {Boolean(metrics.tdee) && metrics.tdee !== undefined && (
         <MetricCard
+          metricId="tdee"
           title="TDEE"
           value={metrics.tdee}
           icon={Flame}
@@ -44,6 +46,7 @@ const MetabolicMetrics: React.FC<MetabolicMetricsProps> = ({
 
       {Boolean(metrics.lbm) && metrics.lbm !== undefined && (
         <MetricCard
+          metricId="lean-mass"
           title="Lean Mass"
           value={metrics.lbm}
           icon={Utensils}
@@ -58,6 +61,7 @@ const MetabolicMetrics: React.FC<MetabolicMetricsProps> = ({
 
       {Boolean(metrics.proteinRange) && metrics.proteinRange && (
         <MetricCard
+          metricId="protein"
           title="Protein Target"
           value={
             metrics.proteinRange.min === metrics.proteinRange.max

@@ -118,11 +118,11 @@ const BodyFatTwoMethodsChart: React.FC<BodyFatTwoMethodsChartProps> = ({
                   />
                 )}
 
-                {/* Uncertainty bands (±4%) */}
+                {/* Uncertainty bands (±4%, light outline-tinted so overlaps stay clean) */}
                 {model.rfm !== undefined && (
                   <div
                     aria-hidden="true"
-                    className="absolute inset-y-0 rounded-full bg-[#4967AC]/20"
+                    className="absolute inset-y-0 rounded-full bg-[#4967AC]/10 border border-dashed border-[#4967AC]/55"
                     style={{
                       left: `${bandStart(model.rfm)}%`,
                       width: `${Math.max(4, bandEnd(model.rfm) - bandStart(model.rfm))}%`,
@@ -132,7 +132,7 @@ const BodyFatTwoMethodsChart: React.FC<BodyFatTwoMethodsChartProps> = ({
                 {model.navy !== undefined && (
                   <div
                     aria-hidden="true"
-                    className="absolute inset-y-0 rounded-full bg-[#E5A92A]/30"
+                    className="absolute inset-y-0 rounded-full bg-[#E5A92A]/12 border border-dashed border-[#B8862D]/60"
                     style={{
                       left: `${bandStart(model.navy)}%`,
                       width: `${Math.max(4, bandEnd(model.navy) - bandStart(model.navy))}%`,
@@ -168,6 +168,15 @@ const BodyFatTwoMethodsChart: React.FC<BodyFatTwoMethodsChartProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#4F554D] tabular-nums">
               <span>{model.scaleMin}%</span>
               <div className="flex flex-wrap items-center gap-4 text-[#262A27] font-semibold">
+                {model.usualBand && (
+                  <span className="inline-flex items-center gap-1.5 font-medium text-[#2B4612]">
+                    <span
+                      className="inline-block h-3 w-4 rounded-sm bg-[#DCE8C4] border border-[#9EBA76]"
+                      aria-hidden="true"
+                    />
+                    <span>Usual range ({model.usualBand.low}–{model.usualBand.optimalMax}%)</span>
+                  </span>
+                )}
                 {model.rfm !== undefined && (
                   <span className="inline-flex items-center gap-1.5">
                     <span

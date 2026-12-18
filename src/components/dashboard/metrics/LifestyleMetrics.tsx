@@ -23,6 +23,7 @@ const LifestyleMetrics: React.FC<LifestyleMetricsProps> = ({
     <>
       {Boolean(metrics.waterIntake) && metrics.waterIntake !== undefined && (
         <MetricCard
+          metricId="water"
           title="Water"
           value={metrics.waterIntake}
           icon={Droplet}
@@ -41,6 +42,8 @@ const LifestyleMetrics: React.FC<LifestyleMetricsProps> = ({
           const isOptimal = stepsStatus === "optimal";
           return (
             <MetricCard
+              metricId="steps"
+              explainerContext={{ age: profile.age }}
               title="Steps"
               value={metrics.dailySteps}
               icon={Footprints}
@@ -75,6 +78,7 @@ const LifestyleMetrics: React.FC<LifestyleMetricsProps> = ({
       {Boolean(metrics.sleepEfficiency) &&
         metrics.sleepEfficiency !== undefined && (
           <MetricCard
+            metricId="sleep"
             title="Sleep"
             value={metrics.sleepEfficiency}
             icon={Moon}
@@ -88,6 +92,7 @@ const LifestyleMetrics: React.FC<LifestyleMetricsProps> = ({
 
       {Boolean(sportScore) && sportScore !== undefined && (
         <MetricCard
+          metricId="ipf-gl"
           title="IPF GL"
           value={sportScore}
           icon={Dumbbell}
