@@ -40,6 +40,7 @@ import {
 import {
   computeEffectiveDashboardState,
   getPlaygroundSliderAvailability,
+  getWhatMovedList,
 } from "@/utils/calculators/whatIfPlayground";
 import {
   getBodyFatTwoMethodsModel,
@@ -769,7 +770,7 @@ describe("FitFocus Formula Verification", () => {
       )
     ).toBe(true);
 
-    // 5. Reset returns everything to recorded values
+    // 5. Reset returns everything to recorded values & What Moved strip is empty at rest
     const reset = computeEffectiveDashboardState(
       recordedMetrics,
       recordedProfile,
@@ -778,5 +779,23 @@ describe("FitFocus Formula Verification", () => {
     expect(reset.hasAnyChange).toBe(false);
     expect(reset.changedKeys.size).toBe(0);
     expect(reset.effectiveMetrics).toEqual(recordedMetrics);
+    expect(getWhatMovedList(recordedMetrics, reset.effectiveMetrics, reset.changedKeys)).toEqual([]);
+
+    // 6. What Moved list returns exact pairs after Weight & Waist changes
+    const moved = getWhatMovedList(
+      recordedMetrics,
+      played.effectiveMetrics,
+      played.changedKeys
+    );
+    const bmiMoved = moved.find((m) => m.key === "bmi");
+    expect(bmiMoved).toEqual({
+      key: "bmi",
+      label: "BMI",
+      recordedText: "26.1",
+      effectiveText: "24.2",
+      deltaText: "−1.9",
+    });
+    expect(moved.some((m) => m.key === "whtr")).toBe(true);
+    expect(moved.some((m) => m.key === "ipfGlScore")).toBe(false);
   });
 });

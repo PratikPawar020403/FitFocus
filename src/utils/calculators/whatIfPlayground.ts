@@ -362,3 +362,73 @@ export function computeEffectiveDashboardState(
     exploredLowWeightGuard,
   };
 }
+
+export interface WhatMovedItem {
+  key: keyof UserMetrics;
+  label: string;
+  recordedText: string;
+  effectiveText: string;
+  deltaText: string;
+}
+
+export function getWhatMovedList(
+  recordedMetrics: UserMetrics,
+  effectiveMetrics: UserMetrics,
+  changedKeys: Set<keyof UserMetrics>
+): WhatMovedItem[] {
+  if (changedKeys.size === 0) return [];
+
+  const items: WhatMovedItem[] = [];
+  const pushNumeric = (
+    key: keyof UserMetrics,
+    label: string,
+    decimals: number,
+    unit: string = ""
+  ) => {
+    if (!changedKeys.has(key)) return;
+    const rec = recordedMetrics[key];
+    const eff = effectiveMetrics[key];
+    if (typeof rec !== "number" || typeof eff !== "number") return;
+    const diff = eff - rec;
+    const sign = diff > 0 ? "+" : diff < 0 ? "−" : "";
+    const fmt = (v: number) =>
+      decimals === 0 ? Math.round(v).toLocaleString() : v.toFixed(decimals);
+    const suffix = unit ? ` ${unit}` : "";
+    items.push({
+      key,
+      label,
+      recordedText: fmt(rec),
+      effectiveText: `${fmt(eff)}${suffix}`,
+      deltaText: `${sign}${fmt(Math.abs(diff))}${suffix}`,
+    });
+  };
+
+  pushNumeric("bmi", "BMI", 1);
+  pushNumeric("whtr", "WHtR", 2);
+  pushNumeric("whr", "WHR", 2);
+  pushNumeric("rfm", "RFM", 1, "%");
+  pushNumeric("bri", "BRI", 2);
+  pushNumeric("absi", "ABSI", 4);
+  pushNumeric("bmr", "BMR", 0, "kcal");
+  pushNumeric("tdee", "TDEE", 0, "kcal");
+  pushNumeric("lbm", "Lean Mass", 1, "kg");
+  pushNumeric("waterIntake", "Water", 1, "L");
+  pushNumeric("dailySteps", "Steps", 0);
+  pushNumeric("sleepEfficiency", "Sleep", 1, "%");
+
+  if (
+    changedKeys.has("proteinRange") &&
+    recordedMetrics.proteinRange &&
+    effectiveMetrics.proteinRange
+  ) {
+    items.push({
+      key: "proteinRange",
+      label: "Protein",
+      recordedText: `${recordedMetrics.proteinRange.min}–${recordedMetrics.proteinRange.max}`,
+      effectiveText: `${effectiveMetrics.proteinRange.min}–${effectiveMetrics.proteinRange.max} g`,
+      deltaText: `${effectiveMetrics.proteinRange.min - recordedMetrics.proteinRange.min >= 0 ? "+" : "−"}${Math.abs(effectiveMetrics.proteinRange.min - recordedMetrics.proteinRange.min)} g`,
+    });
+  }
+
+  return items;
+}

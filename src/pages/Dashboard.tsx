@@ -12,6 +12,7 @@ import WhatIfPlayground from "@/components/dashboard/WhatIfPlayground";
 import {
   computeEffectiveDashboardState,
   getPlaygroundSliderAvailability,
+  getWhatMovedList,
   WhatIfOverrides,
 } from "@/utils/calculators/whatIfPlayground";
 import { cn } from "@/lib/utils";
@@ -154,6 +155,7 @@ const Dashboard = () => {
     hasAnyChange,
     exploredLowWeightGuard,
   } = computeEffectiveDashboardState(metrics, profile, whatIfOverrides);
+  const whatMoved = getWhatMovedList(metrics, effectiveMetrics, changedKeys);
 
   if (loading) {
     return (
@@ -193,7 +195,13 @@ const Dashboard = () => {
         <WaveDivider topColor="#faf5e4" bottomColor="#f5f0df" />
 
         {/* Dashboard Body on Clean Light Warm Ivory */}
-        <section className="bg-[#f5f0df] py-8 sm:py-12" style={grainStyle}>
+        <section
+          className={cn(
+            "bg-[#f5f0df] py-8 sm:py-12",
+            hasMetrics && sliderAvailability.hasAnySlider && "pb-24 lg:pb-12"
+          )}
+          style={grainStyle}
+        >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             {hasMetrics ? (
               <>
@@ -205,6 +213,7 @@ const Dashboard = () => {
                   hasAnyChange={hasAnyChange}
                   exploredLowWeightGuard={exploredLowWeightGuard}
                   effectiveMetrics={effectiveMetrics}
+                  whatMoved={whatMoved}
                 />
 
                 <MetricsSection

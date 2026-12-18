@@ -144,4 +144,5 @@ All 20 Dashboard `MetricCard`s read their expanded explainer copy from `getMetri
 | Pip exploring line (`PIP_HERO_LINES.exploring`) | `Just exploring: here's how your numbers move together when you try different inputs.` | Check neutral tone while sliders are active. |
 | Explored low-weight guard note | `There's no need to push these numbers lower — these ranges are only here for calm curiosity.` | Check non-alarming low-weight wording when exploring downward. |
 | Delta readout | `Recorded: {recorded} → Exploring: {current} ({+/-diff})` | Check neutral delta phrasing (no `"lose"` / `"improve"` / `"goal"`). |
+| `"What moved"` strip | `What moved: {label} {recorded} → {effective} ({+/-diff})` | Check neutral live strip (no good/bad delta colours). |
 | Changed-card badge | `Playing` | — |
