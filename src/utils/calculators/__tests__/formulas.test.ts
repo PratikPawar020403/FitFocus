@@ -66,6 +66,11 @@ import {
   PIP_METABOLIC_LINES,
 } from "@/utils/calculators/pipCopy";
 import { isUnder18Age } from "@/utils/calculators/safetyGuards";
+import {
+  buildDashboardMetricItems,
+  filterDashboardMetricItems,
+  toggleComparePin,
+} from "@/utils/calculators/dashboardViews";
 
 describe("FitFocus Formula Verification", () => {
   it("BMI exact boundaries (18.5, 25, 30) and adjusted cutoffs (23, 27.5)", () => {
@@ -797,5 +802,33 @@ describe("FitFocus Formula Verification", () => {
     });
     expect(moved.some((m) => m.key === "whtr")).toBe(true);
     expect(moved.some((m) => m.key === "ipfGlScore")).toBe(false);
+  });
+
+  it("Step 9a views, filters (warning+risk), and compare FIFO pin replacement", () => {
+    const items = buildDashboardMetricItems(
+      {
+        bmi: 26.1, // warning
+        whtr: 0.61, // risk
+        restingHeartRate: 68, // optimal
+      },
+      { gender: "male", age: 30, height: 175, waistWho: 106.8 }
+    );
+
+    // "Worth a peek" filter includes BOTH warning and risk
+    const peek = filterDashboardMetricItems(items, "all", true);
+    expect(peek.map((i) => i.metricId)).toEqual(["bmi", "whtr"]);
+
+    // Filter with no matches
+    const none = filterDashboardMetricItems(items, "cardiovascular", true);
+    expect(none).toEqual([]);
+
+    // Compare mode: pin 1, pin 2, pinning 3rd replaces oldest (FIFO)
+    const p1 = toggleComparePin([], "bmi");
+    expect(p1.nextPins).toEqual(["bmi"]);
+    const p2 = toggleComparePin(p1.nextPins, "whtr");
+    expect(p2.nextPins).toEqual(["bmi", "whtr"]);
+    const p3 = toggleComparePin(p2.nextPins, "rhr");
+    expect(p3.nextPins).toEqual(["whtr", "rhr"]);
+    expect(p3.replacedId).toBe("bmi");
   });
 });

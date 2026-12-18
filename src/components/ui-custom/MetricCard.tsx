@@ -14,6 +14,7 @@ import {
   ArrowUpRight,
   ChevronDown,
   CircleDot,
+  GitCompareArrows,
   Leaf,
   LucideIcon,
   TrendingUp,
@@ -55,6 +56,8 @@ interface MetricCardProps {
   onToggleExpand?: (metricId: DashboardMetricId) => void;
   detailsPanelId?: string;
   isPlaying?: boolean;
+  isPinned?: boolean;
+  onTogglePin?: (metricId: DashboardMetricId) => void;
 }
 
 const categoryThemes: Record<
@@ -139,6 +142,8 @@ const MetricCard: React.FC<MetricCardProps> = ({
   onToggleExpand,
   detailsPanelId,
   isPlaying = false,
+  isPinned = false,
+  onTogglePin,
 }) => {
   const theme = categoryThemes[category];
   const meta = statusMeta[status] || statusMeta.neutral;
@@ -363,8 +368,8 @@ const MetricCard: React.FC<MetricCardProps> = ({
         ) : null}
         </div>
 
-        {/* Separate "More about this" toggle button (sibling to card body, never nested) */}
-        <div className="pt-2 border-t border-[#ECE6D4]/80">
+        {/* Separate "More about this" + "Pin to compare" controls (sibling to card body, never nested) */}
+        <div className="pt-2 border-t border-[#ECE6D4]/80 flex items-center justify-between gap-2">
           <button
             type="button"
             aria-expanded={expanded}
@@ -377,7 +382,7 @@ const MetricCard: React.FC<MetricCardProps> = ({
               }
             }}
             className={cn(
-              "w-full flex items-center justify-between gap-2 rounded-lg px-1.5 py-1 text-xs font-semibold text-[#4F554D] hover:text-[#262A27] hover:bg-[#FAF5E4]/80 transition-colors focus-visible:outline-none focus-visible:ring-2",
+              "flex-1 flex items-center justify-between gap-2 rounded-lg px-1.5 py-1 text-xs font-semibold text-[#4F554D] hover:text-[#262A27] hover:bg-[#FAF5E4]/80 transition-colors focus-visible:outline-none focus-visible:ring-2",
               theme.focusRing
             )}
           >
@@ -391,7 +396,30 @@ const MetricCard: React.FC<MetricCardProps> = ({
             />
           </button>
 
-          {!isControlled && (
+          {onTogglePin && (
+            <button
+              type="button"
+              aria-pressed={isPinned}
+              aria-label={
+                isPinned
+                  ? `Pinned: unpin ${title} from compare`
+                  : `Compare: pin ${title} to compare`
+              }
+              onClick={() => onTogglePin(metricId)}
+              className={cn(
+                "shrink-0 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4967AC]",
+                isPinned
+                  ? "bg-[#3F63A8] border-[#3F63A8] text-white"
+                  : "bg-[#FAF5E4] border-[#D8D1BE] text-[#4F554D] hover:border-[#3F63A8] hover:text-[#223564]"
+              )}
+            >
+              <GitCompareArrows className="h-3 w-3" aria-hidden="true" />
+              <span>{isPinned ? "Pinned" : "Compare"}</span>
+            </button>
+          )}
+        </div>
+
+        {!isControlled && (
             <div
               id={panelId}
               hidden={!expanded}
@@ -433,8 +461,7 @@ const MetricCard: React.FC<MetricCardProps> = ({
                 </div>
               </div>
             </div>
-          )}
-        </div>
+        )}
       </CardContent>
     </Card>
   );

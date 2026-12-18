@@ -1,9 +1,21 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { UserMetrics } from "@/utils/storage";
 import DashboardMetrics from "./DashboardMetrics";
 import HealthSummary from "./HealthSummary";
 import HealthTips from "./HealthTips";
 import PicturesSection from "./charts/PicturesSection";
+import DashboardControlsBar from "./DashboardControlsBar";
+import CompareMetricsPanel from "./CompareMetricsPanel";
+import DashboardTableView from "./DashboardTableView";
+import BodyMapView from "./BodyMapView";
+import {
+  buildDashboardMetricItems,
+  DashboardFilterCategory,
+  DashboardViewMode,
+  filterDashboardMetricItems,
+  toggleComparePin,
+} from "@/utils/calculators/dashboardViews";
+import { DashboardMetricId } from "@/data/metricExplainers";
 import type { EthnicityBackground } from "@/utils/calculators/clinicalConfig";
 
 interface MetricsSectionProps {
@@ -44,20 +56,129 @@ const MetricsSection = ({
   changedKeys,
   onMetricClick,
 }: MetricsSectionProps) => {
+  const [viewMode, setViewMode] = useState<DashboardViewMode>("cards");
+  const [categoryFilter, setCategoryFilter] =
+    useState<DashboardFilterCategory>("all");
+  const [peekOnly, setPeekOnly] = useState(false);
+  const [pinnedIds, setPinnedIds] = useState<DashboardMetricId[]>([]);
+  const [compareAnnouncement, setCompareAnnouncement] = useState("");
+
   // HealthSummary and HealthTips ALWAYS use recorded numbers, never playground overrides
   const summaryMetrics = recordedMetrics ?? metrics;
   const summaryProfile = recordedProfile ?? profile;
 
+  const allItems = buildDashboardMetricItems(metrics, profile);
+  const peekCount = allItems.filter(
+    (i) => i.status === "warning" || i.status === "risk"
+  ).length;
+  const isFiltered = categoryFilter !== "all" || peekOnly;
+  const filteredItems = filterDashboardMetricItems(
+    allItems,
+    categoryFilter,
+    peekOnly
+  );
+  const allowedMetricIds = isFiltered
+    ? new Set(filteredItems.map((i) => i.metricId))
+    : undefined;
+
+  const pinnedItems = pinnedIds
+    .map((id) => allItems.find((i) => i.metricId === id))
+    .filter((i): i is NonNullable<typeof i> => Boolean(i));
+
+  const handleTogglePin = (metricId: DashboardMetricId) => {
+    const res = toggleComparePin(pinnedIds, metricId);
+    setPinnedIds(res.nextPins);
+    const targetTitle =
+      allItems.find((i) => i.metricId === metricId)?.title ?? metricId;
+    if (res.replacedId) {
+      const oldTitle =
+        allItems.find((i) => i.metricId === res.replacedId)?.title ??
+        res.replacedId;
+      setCompareAnnouncement(
+        `Pinned ${targetTitle} for comparison, replacing ${oldTitle}.`
+      );
+    } else if (res.nextPins.includes(metricId)) {
+      setCompareAnnouncement(`Pinned ${targetTitle} for comparison.`);
+    } else {
+      setCompareAnnouncement(`Unpinned ${targetTitle}.`);
+    }
+  };
+
+  const clearFilters = () => {
+    setCategoryFilter("all");
+    setPeekOnly(false);
+  };
+
   return (
-    <div className="space-y-10">
-      <DashboardMetrics
-        metrics={metrics}
-        profile={profile}
-        changedKeys={changedKeys}
-        onMetricClick={onMetricClick}
+    <div className="space-y-8">
+      <DashboardControlsBar
+        viewMode={viewMode}
+        onChangeViewMode={setViewMode}
+        categoryFilter={categoryFilter}
+        onChangeCategoryFilter={setCategoryFilter}
+        peekOnly={peekOnly}
+        onTogglePeekOnly={() => setPeekOnly((v) => !v)}
+        peekCount={peekCount}
       />
 
-      <PicturesSection metrics={metrics} profile={profile} />
+      <CompareMetricsPanel
+        pinnedItems={pinnedItems}
+        onUnpin={(id) => handleTogglePin(id)}
+        onClearAll={() => {
+          setPinnedIds([]);
+          setCompareAnnouncement("Cleared comparison.");
+        }}
+        announcement={compareAnnouncement}
+      />
+
+      {viewMode === "cards" && (
+        <>
+          <DashboardMetrics
+            metrics={metrics}
+            profile={profile}
+            changedKeys={changedKeys}
+            pinnedIds={pinnedIds}
+            onTogglePin={handleTogglePin}
+            allowedMetricIds={allowedMetricIds}
+            isFiltered={isFiltered}
+            onClearFilter={clearFilters}
+            onMetricClick={onMetricClick}
+          />
+          <PicturesSection metrics={metrics} profile={profile} />
+        </>
+      )}
+
+      {viewMode === "charts" && (
+        <PicturesSection metrics={metrics} profile={profile} />
+      )}
+
+      {viewMode === "table" && (
+        filteredItems.length > 0 ? (
+          <DashboardTableView items={filteredItems} />
+        ) : (
+          <div className="rounded-2xl border border-dashed border-[#D3CCB8] bg-[#FCF9F0] p-8 text-center space-y-3">
+            <p className="text-sm font-medium text-[#4F554D]">
+              No recorded metrics match this filter right now.
+            </p>
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="inline-flex min-h-[38px] items-center rounded-full bg-[#4E6B24] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#3F571C]"
+            >
+              Clear filter
+            </button>
+          </div>
+        )
+      )}
+
+      {viewMode === "body-map" && (
+        <BodyMapView
+          heightCm={profile.height}
+          waistWhoCm={profile.waistWho}
+          hipCm={profile.hip}
+          items={allItems}
+        />
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <HealthSummary metrics={summaryMetrics} profile={summaryProfile} />

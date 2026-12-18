@@ -36,6 +36,11 @@ interface DashboardMetricsProps {
     ethnicityBackground?: EthnicityBackground;
   };
   changedKeys?: Set<keyof UserMetrics>;
+  pinnedIds?: DashboardMetricId[];
+  onTogglePin?: (metricId: DashboardMetricId) => void;
+  allowedMetricIds?: Set<DashboardMetricId>;
+  isFiltered?: boolean;
+  onClearFilter?: () => void;
   onMetricClick: (calculator: string) => void;
 }
 
@@ -211,6 +216,9 @@ const CategorySection = ({
   hasContent,
   ghostCards = [],
   explainerContext,
+  allowedMetricIds,
+  pinnedIds = [],
+  onTogglePin,
   children,
 }: {
   title: string;
@@ -222,6 +230,9 @@ const CategorySection = ({
   hasContent: boolean;
   ghostCards?: GhostCalculator[];
   explainerContext?: MetricExplainerContext;
+  allowedMetricIds?: Set<DashboardMetricId>;
+  pinnedIds?: DashboardMetricId[];
+  onTogglePin?: (metricId: DashboardMetricId) => void;
   children: React.ReactNode;
 }) => {
   const theme = SECTION_THEMES[category];
@@ -229,7 +240,10 @@ const CategorySection = ({
   const [expandedMetricId, setExpandedMetricId] = useState<DashboardMetricId | null>(null);
   const panelId = useId();
 
-  const cardElements = hasContent ? flattenCardElements(children) : [];
+  const rawCardElements = hasContent ? flattenCardElements(children) : [];
+  const cardElements = allowedMetricIds
+    ? rawCardElements.filter((el) => allowedMetricIds.has(el.props.metricId))
+    : rawCardElements;
   const totalGridItems = cardElements.length + ghostCards.length;
   const expandedIdx = expandedMetricId
     ? cardElements.findIndex((el) => el.props.metricId === expandedMetricId)
@@ -354,6 +368,8 @@ const CategorySection = ({
                 isExpanded: expandedMetricId === cardEl.props.metricId,
                 onToggleExpand: handleToggleExpand,
                 detailsPanelId: panelId,
+                isPinned: pinnedIds.includes(cardEl.props.metricId),
+                onTogglePin,
               })}
               {idx === insertAfterIdx && renderDetailsPanel()}
             </React.Fragment>
@@ -421,6 +437,11 @@ const DashboardMetrics = ({
   metrics,
   profile,
   changedKeys,
+  pinnedIds = [],
+  onTogglePin,
+  allowedMetricIds,
+  isFiltered = false,
+  onClearFilter,
   onMetricClick,
 }: DashboardMetricsProps) => {
   const hasBody = Boolean(
@@ -536,88 +557,141 @@ const DashboardMetrics = ({
   const metabolicPip = getMetabolicPipLine(metrics, profile);
   const lifestylePip = getLifestylePipLine(metrics, profile);
 
+  const matchesInGroup = (ids: DashboardMetricId[]) =>
+    !allowedMetricIds || ids.some((id) => allowedMetricIds.has(id));
+
+  const showBodySection = !isFiltered || (hasBody && matchesInGroup(["bmi", "body-fat", "rfm", "whr", "whtr", "absi", "bri"]));
+  const showCardioSection = !isFiltered || (hasCardio && matchesInGroup(["rhr", "mhr", "thr", "blood-pressure", "vo2max"]));
+  const showMetabolicSection = !isFiltered || (hasMetabolic && matchesInGroup(["bmr", "tdee", "lean-mass", "protein"]));
+  const showLifestyleSection = !isFiltered || (hasLifestyle && matchesInGroup(["water", "steps", "sleep", "ipf-gl"]));
+  const nothingMatched =
+    isFiltered &&
+    !showBodySection &&
+    !showCardioSection &&
+    !showMetabolicSection &&
+    !showLifestyleSection;
+
+  if (nothingMatched) {
+    return (
+      <div className="rounded-2xl border border-dashed border-[#D3CCB8] bg-[#FCF9F0] p-8 text-center space-y-3">
+        <p className="text-sm font-medium text-[#4F554D]">
+          No recorded metrics match this filter right now.
+        </p>
+        {onClearFilter && (
+          <button
+            type="button"
+            onClick={onClearFilter}
+            className="inline-flex min-h-[38px] items-center rounded-full bg-[#4E6B24] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#3F571C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]"
+          >
+            Clear filter
+          </button>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-9">
-      <CategorySection
-        title="Body Composition"
-        subtitle="Weight balance, body fat estimates, and shape distribution"
-        icon={Scale}
-        category="body-composition"
-        hasContent={hasBody}
-        ghostCards={bodyGhosts.slice(0, 2)}
-        emptyPrompt="No body composition metrics logged yet. Start with BMI or Body Fat."
-        emptyTo="/calculators/bmi"
-      >
-        <BodyCompositionMetrics
-          metrics={metrics}
-          profile={profile}
-          changedKeys={changedKeys}
-          onMetricClick={onMetricClick}
-        />
-      </CategorySection>
+      {showBodySection && (
+        <CategorySection
+          title="Body Composition"
+          subtitle="Weight balance, body fat estimates, and shape distribution"
+          icon={Scale}
+          category="body-composition"
+          hasContent={hasBody}
+          ghostCards={isFiltered ? [] : bodyGhosts.slice(0, 2)}
+          allowedMetricIds={allowedMetricIds}
+          pinnedIds={pinnedIds}
+          onTogglePin={onTogglePin}
+          emptyPrompt="No body composition metrics logged yet. Start with BMI or Body Fat."
+          emptyTo="/calculators/bmi"
+        >
+          <BodyCompositionMetrics
+            metrics={metrics}
+            profile={profile}
+            changedKeys={changedKeys}
+            onMetricClick={onMetricClick}
+          />
+        </CategorySection>
+      )}
 
-      {hasCardio && cardioPip && (
+      {showCardioSection && hasCardio && cardioPip && (
         <PipNote body={cardioPip.body} tone="terracotta" />
       )}
 
-      <CategorySection
-        title="Cardiovascular Health"
-        subtitle="Resting heart rate and target training zones"
-        icon={HeartPulse}
-        category="cardiovascular"
-        hasContent={hasCardio}
-        ghostCards={cardioGhosts.slice(0, 1)}
-        emptyPrompt="No heart rate metrics logged yet. Calculate your resting and training zones."
-        emptyTo="/calculators/heart-rate"
-      >
-        <CardiovascularMetrics
-          metrics={metrics}
-          onMetricClick={onMetricClick}
-        />
-      </CategorySection>
+      {showCardioSection && (
+        <CategorySection
+          title="Cardiovascular Health"
+          subtitle="Resting heart rate and target training zones"
+          icon={HeartPulse}
+          category="cardiovascular"
+          hasContent={hasCardio}
+          ghostCards={isFiltered ? [] : cardioGhosts.slice(0, 1)}
+          allowedMetricIds={allowedMetricIds}
+          pinnedIds={pinnedIds}
+          onTogglePin={onTogglePin}
+          emptyPrompt="No heart rate metrics logged yet. Calculate your resting and training zones."
+          emptyTo="/calculators/heart-rate"
+        >
+          <CardiovascularMetrics
+            metrics={metrics}
+            onMetricClick={onMetricClick}
+          />
+        </CategorySection>
+      )}
 
-      {hasMetabolic && metabolicPip && (
+      {showMetabolicSection && hasMetabolic && metabolicPip && (
         <PipNote body={metabolicPip.body} tone="mustard" />
       )}
 
-      <CategorySection
-        title="Metabolism & Energy"
-        subtitle="Resting metabolic burn and total daily energy needs"
-        icon={Flame}
-        category="metabolism"
-        hasContent={hasMetabolic}
-        ghostCards={metabolicGhosts.slice(0, 2)}
-        emptyPrompt="No metabolic metrics logged yet. Estimate your BMR or TDEE."
-        emptyTo="/calculators/tdee"
-      >
-        <MetabolicMetrics
-          metrics={metrics}
-          changedKeys={changedKeys}
-          onMetricClick={onMetricClick}
-        />
-      </CategorySection>
+      {showMetabolicSection && (
+        <CategorySection
+          title="Metabolism & Energy"
+          subtitle="Resting metabolic burn and total daily energy needs"
+          icon={Flame}
+          category="metabolism"
+          hasContent={hasMetabolic}
+          ghostCards={isFiltered ? [] : metabolicGhosts.slice(0, 2)}
+          allowedMetricIds={allowedMetricIds}
+          pinnedIds={pinnedIds}
+          onTogglePin={onTogglePin}
+          emptyPrompt="No metabolic metrics logged yet. Estimate your BMR or TDEE."
+          emptyTo="/calculators/tdee"
+        >
+          <MetabolicMetrics
+            metrics={metrics}
+            changedKeys={changedKeys}
+            onMetricClick={onMetricClick}
+          />
+        </CategorySection>
+      )}
 
-      {hasLifestyle && lifestylePip && (
+      {showLifestyleSection && hasLifestyle && lifestylePip && (
         <PipNote body={lifestylePip.body} tone="cobalt" />
       )}
 
-      <CategorySection
-        title="Lifestyle & Strength"
-        subtitle="Hydration, daily movement, sleep recovery, and IPF GL (sport score)"
-        icon={Activity}
-        category="lifestyle"
-        hasContent={hasLifestyle}
-        ghostCards={lifestyleGhosts.slice(0, 2)}
-        emptyPrompt="No lifestyle metrics logged yet. Track hydration, steps, sleep, or IPF GL (sport score)."
-        emptyTo="/calculators/sleep-efficiency"
-      >
-        <LifestyleMetrics
-          metrics={metrics}
-          profile={profile}
-          changedKeys={changedKeys}
-          onMetricClick={onMetricClick}
-        />
-      </CategorySection>
+      {showLifestyleSection && (
+        <CategorySection
+          title="Lifestyle & Strength"
+          subtitle="Hydration, daily movement, sleep recovery, and IPF GL (sport score)"
+          icon={Activity}
+          category="lifestyle"
+          hasContent={hasLifestyle}
+          ghostCards={isFiltered ? [] : lifestyleGhosts.slice(0, 2)}
+          allowedMetricIds={allowedMetricIds}
+          pinnedIds={pinnedIds}
+          onTogglePin={onTogglePin}
+          emptyPrompt="No lifestyle metrics logged yet. Track hydration, steps, sleep, or IPF GL (sport score)."
+          emptyTo="/calculators/sleep-efficiency"
+        >
+          <LifestyleMetrics
+            metrics={metrics}
+            profile={profile}
+            changedKeys={changedKeys}
+            onMetricClick={onMetricClick}
+          />
+        </CategorySection>
+      )}
     </div>
   );
 };
