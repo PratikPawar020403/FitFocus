@@ -8,9 +8,11 @@ import {
 } from "@/utils/calculators/chartSummaries";
 import { cn } from "@/lib/utils";
 import WeightWaistScatterChart from "./WeightWaistScatterChart";
+import BodyFatTwoMethodsChart from "./BodyFatTwoMethodsChart";
 import StringTestChart from "./StringTestChart";
 import EnergyFuelChart from "./EnergyFuelChart";
 import HeartZonesChart from "./HeartZonesChart";
+import LifestyleChartsPanel from "./LifestyleChartsPanel";
 
 interface PicturesSectionProps {
   metrics: UserMetrics;
@@ -31,7 +33,7 @@ const serifFont = {
 };
 
 const PicturesSection: React.FC<PicturesSectionProps> = ({ metrics, profile }) => {
-  const [activeTab, setActiveTab] = useState<"body" | "heart" | "energy">("body");
+  const [activeTab, setActiveTab] = useState<"body" | "heart" | "energy" | "lifestyle">("body");
   const lowWeightOrFat = isLowWeightOrLowFat(metrics, profile);
 
   const hasHeartInputs = Boolean(
@@ -44,14 +46,25 @@ const PicturesSection: React.FC<PicturesSectionProps> = ({ metrics, profile }) =
   });
   const showHeartTab = hasHeartInputs && heartModel.visible;
 
-  const tabs: Array<{ id: "body" | "heart" | "energy"; label: string }> = [
+  const showLifestyleTab = Boolean(
+    (typeof metrics.dailySteps === "number" && typeof profile.age === "number" && profile.age > 0) ||
+      typeof metrics.sleepEfficiency === "number" ||
+      typeof metrics.waterIntake === "number"
+  );
+
+  const tabs: Array<{ id: "body" | "heart" | "energy" | "lifestyle"; label: string }> = [
     { id: "body", label: "Body" },
     ...(showHeartTab ? [{ id: "heart" as const, label: "Heart" }] : []),
     { id: "energy", label: "Energy and fuel" },
+    ...(showLifestyleTab ? [{ id: "lifestyle" as const, label: "Lifestyle" }] : []),
   ];
 
   const resolvedTab =
-    activeTab === "heart" && !showHeartTab ? "body" : activeTab;
+    activeTab === "heart" && !showHeartTab
+      ? "body"
+      : activeTab === "lifestyle" && !showLifestyleTab
+        ? "body"
+        : activeTab;
 
   return (
     <section
@@ -79,7 +92,7 @@ const PicturesSection: React.FC<PicturesSectionProps> = ({ metrics, profile }) =
         <div
           role="tablist"
           aria-label="Chart categories"
-          className="flex items-center gap-1.5 overflow-x-auto rounded-full bg-[#EFEAD8] p-1 max-w-full"
+          className="flex items-center gap-1 overflow-x-auto whitespace-nowrap rounded-full bg-[#EFEAD8] p-1 max-w-full"
         >
           {tabs.map((tab) => {
             const selected = resolvedTab === tab.id;
@@ -91,7 +104,7 @@ const PicturesSection: React.FC<PicturesSectionProps> = ({ metrics, profile }) =
                 aria-selected={selected}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "shrink-0 rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]",
+                  "shrink-0 rounded-full px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]",
                   selected
                     ? "bg-[#4E6B24] text-white shadow-sm"
                     : "text-[#4F554D] hover:text-[#262A27]"
@@ -116,6 +129,12 @@ const PicturesSection: React.FC<PicturesSectionProps> = ({ metrics, profile }) =
               adultConfirmed={profile.adultConfirmed}
               ethnicityBackground={profile.ethnicityBackground}
             />
+            <BodyFatTwoMethodsChart
+              navy={metrics.bodyFatPercentage}
+              rfm={metrics.rfm}
+              gender={profile.gender}
+              age={profile.age}
+            />
             <StringTestChart
               waistWho={profile.waistWho}
               heightCm={profile.height}
@@ -126,6 +145,13 @@ const PicturesSection: React.FC<PicturesSectionProps> = ({ metrics, profile }) =
             age={profile.age}
             restingHR={metrics.restingHeartRate}
             targetHeartRate={metrics.targetHeartRate}
+          />
+        ) : resolvedTab === "lifestyle" ? (
+          <LifestyleChartsPanel
+            dailySteps={metrics.dailySteps}
+            age={profile.age}
+            sleepEfficiency={metrics.sleepEfficiency}
+            waterIntakeL={metrics.waterIntake}
           />
         ) : (
           <EnergyFuelChart

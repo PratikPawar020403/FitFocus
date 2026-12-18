@@ -71,7 +71,28 @@ All lines are selected dynamically in `src/utils/calculators/pipCopy.ts` from ex
   - Sub-label: `Just playing, nothing is saved`
   - Reset button: `Reset`
 - **Heart Zones (`HeartZonesChart.tsx`) Target Overlay:**
-  - `Your target range ({moderate | vigorous}): {lower}–{upper} bpm` (synced with active Tanaka/Karvonen formula)
+  - `Your target range ({moderate | vigorous}, {Tanaka | Karvonen}): {lower}–{upper} bpm`
 - **Weight & Waist Scatter (`WeightWaistScatterChart.tsx`):**
   - Chip status follows `clinicalConfig` (`"Worth a chat with a clinician"` only when `getBMIStatus` or `getWHtRStatus` returns `"risk"`, e.g. `WHtR >= 0.6`; `"Worth a peek"` for `BMI 26.1 / WHtR 0.526`).
   - Region copy when both above: `Both sit above the usual range. Small, steady habits count, and checking in with a clinician can help if you'd like context.`
+
+---
+
+## 6. Phase E Visuals & Jargon Tooltips (`BodyFatTwoMethodsChart.tsx` & `LifestyleChartsPanel.tsx`)
+
+- **Body Fat, Two Methods:**
+  - Difference > 5 points note: `Why these differ: Navy uses neck and waist (plus hip for women), while RFM uses height and waist. Natural body proportions or tape placement can put them {diff} points apart.`
+  - Single method note: `Only the {Navy | RFM} estimate is recorded so far.`
+- **Steps Path (`Lifestyle` tab):**
+  - Below target: `{stepsToTarget} steps to your target of {targetSteps}`
+  - Target reached: `You reached your {targetSteps}-step target — steady going!`
+- **Sleep in Everyday Terms (`Lifestyle` tab):**
+  - `About {minutesAsleepPerHour} minutes asleep for every hour in bed` (rounded integer)
+- **Water in Everyday Terms (`Lifestyle` tab):**
+  - `About {glasses} glasses of 250 mL ({liters} L) per day — a practical everyday guide based on your weight, not a strict cutoff.` (no healthy/unhealthy cutoff)
+- **Jargon Tooltips:**
+  - `U.S. Navy`: `Estimates body fat from your neck, waist, and hip tape measurements.`
+  - `RFM`: `Relative Fat Mass estimates body fat from just your height and waist.`
+  - `±4% band`: `Tape-based estimates typically sit within about 4 percentage points of lab scans.`
+  - `sleep efficiency`: `The percentage of your total time in bed that you actually spend asleep.`
+  - `250 mL glasses`: `One standard metric drinking glass (about 8.5 fl oz), used here as an everyday visual.`

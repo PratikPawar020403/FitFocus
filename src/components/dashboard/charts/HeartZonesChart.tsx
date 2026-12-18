@@ -192,8 +192,9 @@ const HeartZonesChart: React.FC<HeartZonesChartProps> = ({
                   />
                 </div>
                 <p className="text-xs font-semibold text-[#223564] tabular-nums">
-                  Your target range ({model.intensity}): {model.targetRange.lower}–
-                  {model.targetRange.upper} bpm
+                  Your target range ({model.intensity},{" "}
+                  {model.method === "karvonen" ? "Karvonen" : "Tanaka"}):{" "}
+                  {model.targetRange.lower}–{model.targetRange.upper} bpm
                 </p>
               </div>
             )}

@@ -4,7 +4,7 @@ import {
   CLINICAL_THRESHOLDS,
   EthnicityBackground,
 } from "./clinicalConfig";
-import { getBMIStatus } from "./bodyComposition";
+import { getBMIStatus, getBodyFatAgeBand } from "./bodyComposition";
 import { calculateTDEE, getTDEERange } from "./metabolism";
 import {
   calculateKarvonenTHR,
@@ -13,6 +13,8 @@ import {
   calculateTargetHeartRate,
 } from "./fitness";
 import { getWHtRStatus } from "./waistRatios/whtr";
+import { getStepsStatus } from "./activity";
+import { getSleepEfficiencyStatus } from "./sleep";
 import { isUnder18Age } from "./safetyGuards";
 
 export interface ChartTableRow {
@@ -429,8 +431,9 @@ export function getHeartZonesChartModel(input: {
     activeMethod === "karvonen"
       ? "Karvonen (Heart Rate Reserve)"
       : "Tanaka (% of Max HR)";
+  const methodShort = activeMethod === "karvonen" ? "Karvonen" : "Tanaka";
   const targetNote = syncedTargetRange
-    ? ` Your target range (${intensity}) is ${syncedTargetRange.lower}–${syncedTargetRange.upper} bpm.`
+    ? ` Your target range (${intensity}, ${methodShort}) is ${syncedTargetRange.lower}–${syncedTargetRange.upper} bpm.`
     : "";
   const restingNote =
     typeof restingHR === "number" && restingHR > 0
@@ -447,7 +450,7 @@ export function getHeartZonesChartModel(input: {
 
   if (syncedTargetRange) {
     tableRows.push({
-      label: `Your target range (${intensity})`,
+      label: `Your target range (${intensity}, ${methodShort})`,
       value: `${syncedTargetRange.lower}–${syncedTargetRange.upper} bpm`,
       note: "Synced with your Dashboard target zone",
     });
@@ -590,5 +593,306 @@ export function getEnergyWhatIfModel(input: {
     movementKcal,
     tdeeRange,
     isModified: activeLevel !== savedLevel,
+  };
+}
+
+export interface BodyFatTwoMethodsModel {
+  hasData: boolean;
+  navy?: number;
+  rfm?: number;
+  marginPct: number;
+  diffPoints?: number;
+  showsDifferenceNote: boolean;
+  singleMethodLabel?: "Navy" | "RFM";
+  scaleMin: number;
+  scaleMax: number;
+  usualBand?: { low: number; optimalMax: number };
+  summaryText: string;
+  tableRows: ChartTableRow[];
+}
+
+export function getBodyFatTwoMethodsModel(input: {
+  navy?: number;
+  rfm?: number;
+  gender?: "male" | "female";
+  age?: number;
+}): BodyFatTwoMethodsModel {
+  const { navy, rfm, gender, age } = input;
+  const hasNavy = typeof navy === "number" && navy > 0;
+  const hasRfm = typeof rfm === "number" && rfm > 0;
+  const marginPct = CLINICAL_THRESHOLDS.bodyFat.uncertaintyMarginPct;
+  const disagreeThreshold = CLINICAL_THRESHOLDS.bodyFat.methodDisagreementPct;
+
+  if (!hasNavy && !hasRfm) {
+    return {
+      hasData: false,
+      marginPct,
+      showsDifferenceNote: false,
+      scaleMin: 0,
+      scaleMax: 45,
+      summaryText: "",
+      tableRows: [],
+    };
+  }
+
+  const navyVal = hasNavy ? Math.round(navy! * 10) / 10 : undefined;
+  const rfmVal = hasRfm ? Math.round(rfm! * 10) / 10 : undefined;
+  const diffPoints =
+    navyVal !== undefined && rfmVal !== undefined
+      ? Math.round(Math.abs(navyVal - rfmVal) * 10) / 10
+      : undefined;
+  const showsDifferenceNote =
+    diffPoints !== undefined && diffPoints > disagreeThreshold;
+
+  const maxReading = Math.max(navyVal ?? 0, rfmVal ?? 0);
+  const scaleMin = 0;
+  const scaleMax = maxReading + marginPct > 45 ? 55 : 45;
+  const usualBand = gender ? getBodyFatAgeBand(gender, age) : undefined;
+
+  let summaryText = "";
+  let singleMethodLabel: "Navy" | "RFM" | undefined;
+
+  if (navyVal !== undefined && rfmVal !== undefined) {
+    summaryText = `U.S. Navy estimates ${navyVal.toFixed(1)}% and RFM estimates ${rfmVal.toFixed(1)}% (±${marginPct}% band), ${diffPoints!.toFixed(1)} points apart.${
+      showsDifferenceNote
+        ? " Tape placement or body proportions can make two formulas land in different spots."
+        : " Both methods broadly agree."
+    }`;
+  } else if (navyVal !== undefined) {
+    singleMethodLabel = "Navy";
+    summaryText = `Only the U.S. Navy estimate (${navyVal.toFixed(1)}%, ±${marginPct}% band) is recorded so far.`;
+  } else {
+    singleMethodLabel = "RFM";
+    summaryText = `Only the RFM estimate (${rfmVal!.toFixed(1)}%, ±${marginPct}% band) is recorded so far.`;
+  }
+
+  const tableRows: ChartTableRow[] = [];
+  if (rfmVal !== undefined) {
+    tableRows.push({
+      label: "RFM (Relative Fat Mass)",
+      value: `${rfmVal.toFixed(1)}%`,
+      note: `±${marginPct}% band: ${Math.max(0, rfmVal - marginPct).toFixed(1)}–${(rfmVal + marginPct).toFixed(1)}%`,
+    });
+  }
+  if (navyVal !== undefined) {
+    tableRows.push({
+      label: "U.S. Navy estimate",
+      value: `${navyVal.toFixed(1)}%`,
+      note: `±${marginPct}% band: ${Math.max(0, navyVal - marginPct).toFixed(1)}–${(navyVal + marginPct).toFixed(1)}%`,
+    });
+  }
+  if (diffPoints !== undefined) {
+    tableRows.push({
+      label: "Difference",
+      value: `${diffPoints.toFixed(1)} points`,
+      note: showsDifferenceNote ? "Methods differ by more than 5 points" : "Within 5 points",
+    });
+  }
+
+  return {
+    hasData: true,
+    navy: navyVal,
+    rfm: rfmVal,
+    marginPct,
+    diffPoints,
+    showsDifferenceNote,
+    singleMethodLabel,
+    scaleMin,
+    scaleMax,
+    usualBand: usualBand ? { low: usualBand.low, optimalMax: usualBand.optimalMax } : undefined,
+    summaryText,
+    tableRows,
+  };
+}
+
+export interface StepsPathModel {
+  hasData: boolean;
+  steps: number;
+  targetSteps: number;
+  scaleMax: number;
+  progressPct: number;
+  stepsToTarget: number;
+  targetReached: boolean;
+  status: HealthStatus;
+  statusLabel: string;
+  headlineText: string;
+  summaryText: string;
+  tableRows: ChartTableRow[];
+}
+
+export function getStepsPathModel(input: {
+  dailySteps?: number;
+  age?: number;
+}): StepsPathModel {
+  const { dailySteps, age } = input;
+  if (typeof dailySteps !== "number" || dailySteps < 0 || typeof age !== "number" || age <= 0) {
+    return {
+      hasData: false,
+      steps: 0,
+      targetSteps: CLINICAL_THRESHOLDS.steps.adultTarget,
+      scaleMax: CLINICAL_THRESHOLDS.steps.displayRanges.adult.max,
+      progressPct: 0,
+      stepsToTarget: 0,
+      targetReached: false,
+      status: "neutral",
+      statusLabel: CLINICAL_STATUS_META.neutral.label,
+      headlineText: "",
+      summaryText: "",
+      tableRows: [],
+    };
+  }
+
+  const isSenior = age >= CLINICAL_THRESHOLDS.steps.seniorAge;
+  const targetSteps = isSenior
+    ? CLINICAL_THRESHOLDS.steps.seniorTarget
+    : CLINICAL_THRESHOLDS.steps.adultTarget;
+  const scaleMax = isSenior
+    ? CLINICAL_THRESHOLDS.steps.displayRanges.senior.max
+    : CLINICAL_THRESHOLDS.steps.displayRanges.adult.max;
+
+  const steps = Math.round(dailySteps);
+  const stepsToTarget = Math.max(0, targetSteps - steps);
+  const targetReached = steps >= targetSteps;
+  const progressPct = Math.max(0, Math.min(100, (steps / scaleMax) * 100));
+  const status = getStepsStatus(steps, age);
+  const statusLabel = CLINICAL_STATUS_META[status].label;
+
+  const headlineText = targetReached
+    ? `You reached your ${targetSteps.toLocaleString()}-step target — steady going!`
+    : `${stepsToTarget.toLocaleString()} steps to your target of ${targetSteps.toLocaleString()}`;
+
+  const summaryText = targetReached
+    ? `${steps.toLocaleString()} steps logged today, reaching your age-based target of ${targetSteps.toLocaleString()} steps.`
+    : `${steps.toLocaleString()} steps logged today — ${stepsToTarget.toLocaleString()} steps to your age-based target of ${targetSteps.toLocaleString()} steps.`;
+
+  const tableRows: ChartTableRow[] = [
+    { label: "Recorded daily steps", value: steps.toLocaleString() },
+    {
+      label: "Age-based target",
+      value: `${targetSteps.toLocaleString()} steps`,
+      note: isSenior ? `Age ${CLINICAL_THRESHOLDS.steps.seniorAge}+` : `Under ${CLINICAL_THRESHOLDS.steps.seniorAge}`,
+    },
+    {
+      label: "Progress",
+      value: targetReached ? "Target reached" : `${stepsToTarget.toLocaleString()} steps to target`,
+      note: statusLabel,
+    },
+  ];
+
+  return {
+    hasData: true,
+    steps,
+    targetSteps,
+    scaleMax,
+    progressPct,
+    stepsToTarget,
+    targetReached,
+    status,
+    statusLabel,
+    headlineText,
+    summaryText,
+    tableRows,
+  };
+}
+
+export interface SleepEverydayModel {
+  hasData: boolean;
+  efficiencyPct: number;
+  minutesAsleepPerHour: number;
+  status: HealthStatus;
+  statusLabel: string;
+  everydayLine: string;
+  summaryText: string;
+  tableRows: ChartTableRow[];
+}
+
+export function getSleepEverydayModel(input: {
+  sleepEfficiency?: number;
+}): SleepEverydayModel {
+  const { sleepEfficiency } = input;
+  if (typeof sleepEfficiency !== "number" || sleepEfficiency <= 0) {
+    return {
+      hasData: false,
+      efficiencyPct: 0,
+      minutesAsleepPerHour: 0,
+      status: "neutral",
+      statusLabel: CLINICAL_STATUS_META.neutral.label,
+      everydayLine: "",
+      summaryText: "",
+      tableRows: [],
+    };
+  }
+
+  const efficiencyPct = Math.round(sleepEfficiency * 10) / 10;
+  const minutesAsleepPerHour = Math.round((efficiencyPct / 100) * 60);
+  const status = getSleepEfficiencyStatus(efficiencyPct);
+  const statusLabel = CLINICAL_STATUS_META[status].label;
+  const everydayLine = `About ${minutesAsleepPerHour} minutes asleep for every hour in bed`;
+  const summaryText = `${everydayLine} (${efficiencyPct.toFixed(1)}% sleep efficiency).`;
+
+  const tableRows: ChartTableRow[] = [
+    { label: "Sleep efficiency", value: `${efficiencyPct.toFixed(1)}%`, note: statusLabel },
+    { label: "Per hour in bed", value: `About ${minutesAsleepPerHour} min asleep` },
+  ];
+
+  return {
+    hasData: true,
+    efficiencyPct,
+    minutesAsleepPerHour,
+    status,
+    statusLabel,
+    everydayLine,
+    summaryText,
+    tableRows,
+  };
+}
+
+export const WATER_GLASS_ML = 250;
+
+export interface WaterEverydayModel {
+  hasData: boolean;
+  liters: number;
+  glasses: number;
+  glassMl: number;
+  everydayLine: string;
+  summaryText: string;
+  tableRows: ChartTableRow[];
+}
+
+export function getWaterEverydayModel(input: {
+  waterIntakeL?: number;
+}): WaterEverydayModel {
+  const { waterIntakeL } = input;
+  if (typeof waterIntakeL !== "number" || waterIntakeL <= 0) {
+    return {
+      hasData: false,
+      liters: 0,
+      glasses: 0,
+      glassMl: WATER_GLASS_ML,
+      everydayLine: "",
+      summaryText: "",
+      tableRows: [],
+    };
+  }
+
+  const liters = Math.round(waterIntakeL * 10) / 10;
+  const glasses = Math.max(1, Math.round((liters * 1000) / WATER_GLASS_ML));
+  const glassWord = glasses === 1 ? "glass" : "glasses";
+  const everydayLine = `About ${glasses} ${glassWord} of ${WATER_GLASS_ML} mL (${liters.toFixed(1)} L)`;
+  const summaryText = `${everydayLine} per day — a practical everyday guide based on your weight, not a strict cutoff.`;
+
+  const tableRows: ChartTableRow[] = [
+    { label: "Daily water guide", value: `${liters.toFixed(1)} L` },
+    { label: "Everyday glasses", value: `About ${glasses} ${glassWord} (${WATER_GLASS_ML} mL each)` },
+  ];
+
+  return {
+    hasData: true,
+    liters,
+    glasses,
+    glassMl: WATER_GLASS_ML,
+    everydayLine,
+    summaryText,
+    tableRows,
   };
 }

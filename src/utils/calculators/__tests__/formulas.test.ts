@@ -34,11 +34,16 @@ import {
 import { doesBodyFatBandStraddle } from "@/utils/calculators/bodyComposition";
 import { getWHRStatus } from "@/utils/calculators/waistRatios/whr";
 import {
+  getBodyFatTwoMethodsModel,
   getEnergyFuelChartModel,
   getEnergyWhatIfModel,
   getHeartZonesChartModel,
+  getSleepEverydayModel,
+  getStepsPathModel,
   getStringTestChartModel,
+  getWaterEverydayModel,
   getWeightAndWaistChartModel,
+  WATER_GLASS_ML,
 } from "@/utils/calculators/chartSummaries";
 import { getTipsForMetrics } from "@/hooks/useTips";
 import {
@@ -600,5 +605,56 @@ describe("FitFocus Formula Verification", () => {
     });
     expect(usualChip.status).toBe("optimal");
     expect(usualChip.statusLabel).toBe("In the usual range");
+  });
+
+  it("Phase E visuals: Body fat two methods, Steps path, Sleep minutes/hr, Water glasses", () => {
+    // Body fat: <= 5 points diff -> no difference note
+    const bfAgree = getBodyFatTwoMethodsModel({
+      navy: 22.0,
+      rfm: 25.0,
+      gender: "male",
+      age: 30,
+    });
+    expect(bfAgree.hasData).toBe(true);
+    expect(bfAgree.diffPoints).toBe(3.0);
+    expect(bfAgree.showsDifferenceNote).toBe(false);
+
+    // Body fat: > 5 points diff -> shows difference note
+    const bfDiffer = getBodyFatTwoMethodsModel({
+      navy: 14.0,
+      rfm: 20.6,
+      gender: "male",
+      age: 30,
+    });
+    expect(bfDiffer.diffPoints).toBe(6.6);
+    expect(bfDiffer.showsDifferenceNote).toBe(true);
+
+    // Body fat: single method only
+    const bfSingle = getBodyFatTwoMethodsModel({ rfm: 24.5 });
+    expect(bfSingle.hasData).toBe(true);
+    expect(bfSingle.singleMethodLabel).toBe("RFM");
+
+    // Steps path: age < 60 uses 8000, age >= 60 uses 6000
+    const stepsUnder60 = getStepsPathModel({ dailySteps: 5000, age: 45 });
+    expect(stepsUnder60.targetSteps).toBe(8000);
+    expect(stepsUnder60.stepsToTarget).toBe(3000);
+    expect(stepsUnder60.targetReached).toBe(false);
+    expect(stepsUnder60.headlineText).toContain("3,000 steps to your target");
+
+    const stepsSeniorReached = getStepsPathModel({ dailySteps: 6500, age: 62 });
+    expect(stepsSeniorReached.targetSteps).toBe(6000);
+    expect(stepsSeniorReached.stepsToTarget).toBe(0);
+    expect(stepsSeniorReached.targetReached).toBe(true);
+
+    // Sleep: 87.5% -> rounds 52.5 to 53 minutes
+    const sleep = getSleepEverydayModel({ sleepEfficiency: 87.5 });
+    expect(sleep.minutesAsleepPerHour).toBe(53);
+    expect(sleep.everydayLine).toBe("About 53 minutes asleep for every hour in bed");
+
+    // Water: 2.3 L at 250 mL/glass -> rounds 9.2 to 9 glasses
+    const water = getWaterEverydayModel({ waterIntakeL: 2.3 });
+    expect(water.glassMl).toBe(WATER_GLASS_ML);
+    expect(water.glasses).toBe(9);
+    expect(water.everydayLine).toContain("About 9 glasses of 250 mL");
   });
 });
