@@ -20,13 +20,17 @@ export const DashboardTableView: React.FC<DashboardTableViewProps> = ({
   items,
 }) => {
   return (
-    <div
-      role="region"
-      tabIndex={0}
-      aria-label="Recorded metrics table"
-      className="overflow-x-auto rounded-2xl border border-[#DFD6BA] bg-[#FCF9F0] shadow-[0_6px_22px_rgba(45,42,30,0.05)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]"
-    >
-      <table className="w-full text-left text-xs sm:text-sm min-w-[600px]">
+    <div className="space-y-2 text-left">
+      <p className="text-xs text-[#4F554D] sm:hidden">
+        Scroll sideways to see all columns →
+      </p>
+      <div
+        role="region"
+        tabIndex={0}
+        aria-label="Recorded metrics table"
+        className="overflow-x-auto rounded-2xl border border-[#DFD6BA] bg-[#FCF9F0] shadow-[0_6px_22px_rgba(45,42,30,0.05)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]"
+      >
+        <table className="w-full text-left text-xs sm:text-sm min-w-[600px]">
         <thead className="border-b border-[#E4DEC9] bg-[#F3EEDB] text-[#4F554D]">
           <tr>
             <th className="px-4 py-3 font-semibold">Metric</th>
@@ -84,6 +88,7 @@ export const DashboardTableView: React.FC<DashboardTableViewProps> = ({
           })}
         </tbody>
       </table>
+      </div>
     </div>
   );
 };

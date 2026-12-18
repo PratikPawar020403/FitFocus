@@ -95,7 +95,7 @@ const MetricsSection = ({
         allItems.find((i) => i.metricId === res.replacedId)?.title ??
         res.replacedId;
       setCompareAnnouncement(
-        `Pinned ${targetTitle} for comparison, replacing ${oldTitle}.`
+        `Replaced ${oldTitle} with ${targetTitle}`
       );
     } else if (res.nextPins.includes(metricId)) {
       setCompareAnnouncement(`Pinned ${targetTitle} for comparison.`);
@@ -119,6 +119,9 @@ const MetricsSection = ({
         peekOnly={peekOnly}
         onTogglePeekOnly={() => setPeekOnly((v) => !v)}
         peekCount={peekCount}
+        isFiltered={isFiltered}
+        filteredCount={filteredItems.length}
+        totalCount={allItems.length}
       />
 
       <CompareMetricsPanel

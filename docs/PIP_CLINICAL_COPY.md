@@ -146,3 +146,20 @@ All 20 Dashboard `MetricCard`s read their expanded explainer copy from `getMetri
 | Delta readout | `Recorded: {recorded} → Exploring: {current} ({+/-diff})` | Check neutral delta phrasing (no `"lose"` / `"improve"` / `"goal"`). |
 | `"What moved"` strip | `What moved: {label} {recorded} → {effective} ({+/-diff})` | Check neutral live strip (no good/bad delta colours). |
 | Changed-card badge | `Playing` | — |
+
+---
+
+## 9. Phase H Step 9a Views, Filters, Compare & Body Map Copy
+
+| Element | Copy | Review Flag |
+|---|---|---|
+| `"Worth a peek"` filter tooltip | `Includes clinician-chat items` | Check that grouping `warning` and `risk` under this filter is clear. |
+| Active filter count | `Showing {N} of {M} metrics` | — |
+| Empty filter state | `No recorded metrics match this filter right now.` | — |
+| Compare replacement announcement | `Replaced {oldTitle} with {newTitle}` | — |
+| Compare shared range bar label | `Each dot shows where that number sits within its own usual range. The numbers use different units.` | Check clarity that different units are normalized only to each metric's own display range. |
+| Body Map — Height marker note | `Full standing height — paired with weight for BMI and with waist for WHtR and body shape.` | — |
+| Body Map — Waist (WHO) marker note | `Measured midway between your lowest rib and hip bone (WHO spot) — feeds WHR, WHtR, ABSI, and BRI.` | — |
+| Body Map — Hip marker note | `Measured around the widest part of your hips — paired with waist for Waist-to-Hip Ratio and Navy body fat.` | — |
+| Body Map — Missing required data | `Add your {height / waist (WHO)} in Waist Ratios to see how your measurements map onto your silhouette.` | — |
+| Body Map — Missing hip note | `Hip not added yet — add it in Waist Ratios to show the hip marker.` | — |

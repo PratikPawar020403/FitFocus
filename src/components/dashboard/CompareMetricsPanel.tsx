@@ -92,9 +92,10 @@ export const CompareMetricsPanel: React.FC<CompareMetricsPanelProps> = ({
                   type="button"
                   onClick={() => onUnpin(item.metricId)}
                   aria-label={`Unpin ${item.title} from compare`}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#5E645A] hover:bg-[#EFEAD8] hover:text-[#262A27] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4967AC]"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#D8D1BE] bg-[#FFFCF0] px-2 py-0.5 text-[11px] font-semibold text-[#4F554D] hover:bg-[#EFEAD8] hover:text-[#262A27] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4967AC]"
                 >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  <X className="h-3 w-3" aria-hidden="true" />
+                  <span>Unpin</span>
                 </button>
               </div>
 
@@ -134,7 +135,7 @@ export const CompareMetricsPanel: React.FC<CompareMetricsPanelProps> = ({
         <div className="rounded-xl border border-[#E4DEC9] bg-[#FAF5E4]/85 p-3.5 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#4F554D]">
             <span className="font-semibold text-[#262A27]">
-              Shared scale position (relative to each metric's display range)
+              Each dot shows where that number sits within its own usual range. The numbers use different units.
             </span>
             <div className="flex items-center gap-3 text-[11px] font-semibold">
               {first?.normalizedPct !== undefined && (

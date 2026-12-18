@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import {
   Activity,
   BarChart3,
@@ -22,6 +22,9 @@ interface DashboardControlsBarProps {
   peekOnly: boolean;
   onTogglePeekOnly: () => void;
   peekCount: number;
+  isFiltered: boolean;
+  filteredCount: number;
+  totalCount: number;
 }
 
 const VIEW_TABS: Array<{
@@ -54,7 +57,20 @@ export const DashboardControlsBar: React.FC<DashboardControlsBarProps> = ({
   peekOnly,
   onTogglePeekOnly,
   peekCount,
+  isFiltered,
+  filteredCount,
+  totalCount,
 }) => {
+  const activeTabRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    activeTabRef.current?.scrollIntoView({
+      behavior: "auto",
+      block: "nearest",
+      inline: "center",
+    });
+  }, [viewMode]);
+
   return (
     <div className="rounded-2xl border border-[#DFD6BA] bg-[#FCF9F0] px-3.5 py-3 sm:px-5 sm:py-3.5 shadow-[0_4px_16px_rgba(45,42,30,0.04)] space-y-3 text-left">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -62,7 +78,7 @@ export const DashboardControlsBar: React.FC<DashboardControlsBarProps> = ({
         <div
           role="tablist"
           aria-label="Dashboard view"
-          className="flex items-center gap-1 overflow-x-auto whitespace-nowrap rounded-full bg-[#EFEAD8] p-1 max-w-full"
+          className="flex flex-wrap sm:flex-nowrap items-center gap-1 rounded-2xl sm:rounded-full bg-[#EFEAD8] p-1 max-w-full"
         >
           {VIEW_TABS.map((tab) => {
             const Icon = tab.icon;
@@ -70,12 +86,13 @@ export const DashboardControlsBar: React.FC<DashboardControlsBarProps> = ({
             return (
               <button
                 key={tab.id}
+                ref={selected ? activeTabRef : undefined}
                 type="button"
                 role="tab"
                 aria-selected={selected}
                 onClick={() => onChangeViewMode(tab.id)}
                 className={cn(
-                  "shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]",
+                  "shrink-0 inline-flex items-center gap-1.5 rounded-full px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]",
                   selected
                     ? "bg-[#4E6B24] text-white shadow-sm"
                     : "text-[#4F554D] hover:text-[#262A27]"
@@ -92,7 +109,7 @@ export const DashboardControlsBar: React.FC<DashboardControlsBarProps> = ({
         <div
           role="group"
           aria-label="Filter metrics"
-          className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap max-w-full pb-0.5 lg:pb-0"
+          className="flex flex-wrap items-center gap-1.5 max-w-full"
         >
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5E645A] mr-1 shrink-0">
             <Activity className="h-3 w-3" aria-hidden="true" />
@@ -143,6 +160,15 @@ export const DashboardControlsBar: React.FC<DashboardControlsBarProps> = ({
           </Tooltip>
         </div>
       </div>
+
+      {isFiltered && (
+        <p
+          aria-live="polite"
+          className="text-xs font-medium text-[#4F554D]"
+        >
+          Showing {filteredCount} of {totalCount} metrics
+        </p>
+      )}
     </div>
   );
 };

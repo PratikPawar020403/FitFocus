@@ -825,10 +825,20 @@ describe("FitFocus Formula Verification", () => {
     // Compare mode: pin 1, pin 2, pinning 3rd replaces oldest (FIFO)
     const p1 = toggleComparePin([], "bmi");
     expect(p1.nextPins).toEqual(["bmi"]);
+    expect(p1.replacedId).toBeUndefined();
     const p2 = toggleComparePin(p1.nextPins, "whtr");
     expect(p2.nextPins).toEqual(["bmi", "whtr"]);
+    expect(p2.replacedId).toBeUndefined();
     const p3 = toggleComparePin(p2.nextPins, "rhr");
     expect(p3.nextPins).toEqual(["whtr", "rhr"]);
     expect(p3.replacedId).toBe("bmi");
+
+    // Unpinning removes only the targeted metric; unpinning all clears compare
+    const u1 = toggleComparePin(p3.nextPins, "whtr");
+    expect(u1.nextPins).toEqual(["rhr"]);
+    expect(u1.replacedId).toBeUndefined();
+    const u2 = toggleComparePin(u1.nextPins, "rhr");
+    expect(u2.nextPins).toEqual([]);
+    expect(u2.replacedId).toBeUndefined();
   });
 });

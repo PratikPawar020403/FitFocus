@@ -18,6 +18,15 @@ const serifFont = {
   fontFamily: '"Playfair Display", Georgia, serif',
 };
 
+const MARKER_EXPLANATIONS: Record<MarkerKey, string> = {
+  height:
+    "Full standing height — paired with weight for BMI and with waist for WHtR and body shape.",
+  waist:
+    "Measured midway between your lowest rib and hip bone (WHO spot) — feeds WHR, WHtR, ABSI, and BRI.",
+  hip:
+    "Measured around the widest part of your hips — paired with waist for Waist-to-Hip Ratio and Navy body fat.",
+};
+
 export const BodyMapView: React.FC<BodyMapViewProps> = ({
   heightCm,
   waistWhoCm,
@@ -33,13 +42,17 @@ export const BodyMapView: React.FC<BodyMapViewProps> = ({
     waistWhoCm > 0;
 
   if (!hasRequired) {
+    const missingLabel =
+      typeof heightCm !== "number" || heightCm <= 0
+        ? "height"
+        : "waist (WHO)";
     return (
       <div className="rounded-2xl border border-dashed border-[#D3CCB8] bg-[#FCF9F0] p-8 text-center space-y-3">
         <h2 style={serifFont} className="text-xl font-bold text-[#262A27]">
           Body Map
         </h2>
         <p className="text-sm text-[#4F554D] max-w-md mx-auto">
-          Add your height and waist in Waist Ratios to see how your measurements map onto your silhouette.
+          Add your {missingLabel} in Waist Ratios to see how your measurements map onto your silhouette.
         </p>
         <Link
           to="/calculators/waist-ratios"
@@ -52,6 +65,7 @@ export const BodyMapView: React.FC<BodyMapViewProps> = ({
     );
   }
 
+  const hasHip = typeof hipCm === "number" && hipCm > 0;
   const bodyMapItems = items.filter((item) => item.bodyMapMarkers.length > 0);
   const markers: Array<{ key: MarkerKey; label: string; value: string; available: boolean }> = [
     { key: "height", label: "Height", value: `${heightCm.toFixed(1)} cm`, available: true },
@@ -59,8 +73,8 @@ export const BodyMapView: React.FC<BodyMapViewProps> = ({
     {
       key: "hip",
       label: "Hip",
-      value: typeof hipCm === "number" && hipCm > 0 ? `${hipCm.toFixed(1)} cm` : "Not added",
-      available: typeof hipCm === "number" && hipCm > 0,
+      value: hasHip ? `${hipCm.toFixed(1)} cm` : "Not added",
+      available: hasHip,
     },
   ];
 
@@ -70,93 +84,135 @@ export const BodyMapView: React.FC<BodyMapViewProps> = ({
       className="rounded-2xl border border-[#DFD6BA] bg-[#FCF9F0] p-5 sm:p-6 shadow-[0_6px_22px_rgba(45,42,30,0.05)] text-left"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-        {/* Left: SVG Silhouette + Interactive Marker Buttons */}
+        {/* Left: Soft Blob Silhouette + Interactive Marker Buttons */}
         <div className="lg:col-span-5 space-y-4">
           <div>
             <h2 style={serifFont} className="text-xl font-bold text-[#262A27]">
               Body Shape Map
             </h2>
-            <p className="text-xs sm:text-sm text-[#5E645A]">
+            <p className="text-xs sm:text-sm text-[#4F554D]">
               Select or hover a marker to highlight the metrics it feeds.
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#E4DEC9] bg-[#FAF5E4]/80 p-4">
+          <div className="rounded-2xl border border-[#E4DEC9] bg-[#FAF5E4]/85 p-4">
             <svg
-              viewBox="0 0 360 270"
-              className="w-full max-w-[320px] mx-auto h-auto block"
+              viewBox="0 0 360 300"
+              className="w-full max-w-[340px] mx-auto h-auto block"
               role="img"
               aria-label={`Body silhouette with Height ${heightCm.toFixed(1)} cm, Waist ${waistWhoCm.toFixed(1)} cm${
-                typeof hipCm === "number" && hipCm > 0 ? `, Hip ${hipCm.toFixed(1)} cm` : ""
+                hasHip ? `, Hip ${hipCm.toFixed(1)} cm` : ""
               }`}
             >
-              {/* Height vertical bracket */}
-              <line
-                x1="44"
-                y1="14"
-                x2="44"
-                y2="254"
-                stroke={selectedMarker === "height" ? "#3F63A8" : "#8E9388"}
-                strokeWidth={selectedMarker === "height" ? "3" : "1.5"}
-                strokeDasharray="4 3"
+              {/* Soft background nature pebble */}
+              <path
+                d="M95 72 C130 22, 235 20, 265 78 C295 135, 275 235, 215 268 C150 295, 85 255, 78 185 C72 135, 75 100, 95 72 Z"
+                fill="#E9F1D8"
+                opacity="0.7"
               />
+
+              {/* Height vertical bracket — kept clear of head */}
+              <line
+                x1="34"
+                y1="26"
+                x2="34"
+                y2="278"
+                stroke={selectedMarker === "height" ? "#3F63A8" : "#7D8576"}
+                strokeWidth={selectedMarker === "height" ? "3" : "2"}
+                strokeDasharray="5 4"
+              />
+              <line x1="26" y1="26" x2="42" y2="26" stroke={selectedMarker === "height" ? "#3F63A8" : "#7D8576"} strokeWidth="2" />
+              <line x1="26" y1="278" x2="42" y2="278" stroke={selectedMarker === "height" ? "#3F63A8" : "#7D8576"} strokeWidth="2" />
               <text
-                x="52"
-                y="28"
-                fontSize="12"
+                x="10"
+                y="18"
+                fontSize="17"
                 fontWeight="700"
-                fill={selectedMarker === "height" ? "#223564" : "#4F554D"}
+                fill={selectedMarker === "height" ? "#223564" : "#353B34"}
               >
                 Height {heightCm.toFixed(1)} cm
               </text>
 
-              {/* Silhouette */}
-              <circle cx="185" cy="36" r="22" fill="#A9C172" />
+              {/* Friendlier soft blob-like silhouette in app palette */}
+              {/* Head */}
               <path
-                d="M155 64Q185 54 215 64L224 134L210 158L206 254H190L185 168L180 254H164L160 158L146 134Z"
+                d="M164 46 C164 31, 196 31, 196 46 C196 62, 164 62, 164 46 Z"
+                fill="#8BA85A"
+              />
+              {/* Soft organic torso + arms + legs */}
+              <path
+                d="M144 82
+                   C144 68, 216 68, 216 82
+                   C228 102, 232 132, 224 148
+                   C220 156, 212 156, 209 144
+                   L205 118
+                   C203 136, 205 154, 211 174
+                   C215 188, 208 214, 204 268
+                   C203 277, 187 277, 186 268
+                   L182 200
+                   C181 196, 179 196, 178 200
+                   L174 268
+                   C173 277, 157 277, 156 268
+                   C152 214, 145 188, 149 174
+                   C155 154, 157 136, 155 118
+                   L151 144
+                   C148 156, 140 156, 136 148
+                   C128 132, 132 102, 144 82 Z"
                 fill="#A9C172"
               />
 
               {/* Waist line */}
               <line
-                x1="120"
-                y1="124"
-                x2="250"
-                y2="124"
-                stroke={selectedMarker === "waist" ? "#3F63A8" : "#1F2B1C"}
-                strokeWidth={selectedMarker === "waist" ? "3" : "2"}
+                x1="126"
+                y1="142"
+                x2="234"
+                y2="142"
+                stroke={selectedMarker === "waist" ? "#3F63A8" : "#25472F"}
+                strokeWidth={selectedMarker === "waist" ? "3.5" : "2"}
                 strokeDasharray="6 4"
               />
+              <circle
+                cx="234"
+                cy="142"
+                r="4.5"
+                fill={selectedMarker === "waist" ? "#3F63A8" : "#25472F"}
+              />
               <text
-                x="258"
-                y="128"
-                fontSize="12"
+                x="240"
+                y="147"
+                fontSize="17"
                 fontWeight="700"
-                fill={selectedMarker === "waist" ? "#223564" : "#1F2B1C"}
+                fill={selectedMarker === "waist" ? "#223564" : "#25472F"}
               >
-                Waist {waistWhoCm.toFixed(1)} cm
+                Waist {waistWhoCm.toFixed(1)}
               </text>
 
               {/* Hip line */}
-              {typeof hipCm === "number" && hipCm > 0 && (
+              {hasHip && (
                 <>
                   <line
-                    x1="120"
-                    y1="154"
-                    x2="250"
-                    y2="154"
-                    stroke={selectedMarker === "hip" ? "#3F63A8" : "#1F2B1C"}
-                    strokeWidth={selectedMarker === "hip" ? "3" : "2"}
+                    x1="124"
+                    y1="176"
+                    x2="236"
+                    y2="176"
+                    stroke={selectedMarker === "hip" ? "#3F63A8" : "#9A6A09"}
+                    strokeWidth={selectedMarker === "hip" ? "3.5" : "2"}
                     strokeDasharray="6 4"
                   />
+                  <circle
+                    cx="236"
+                    cy="176"
+                    r="4.5"
+                    fill={selectedMarker === "hip" ? "#3F63A8" : "#9A6A09"}
+                  />
                   <text
-                    x="258"
-                    y="158"
-                    fontSize="12"
+                    x="240"
+                    y="181"
+                    fontSize="17"
                     fontWeight="700"
-                    fill={selectedMarker === "hip" ? "#223564" : "#1F2B1C"}
+                    fill={selectedMarker === "hip" ? "#223564" : "#684505"}
                   >
-                    Hip {hipCm.toFixed(1)} cm
+                    Hip {hipCm.toFixed(1)}
                   </text>
                 </>
               )}
@@ -190,6 +246,24 @@ export const BodyMapView: React.FC<BodyMapViewProps> = ({
                   );
                 })}
             </div>
+
+            <p className="mt-3 text-xs text-[#353B34] text-center leading-relaxed">
+              {selectedMarker
+                ? MARKER_EXPLANATIONS[selectedMarker]
+                : "Select a marker above to see what it measures and which metrics it feeds."}
+            </p>
+            {!hasHip && (
+              <p className="mt-1.5 text-xs text-[#4F554D] text-center">
+                Hip not added yet —{" "}
+                <Link
+                  to="/calculators/waist-ratios"
+                  className="font-semibold text-[#223564] underline hover:text-[#1A294E]"
+                >
+                  add it in Waist Ratios
+                </Link>{" "}
+                to show the hip marker.
+              </p>
+            )}
           </div>
         </div>
 
