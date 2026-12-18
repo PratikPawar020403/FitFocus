@@ -163,3 +163,19 @@ All 20 Dashboard `MetricCard`s read their expanded explainer copy from `getMetri
 | Body Map — Hip marker note | `Measured around the widest part of your hips — paired with waist for Waist-to-Hip Ratio and Navy body fat.` | — |
 | Body Map — Missing required data | `Add your {height / waist (WHO)} in Waist Ratios to see how your measurements map onto your silhouette.` | — |
 | Body Map — Missing hip note | `Hip not added yet — add it in Waist Ratios to show the hip marker.` | — |
+
+---
+
+## 10. Phase I Step 9b-1 Units Toggle & Exports Copy
+
+| Element | Copy | Review Flag |
+|---|---|---|
+| Unit toggle | `Metric` / `Imperial` | In-memory only (not persisted). |
+| Export menu — playground caveat | `Exports use your recorded numbers, not what-if values.` | Shown when playground sliders are active. |
+| Copy my numbers header | `FitFocus numbers v1` | — |
+| Copy my numbers footer | `Estimates only. Keep this somewhere private.` | — |
+| Copy confirmation (`aria-live`) | `Copied recorded numbers to clipboard.` | — |
+| Copy fallback message | `Could not copy automatically — try Download as image instead.` | — |
+| PNG image title & footer | `My FitFocus numbers` · `General wellness estimates, not medical advice.` | No date, name, or identifier. |
+| Protein explainer (Imperial) | `Personal estimate (general adult RDA starts at ~0.36 g/lb; varies by age and training)` | Check `0.8 g/kg ≈ 0.36 g/lb` conversion wording. |
+| Water glass tooltip | `One standard 250 mL drinking glass (about 8.5 fl oz), used here as an everyday visual.` | — |

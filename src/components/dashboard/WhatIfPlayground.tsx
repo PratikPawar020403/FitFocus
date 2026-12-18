@@ -6,6 +6,13 @@ import {
   WhatMovedItem,
 } from "@/utils/calculators/whatIfPlayground";
 import { UserMetrics } from "@/utils/storage";
+import {
+  convertLengthForDisplay,
+  convertLengthToMetric,
+  convertWeightForDisplay,
+  convertWeightToMetric,
+  UnitSystem,
+} from "@/utils/calculators/units";
 import { cn } from "@/lib/utils";
 
 interface WhatIfPlaygroundProps {
@@ -17,6 +24,7 @@ interface WhatIfPlaygroundProps {
   exploredLowWeightGuard: boolean;
   effectiveMetrics: UserMetrics;
   whatMoved: WhatMovedItem[];
+  unitSystem?: UnitSystem;
 }
 
 const serifFont = {
@@ -32,6 +40,7 @@ export const WhatIfPlayground: React.FC<WhatIfPlaygroundProps> = ({
   exploredLowWeightGuard,
   effectiveMetrics,
   whatMoved,
+  unitSystem = "metric",
 }) => {
   const [desktopOpen, setDesktopOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -65,7 +74,12 @@ export const WhatIfPlayground: React.FC<WhatIfPlaygroundProps> = ({
     >
       {availability.showWeight && availability.weightRange && (() => {
         const r = availability.weightRange;
-        const val = overrides.weightKg ?? r.recorded;
+        const valKg = overrides.weightKg ?? r.recorded;
+        const displayVal = convertWeightForDisplay(valKg, unitSystem);
+        const minDisp = convertWeightForDisplay(r.min, unitSystem);
+        const maxDisp = convertWeightForDisplay(r.max, unitSystem);
+        const stepDisp = unitSystem === "imperial" ? 0.5 : r.step;
+        const unitLabel = unitSystem === "imperial" ? "lb" : "kg";
         return (
           <div className="rounded-xl border border-[#E4DEC9] bg-[#FAF5E4]/90 px-2.5 py-2 space-y-1">
             <div className="flex items-center justify-between gap-1 text-[11px]">
@@ -73,21 +87,21 @@ export const WhatIfPlayground: React.FC<WhatIfPlaygroundProps> = ({
                 Weight
               </label>
               <span className="font-semibold tabular-nums text-[#223564]">
-                {val.toFixed(1)} kg
+                {displayVal.toFixed(1)} {unitLabel}
               </span>
             </div>
             <input
               id={`${idPrefix}-weight`}
               type="range"
-              min={r.min}
-              max={r.max}
-              step={r.step}
-              value={val}
-              aria-valuetext={`${val.toFixed(1)} kg`}
+              min={Number(minDisp.toFixed(1))}
+              max={Number(maxDisp.toFixed(1))}
+              step={stepDisp}
+              value={Number(displayVal.toFixed(1))}
+              aria-valuetext={`${displayVal.toFixed(1)} ${unitLabel}`}
               onChange={(e) =>
                 onChangeOverrides({
                   ...overrides,
-                  weightKg: Number(e.target.value),
+                  weightKg: convertWeightToMetric(Number(e.target.value), unitSystem),
                 })
               }
               className="w-full accent-[#3F63A8] cursor-pointer h-5"
@@ -98,7 +112,12 @@ export const WhatIfPlayground: React.FC<WhatIfPlaygroundProps> = ({
 
       {availability.showWaist && availability.waistRange && (() => {
         const r = availability.waistRange;
-        const val = overrides.waistWhoCm ?? r.recorded;
+        const valCm = overrides.waistWhoCm ?? r.recorded;
+        const displayVal = convertLengthForDisplay(valCm, unitSystem);
+        const minDisp = convertLengthForDisplay(r.min, unitSystem);
+        const maxDisp = convertLengthForDisplay(r.max, unitSystem);
+        const stepDisp = unitSystem === "imperial" ? 0.1 : r.step;
+        const unitLabel = unitSystem === "imperial" ? "in" : "cm";
         return (
           <div className="rounded-xl border border-[#E4DEC9] bg-[#FAF5E4]/90 px-2.5 py-2 space-y-1">
             <div className="flex items-center justify-between gap-1 text-[11px]">
@@ -106,21 +125,21 @@ export const WhatIfPlayground: React.FC<WhatIfPlaygroundProps> = ({
                 Waist
               </label>
               <span className="font-semibold tabular-nums text-[#223564]">
-                {val.toFixed(1)} cm
+                {displayVal.toFixed(1)} {unitLabel}
               </span>
             </div>
             <input
               id={`${idPrefix}-waist`}
               type="range"
-              min={r.min}
-              max={r.max}
-              step={r.step}
-              value={val}
-              aria-valuetext={`${val.toFixed(1)} cm`}
+              min={Number(minDisp.toFixed(1))}
+              max={Number(maxDisp.toFixed(1))}
+              step={stepDisp}
+              value={Number(displayVal.toFixed(1))}
+              aria-valuetext={`${displayVal.toFixed(1)} ${unitLabel}`}
               onChange={(e) =>
                 onChangeOverrides({
                   ...overrides,
-                  waistWhoCm: Number(e.target.value),
+                  waistWhoCm: convertLengthToMetric(Number(e.target.value), unitSystem),
                 })
               }
               className="w-full accent-[#3F63A8] cursor-pointer h-5"

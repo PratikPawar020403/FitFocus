@@ -1,8 +1,12 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Activity,
   BarChart3,
+  Check,
+  Copy,
+  Download,
   Eye,
+  Image as ImageIcon,
   LayoutGrid,
   Table2,
   UserRound,
@@ -11,6 +15,7 @@ import {
   DashboardFilterCategory,
   DashboardViewMode,
 } from "@/utils/calculators/dashboardViews";
+import { UnitSystem } from "@/utils/calculators/units";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +30,11 @@ interface DashboardControlsBarProps {
   isFiltered: boolean;
   filteredCount: number;
   totalCount: number;
+  unitSystem: UnitSystem;
+  onChangeUnitSystem: (next: UnitSystem) => void;
+  hasPlaygroundChanges?: boolean;
+  onCopyNumbers: () => Promise<boolean>;
+  onDownloadImage: () => Promise<void>;
 }
 
 const VIEW_TABS: Array<{
@@ -60,8 +70,18 @@ export const DashboardControlsBar: React.FC<DashboardControlsBarProps> = ({
   isFiltered,
   filteredCount,
   totalCount,
+  unitSystem,
+  onChangeUnitSystem,
+  hasPlaygroundChanges = false,
+  onCopyNumbers,
+  onDownloadImage,
 }) => {
   const activeTabRef = useRef<HTMLButtonElement | null>(null);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
+  const exportBtnRef = useRef<HTMLButtonElement | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportStatus, setExportStatus] = useState("");
+  const [copiedRecently, setCopiedRecently] = useState(false);
 
   useEffect(() => {
     activeTabRef.current?.scrollIntoView({
@@ -70,6 +90,54 @@ export const DashboardControlsBar: React.FC<DashboardControlsBarProps> = ({
       inline: "center",
     });
   }, [viewMode]);
+
+  useEffect(() => {
+    if (!exportOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setExportOpen(false);
+        exportBtnRef.current?.focus();
+      }
+    };
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        exportMenuRef.current &&
+        !exportMenuRef.current.contains(e.target as Node)
+      ) {
+        setExportOpen(false);
+      }
+    };
+    document.addEventListener("keydown", handleKey);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("keydown", handleKey);
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [exportOpen]);
+
+  const handleCopy = async () => {
+    const ok = await onCopyNumbers();
+    if (ok) {
+      setCopiedRecently(true);
+      setExportStatus("Copied recorded numbers to clipboard.");
+      window.setTimeout(() => setCopiedRecently(false), 2500);
+    } else {
+      setExportStatus(
+        "Could not copy automatically — try Download as image instead."
+      );
+    }
+    setExportOpen(false);
+  };
+
+  const handleDownload = async () => {
+    try {
+      await onDownloadImage();
+      setExportStatus("Downloaded fitfocus-numbers.png.");
+    } catch {
+      setExportStatus("Could not create the summary image right now.");
+    }
+    setExportOpen(false);
+  };
 
   return (
     <div className="rounded-2xl border border-[#DFD6BA] bg-[#FCF9F0] px-3.5 py-3 sm:px-5 sm:py-3.5 shadow-[0_4px_16px_rgba(45,42,30,0.04)] space-y-3 text-left">
@@ -105,69 +173,158 @@ export const DashboardControlsBar: React.FC<DashboardControlsBarProps> = ({
           })}
         </div>
 
-        {/* Filters */}
-        <div
-          role="group"
-          aria-label="Filter metrics"
-          className="flex flex-wrap items-center gap-1.5 max-w-full"
-        >
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5E645A] mr-1 shrink-0">
-            <Activity className="h-3 w-3" aria-hidden="true" />
-            <span>Filter:</span>
-          </span>
+        {/* Right Controls: Unit Toggle + Export */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Unit system"
+            className="inline-flex items-center rounded-full bg-[#EFEAD8] p-0.5 border border-[#E4DEC9]"
+          >
+            {(["metric", "imperial"] as const).map((sys) => {
+              const active = unitSystem === sys;
+              return (
+                <button
+                  key={sys}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChangeUnitSystem(sys)}
+                  className={cn(
+                    "rounded-full px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]",
+                    active
+                      ? "bg-[#25472F] text-[#FAF5E4]"
+                      : "text-[#4F554D] hover:text-[#262A27]"
+                  )}
+                >
+                  {sys === "metric" ? "Metric" : "Imperial"}
+                </button>
+              );
+            })}
+          </div>
 
-          {CATEGORY_CHIPS.map((chip) => {
-            const active = categoryFilter === chip.id;
-            return (
-              <button
-                key={chip.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onChangeCategoryFilter(chip.id)}
-                className={cn(
-                  "shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]",
-                  active
-                    ? "bg-[#25472F] border-[#25472F] text-[#FAF5E4]"
-                    : "bg-[#FAF5E4] border-[#D8D1BE] text-[#4F554D] hover:border-[#8BA85A] hover:text-[#262A27]"
-                )}
-              >
-                {chip.label}
-              </button>
-            );
-          })}
+          <div ref={exportMenuRef} className="relative">
+            <button
+              ref={exportBtnRef}
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={exportOpen}
+              onClick={() => setExportOpen((o) => !o)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#D8D1BE] bg-[#FAF5E4] px-3.5 py-1.5 text-xs font-semibold text-[#262A27] hover:border-[#4967AC] hover:bg-[#F3EEDB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4967AC]"
+            >
+              {copiedRecently ? (
+                <Check className="h-3.5 w-3.5 text-[#3B5719]" aria-hidden="true" />
+              ) : (
+                <Download className="h-3.5 w-3.5 text-[#223564]" aria-hidden="true" />
+              )}
+              <span>Export</span>
+            </button>
 
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-pressed={peekOnly}
-                title="Includes clinician-chat items"
-                onClick={onTogglePeekOnly}
-                className={cn(
-                  "shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A6A09]",
-                  peekOnly
-                    ? "bg-[#FBEAC0] border-[#C48B14] text-[#664405]"
-                    : "bg-[#FAF5E4] border-[#D8D1BE] text-[#4F554D] hover:border-[#C48B14] hover:text-[#664405]"
-                )}
+            {exportOpen && (
+              <div
+                role="menu"
+                aria-label="Export options"
+                className="absolute right-0 mt-2 w-64 rounded-2xl border border-[#DFD6BA] bg-[#FFFCF0] p-2 shadow-[0_12px_30px_rgba(31,43,28,0.14)] z-40 space-y-1"
               >
-                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Worth a peek ({peekCount})</span>
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>Includes clinician-chat items</p>
-            </TooltipContent>
-          </Tooltip>
+                {hasPlaygroundChanges && (
+                  <p className="px-2.5 py-1.5 text-[11px] text-[#684505] bg-[#FCEEC8]/70 rounded-xl">
+                    Exports use your recorded numbers, not what-if values.
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleCopy}
+                  className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#262A27] hover:bg-[#EFEAD8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4967AC]"
+                >
+                  <Copy className="h-3.5 w-3.5 text-[#223564]" aria-hidden="true" />
+                  <span>Copy my numbers</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleDownload}
+                  className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#262A27] hover:bg-[#EFEAD8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4967AC]"
+                >
+                  <ImageIcon className="h-3.5 w-3.5 text-[#3B5719]" aria-hidden="true" />
+                  <span>Download as image</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {isFiltered && (
-        <p
-          aria-live="polite"
-          className="text-xs font-medium text-[#4F554D]"
-        >
-          Showing {filteredCount} of {totalCount} metrics
-        </p>
+      {/* Filters */}
+      <div
+        role="group"
+        aria-label="Filter metrics"
+        className="flex flex-wrap items-center gap-1.5 max-w-full"
+      >
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5E645A] mr-1 shrink-0">
+          <Activity className="h-3 w-3" aria-hidden="true" />
+          <span>Filter:</span>
+        </span>
+
+        {CATEGORY_CHIPS.map((chip) => {
+          const active = categoryFilter === chip.id;
+          return (
+            <button
+              key={chip.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChangeCategoryFilter(chip.id)}
+              className={cn(
+                "shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]",
+                active
+                  ? "bg-[#25472F] border-[#25472F] text-[#FAF5E4]"
+                  : "bg-[#FAF5E4] border-[#D8D1BE] text-[#4F554D] hover:border-[#8BA85A] hover:text-[#262A27]"
+              )}
+            >
+              {chip.label}
+            </button>
+          );
+        })}
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-pressed={peekOnly}
+              title="Includes clinician-chat items"
+              onClick={onTogglePeekOnly}
+              className={cn(
+                "shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A6A09]",
+                peekOnly
+                  ? "bg-[#FBEAC0] border-[#C48B14] text-[#664405]"
+                  : "bg-[#FAF5E4] border-[#D8D1BE] text-[#4F554D] hover:border-[#C48B14] hover:text-[#664405]"
+              )}
+            >
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Worth a peek ({peekCount})</span>
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>Includes clinician-chat items</p>
+          </TooltipContent>
+        </Tooltip>
+      </div>
+
+      {(isFiltered || exportStatus) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#4F554D]">
+          {isFiltered ? (
+            <p aria-live="polite">
+              Showing {filteredCount} of {totalCount} metrics
+            </p>
+          ) : (
+            <span />
+          )}
+          {exportStatus && (
+            <p aria-live="polite" className="text-[#25472F] font-semibold">
+              {exportStatus}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );

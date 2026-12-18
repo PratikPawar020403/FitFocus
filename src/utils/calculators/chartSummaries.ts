@@ -1,5 +1,11 @@
 import { HealthStatus } from "@/lib/utils";
 import {
+  formatLength,
+  formatWater,
+  mlToFlOz,
+  UnitSystem,
+} from "./units";
+import {
   CLINICAL_STATUS_META,
   CLINICAL_THRESHOLDS,
   EthnicityBackground,
@@ -476,6 +482,8 @@ export interface StringTestChartModel {
   heightCm: number;
   halfHeightCm: number;
   diffCm: number;
+  halfHeightDisplay: string;
+  waistDisplay: string;
   comparisonLabel: string;
   summaryText: string;
   tableRows: ChartTableRow[];
@@ -484,8 +492,9 @@ export interface StringTestChartModel {
 export function getStringTestChartModel(input: {
   waistWho?: number;
   heightCm?: number;
+  unitSystem?: UnitSystem;
 }): StringTestChartModel {
-  const { waistWho, heightCm } = input;
+  const { waistWho, heightCm, unitSystem = "metric" } = input;
 
   if (
     typeof waistWho !== "number" ||
@@ -499,6 +508,8 @@ export function getStringTestChartModel(input: {
       heightCm: 0,
       halfHeightCm: 0,
       diffCm: 0,
+      halfHeightDisplay: "",
+      waistDisplay: "",
       comparisonLabel: "",
       summaryText:
         "Add your waist and height in Waist Ratios to see the string test.",
@@ -508,20 +519,22 @@ export function getStringTestChartModel(input: {
 
   const halfHeightCm = Math.round((heightCm / 2) * 10) / 10;
   const diffCm = Math.round((waistWho - halfHeightCm) * 10) / 10;
-  const absDiff = Math.abs(diffCm);
+  const halfHeightDisplay = formatLength(halfHeightCm, unitSystem, 1).full;
+  const waistDisplay = formatLength(waistWho, unitSystem, 1).full;
+  const diffDisplay = formatLength(Math.abs(waistWho - halfHeightCm), unitSystem, 1).full;
 
   const comparisonLabel =
     diffCm === 0
       ? "Matches half your height"
       : diffCm > 0
-        ? `${absDiff.toFixed(1)} cm over half height`
-        : `${absDiff.toFixed(1)} cm under half height`;
+        ? `${diffDisplay} over half height`
+        : `${diffDisplay} under half height`;
 
-  const summaryText = `Your WHO waist (${waistWho.toFixed(1)} cm) vs half your height (${halfHeightCm.toFixed(1)} cm): ${comparisonLabel.toLowerCase()}. Cut a string to your height and fold it in half — a common guide is for it to fit around your waist.`;
+  const summaryText = `Your WHO waist (${waistDisplay}) vs half your height (${halfHeightDisplay}): ${comparisonLabel.toLowerCase()}. Cut a string to your height and fold it in half — a common guide is for it to fit around your waist.`;
 
   const tableRows: ChartTableRow[] = [
-    { label: "Half of your height", value: `${halfHeightCm.toFixed(1)} cm` },
-    { label: "Your waist (WHO)", value: `${waistWho.toFixed(1)} cm` },
+    { label: "Half of your height", value: halfHeightDisplay },
+    { label: "Your waist (WHO)", value: waistDisplay },
     { label: "Difference", value: comparisonLabel, note: "Informational guide only" },
   ];
 
@@ -531,6 +544,8 @@ export function getStringTestChartModel(input: {
     heightCm: Math.round(heightCm * 10) / 10,
     halfHeightCm,
     diffCm,
+    halfHeightDisplay,
+    waistDisplay,
     comparisonLabel,
     summaryText,
     tableRows,
@@ -861,8 +876,9 @@ export interface WaterEverydayModel {
 
 export function getWaterEverydayModel(input: {
   waterIntakeL?: number;
+  unitSystem?: UnitSystem;
 }): WaterEverydayModel {
-  const { waterIntakeL } = input;
+  const { waterIntakeL, unitSystem = "metric" } = input;
   if (typeof waterIntakeL !== "number" || waterIntakeL <= 0) {
     return {
       hasData: false,
@@ -878,12 +894,17 @@ export function getWaterEverydayModel(input: {
   const liters = Math.round(waterIntakeL * 10) / 10;
   const glasses = Math.max(1, Math.round((liters * 1000) / WATER_GLASS_ML));
   const glassWord = glasses === 1 ? "glass" : "glasses";
-  const everydayLine = `About ${glasses} ${glassWord} of ${WATER_GLASS_ML} mL (${liters.toFixed(1)} L)`;
+  const waterFormatted = formatWater(waterIntakeL, unitSystem).full;
+  const glassMeasure =
+    unitSystem === "imperial"
+      ? `${mlToFlOz(WATER_GLASS_ML).toFixed(1)} fl oz`
+      : `${WATER_GLASS_ML} mL`;
+  const everydayLine = `About ${glasses} ${glassWord} of ${glassMeasure} (${waterFormatted})`;
   const summaryText = `${everydayLine} per day — a practical everyday guide based on your weight, not a strict cutoff.`;
 
   const tableRows: ChartTableRow[] = [
-    { label: "Daily water guide", value: `${liters.toFixed(1)} L` },
-    { label: "Everyday glasses", value: `About ${glasses} ${glassWord} (${WATER_GLASS_ML} mL each)` },
+    { label: "Daily water guide", value: waterFormatted },
+    { label: "Everyday glasses", value: `About ${glasses} ${glassWord} (${glassMeasure} each)` },
   ];
 
   return {

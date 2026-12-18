@@ -16,7 +16,7 @@ import {
   WhatIfOverrides,
 } from "@/utils/calculators/whatIfPlayground";
 import { cn } from "@/lib/utils";
-
+import type { UnitSystem } from "@/utils/calculators/units";
 import type { EthnicityBackground } from "@/utils/calculators/clinicalConfig";
 
 interface DashboardProfile {
@@ -81,6 +81,7 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [whatIfOverrides, setWhatIfOverrides] = useState<WhatIfOverrides>({});
+  const [unitSystem, setUnitSystem] = useState<UnitSystem>("metric");
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -155,7 +156,12 @@ const Dashboard = () => {
     hasAnyChange,
     exploredLowWeightGuard,
   } = computeEffectiveDashboardState(metrics, profile, whatIfOverrides);
-  const whatMoved = getWhatMovedList(metrics, effectiveMetrics, changedKeys);
+  const whatMoved = getWhatMovedList(
+    metrics,
+    effectiveMetrics,
+    changedKeys,
+    unitSystem
+  );
 
   if (loading) {
     return (
@@ -188,6 +194,7 @@ const Dashboard = () => {
               profile={effectiveProfile}
               hasMetrics={hasMetrics}
               isExploring={hasAnyChange}
+              unitSystem={unitSystem}
             />
           </div>
         </section>
@@ -214,6 +221,7 @@ const Dashboard = () => {
                   exploredLowWeightGuard={exploredLowWeightGuard}
                   effectiveMetrics={effectiveMetrics}
                   whatMoved={whatMoved}
+                  unitSystem={unitSystem}
                 />
 
                 <MetricsSection
@@ -222,6 +230,9 @@ const Dashboard = () => {
                   recordedMetrics={metrics}
                   recordedProfile={profile}
                   changedKeys={changedKeys}
+                  hasPlaygroundChanges={hasAnyChange}
+                  unitSystem={unitSystem}
+                  onChangeUnitSystem={setUnitSystem}
                   onMetricClick={handleMetricClick}
                 />
 

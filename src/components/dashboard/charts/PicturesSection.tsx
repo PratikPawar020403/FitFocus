@@ -7,6 +7,7 @@ import {
   getHeartZonesChartModel,
 } from "@/utils/calculators/chartSummaries";
 import { cn } from "@/lib/utils";
+import type { UnitSystem } from "@/utils/calculators/units";
 import WeightWaistScatterChart from "./WeightWaistScatterChart";
 import BodyFatTwoMethodsChart from "./BodyFatTwoMethodsChart";
 import StringTestChart from "./StringTestChart";
@@ -26,13 +27,18 @@ interface PicturesSectionProps {
     waistWho?: number;
     activityLevel?: ActivityLevelKey;
   };
+  unitSystem?: UnitSystem;
 }
 
 const serifFont = {
   fontFamily: '"Playfair Display", Georgia, serif',
 };
 
-const PicturesSection: React.FC<PicturesSectionProps> = ({ metrics, profile }) => {
+const PicturesSection: React.FC<PicturesSectionProps> = ({
+  metrics,
+  profile,
+  unitSystem = "metric",
+}) => {
   const [activeTab, setActiveTab] = useState<"body" | "heart" | "energy" | "lifestyle">("body");
   const lowWeightOrFat = isLowWeightOrLowFat(metrics, profile);
 
@@ -138,6 +144,7 @@ const PicturesSection: React.FC<PicturesSectionProps> = ({ metrics, profile }) =
             <StringTestChart
               waistWho={profile.waistWho}
               heightCm={profile.height}
+              unitSystem={unitSystem}
             />
           </div>
         ) : resolvedTab === "heart" ? (
@@ -152,6 +159,7 @@ const PicturesSection: React.FC<PicturesSectionProps> = ({ metrics, profile }) =
             age={profile.age}
             sleepEfficiency={metrics.sleepEfficiency}
             waterIntakeL={metrics.waterIntake}
+            unitSystem={unitSystem}
           />
         ) : (
           <EnergyFuelChart

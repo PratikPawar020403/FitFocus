@@ -5,11 +5,13 @@ import { Footprints } from "../../ui-custom/lucideIconImports";
 import { UserMetrics } from "@/utils/storage";
 import { getStepsStatus } from "@/utils/calculators";
 import { CLINICAL_THRESHOLDS } from "@/utils/calculators/clinicalConfig";
+import { formatWater, UnitSystem } from "@/utils/calculators/units";
 
 interface LifestyleMetricsProps {
   metrics: UserMetrics;
   profile: { age?: number };
   changedKeys?: Set<keyof UserMetrics>;
+  unitSystem?: UnitSystem;
   onMetricClick: (calculator: string) => void;
 }
 
@@ -17,26 +19,31 @@ const LifestyleMetrics: React.FC<LifestyleMetricsProps> = ({
   metrics,
   profile,
   changedKeys,
+  unitSystem = "metric",
   onMetricClick,
 }) => {
   const sportScore = metrics.ipfGlScore ?? metrics.wilksScore;
 
   return (
     <>
-      {Boolean(metrics.waterIntake) && metrics.waterIntake !== undefined && (
-        <MetricCard
-          metricId="water"
-          isPlaying={changedKeys?.has("waterIntake")}
-          title="Water"
-          value={metrics.waterIntake}
-          icon={Droplet}
-          unit="L"
-          category="lifestyle"
-          description="Daily Water Intake"
-          onClick={() => onMetricClick("water-intake")}
-          tooltipText="Recommended daily hydration intake"
-        />
-      )}
+      {Boolean(metrics.waterIntake) && metrics.waterIntake !== undefined && (() => {
+        const waterDisplay = formatWater(metrics.waterIntake, unitSystem);
+        return (
+          <MetricCard
+            metricId="water"
+            explainerContext={{ unitSystem }}
+            isPlaying={changedKeys?.has("waterIntake")}
+            title="Water"
+            value={waterDisplay.valueText}
+            icon={Droplet}
+            unit={waterDisplay.unit}
+            category="lifestyle"
+            description="Daily Water Intake"
+            onClick={() => onMetricClick("water-intake")}
+            tooltipText="Recommended daily hydration intake"
+          />
+        );
+      })()}
 
       {Boolean(metrics.dailySteps && profile.age) &&
         metrics.dailySteps !== undefined &&

@@ -3,6 +3,11 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { DashboardMetricItem } from "@/utils/calculators/dashboardViews";
 import { CLINICAL_STATUS_META } from "@/utils/calculators/clinicalConfig";
+import {
+  formatHeightValue,
+  formatLength,
+  UnitSystem,
+} from "@/utils/calculators/units";
 import { cn } from "@/lib/utils";
 
 interface BodyMapViewProps {
@@ -10,6 +15,7 @@ interface BodyMapViewProps {
   waistWhoCm?: number;
   hipCm?: number;
   items: DashboardMetricItem[];
+  unitSystem?: UnitSystem;
 }
 
 type MarkerKey = "height" | "waist" | "hip";
@@ -32,6 +38,7 @@ export const BodyMapView: React.FC<BodyMapViewProps> = ({
   waistWhoCm,
   hipCm,
   items,
+  unitSystem = "metric",
 }) => {
   const [selectedMarker, setSelectedMarker] = useState<MarkerKey | null>("waist");
 
@@ -66,14 +73,18 @@ export const BodyMapView: React.FC<BodyMapViewProps> = ({
   }
 
   const hasHip = typeof hipCm === "number" && hipCm > 0;
+  const heightText = formatHeightValue(heightCm, unitSystem, 1);
+  const waistText = formatLength(waistWhoCm, unitSystem, 1).full;
+  const hipText = hasHip ? formatLength(hipCm, unitSystem, 1).full : "Not added";
+
   const bodyMapItems = items.filter((item) => item.bodyMapMarkers.length > 0);
   const markers: Array<{ key: MarkerKey; label: string; value: string; available: boolean }> = [
-    { key: "height", label: "Height", value: `${heightCm.toFixed(1)} cm`, available: true },
-    { key: "waist", label: "Waist (WHO)", value: `${waistWhoCm.toFixed(1)} cm`, available: true },
+    { key: "height", label: "Height", value: heightText, available: true },
+    { key: "waist", label: "Waist (WHO)", value: waistText, available: true },
     {
       key: "hip",
       label: "Hip",
-      value: hasHip ? `${hipCm.toFixed(1)} cm` : "Not added",
+      value: hipText,
       available: hasHip,
     },
   ];
@@ -100,8 +111,8 @@ export const BodyMapView: React.FC<BodyMapViewProps> = ({
               viewBox="0 0 360 300"
               className="w-full max-w-[340px] mx-auto h-auto block"
               role="img"
-              aria-label={`Body silhouette with Height ${heightCm.toFixed(1)} cm, Waist ${waistWhoCm.toFixed(1)} cm${
-                hasHip ? `, Hip ${hipCm.toFixed(1)} cm` : ""
+              aria-label={`Body silhouette with Height ${heightText}, Waist ${waistText}${
+                hasHip ? `, Hip ${hipText}` : ""
               }`}
             >
               {/* Soft background nature pebble */}
@@ -130,7 +141,7 @@ export const BodyMapView: React.FC<BodyMapViewProps> = ({
                 fontWeight="700"
                 fill={selectedMarker === "height" ? "#223564" : "#353B34"}
               >
-                Height {heightCm.toFixed(1)} cm
+                Height {heightText}
               </text>
 
               {/* Friendlier soft blob-like silhouette in app palette */}
@@ -184,7 +195,7 @@ export const BodyMapView: React.FC<BodyMapViewProps> = ({
                 fontWeight="700"
                 fill={selectedMarker === "waist" ? "#223564" : "#25472F"}
               >
-                Waist {waistWhoCm.toFixed(1)}
+                Waist {waistText}
               </text>
 
               {/* Hip line */}
@@ -212,7 +223,7 @@ export const BodyMapView: React.FC<BodyMapViewProps> = ({
                     fontWeight="700"
                     fill={selectedMarker === "hip" ? "#223564" : "#684505"}
                   >
-                    Hip {hipCm.toFixed(1)}
+                    Hip {hipText}
                   </text>
                 </>
               )}

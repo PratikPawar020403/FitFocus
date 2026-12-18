@@ -2,6 +2,7 @@ import { formatNumber, HealthStatus } from "@/lib/utils";
 import { UserMetrics, UserProfile } from "@/utils/storage";
 import { DashboardMetricId } from "@/data/metricExplainers";
 import { MetricCategory, MetricRange } from "@/components/ui-custom/MetricCard";
+import { formatWater, formatWeight, UnitSystem } from "./units";
 import {
   CLINICAL_STATUS_META,
   CLINICAL_THRESHOLDS,
@@ -47,7 +48,8 @@ const clampPct = (val: number, min: number, max: number) => {
 
 export function buildDashboardMetricItems(
   metrics: UserMetrics,
-  profile: UserProfile
+  profile: UserProfile,
+  unitSystem: UnitSystem = "metric"
 ): DashboardMetricItem[] {
   const items: DashboardMetricItem[] = [];
   const bg: EthnicityBackground = profile.ethnicityBackground ?? "general";
@@ -351,13 +353,14 @@ export function buildDashboardMetricItems(
   }
 
   if (typeof metrics.lbm === "number") {
+    const lbmFormatted = formatWeight(metrics.lbm, unitSystem, 1);
     items.push({
       metricId: "lean-mass",
       title: "Lean Mass",
       description: "Estimated Lean Body Mass",
       category: "metabolism",
-      displayValue: formatNumber(metrics.lbm, 1),
-      unit: "kg",
+      displayValue: lbmFormatted.valueText,
+      unit: lbmFormatted.unit,
       status: "neutral",
       statusLabel: CLINICAL_STATUS_META.neutral.label,
       calculatorSlug: "protein-lean-mass",
@@ -384,13 +387,14 @@ export function buildDashboardMetricItems(
   }
 
   if (typeof metrics.waterIntake === "number") {
+    const waterFormatted = formatWater(metrics.waterIntake, unitSystem);
     items.push({
       metricId: "water",
       title: "Water",
       description: "Daily Water Intake",
       category: "lifestyle",
-      displayValue: formatNumber(metrics.waterIntake, 1),
-      unit: "L",
+      displayValue: waterFormatted.valueText,
+      unit: waterFormatted.unit,
       status: "neutral",
       statusLabel: CLINICAL_STATUS_META.neutral.label,
       calculatorSlug: "water-intake",

@@ -2,16 +2,19 @@ import React from "react";
 import MetricCard from "../../ui-custom/MetricCard";
 import { Flame, Utensils } from "lucide-react";
 import { UserMetrics } from "@/utils/storage";
+import { formatWeight, UnitSystem } from "@/utils/calculators/units";
 
 interface MetabolicMetricsProps {
   metrics: UserMetrics;
   changedKeys?: Set<keyof UserMetrics>;
+  unitSystem?: UnitSystem;
   onMetricClick: (calculator: string) => void;
 }
 
 const MetabolicMetrics: React.FC<MetabolicMetricsProps> = ({
   metrics,
   changedKeys,
+  unitSystem = "metric",
   onMetricClick,
 }) => {
   return (
@@ -48,21 +51,25 @@ const MetabolicMetrics: React.FC<MetabolicMetricsProps> = ({
         />
       )}
 
-      {Boolean(metrics.lbm) && metrics.lbm !== undefined && (
-        <MetricCard
-          metricId="lean-mass"
-          isPlaying={changedKeys?.has("lbm")}
-          title="Lean Mass"
-          value={metrics.lbm}
-          icon={Utensils}
-          unit="kg"
-          category="metabolism"
-          description="Estimated Lean Body Mass"
-          onClick={() => onMetricClick("protein-lean-mass")}
-          tooltipText="Weight minus estimated fat mass"
-          decimals={1}
-        />
-      )}
+      {Boolean(metrics.lbm) && metrics.lbm !== undefined && (() => {
+        const lbmDisplay = formatWeight(metrics.lbm, unitSystem, 1);
+        return (
+          <MetricCard
+            metricId="lean-mass"
+            explainerContext={{ unitSystem }}
+            isPlaying={changedKeys?.has("lbm")}
+            title="Lean Mass"
+            value={lbmDisplay.numeric}
+            icon={Utensils}
+            unit={lbmDisplay.unit}
+            category="metabolism"
+            description="Estimated Lean Body Mass"
+            onClick={() => onMetricClick("protein-lean-mass")}
+            tooltipText="Weight minus estimated fat mass"
+            decimals={1}
+          />
+        );
+      })()}
 
       {Boolean(metrics.proteinRange) && metrics.proteinRange && (
         <MetricCard

@@ -371,10 +371,17 @@ export interface WhatMovedItem {
   deltaText: string;
 }
 
+import {
+  convertWaterForDisplay,
+  convertWeightForDisplay,
+  UnitSystem,
+} from "./units";
+
 export function getWhatMovedList(
   recordedMetrics: UserMetrics,
   effectiveMetrics: UserMetrics,
-  changedKeys: Set<keyof UserMetrics>
+  changedKeys: Set<keyof UserMetrics>,
+  unitSystem: UnitSystem = "metric"
 ): WhatMovedItem[] {
   if (changedKeys.size === 0) return [];
 
@@ -383,12 +390,15 @@ export function getWhatMovedList(
     key: keyof UserMetrics,
     label: string,
     decimals: number,
-    unit: string = ""
+    unit: string = "",
+    transform: (v: number) => number = (v) => v
   ) => {
     if (!changedKeys.has(key)) return;
-    const rec = recordedMetrics[key];
-    const eff = effectiveMetrics[key];
-    if (typeof rec !== "number" || typeof eff !== "number") return;
+    const recRaw = recordedMetrics[key];
+    const effRaw = effectiveMetrics[key];
+    if (typeof recRaw !== "number" || typeof effRaw !== "number") return;
+    const rec = transform(recRaw);
+    const eff = transform(effRaw);
     const diff = eff - rec;
     const sign = diff > 0 ? "+" : diff < 0 ? "−" : "";
     const fmt = (v: number) =>
@@ -411,8 +421,20 @@ export function getWhatMovedList(
   pushNumeric("absi", "ABSI", 4);
   pushNumeric("bmr", "BMR", 0, "kcal");
   pushNumeric("tdee", "TDEE", 0, "kcal");
-  pushNumeric("lbm", "Lean Mass", 1, "kg");
-  pushNumeric("waterIntake", "Water", 1, "L");
+  pushNumeric(
+    "lbm",
+    "Lean Mass",
+    1,
+    unitSystem === "imperial" ? "lb" : "kg",
+    (v) => convertWeightForDisplay(v, unitSystem)
+  );
+  pushNumeric(
+    "waterIntake",
+    "Water",
+    unitSystem === "imperial" ? 0 : 1,
+    unitSystem === "imperial" ? "fl oz" : "L",
+    (v) => convertWaterForDisplay(v, unitSystem)
+  );
   pushNumeric("dailySteps", "Steps", 0);
   pushNumeric("sleepEfficiency", "Sleep", 1, "%");
 

@@ -3,6 +3,7 @@ import {
   EthnicityBackground,
 } from "@/utils/calculators/clinicalConfig";
 import { getBodyFatAgeBand } from "@/utils/calculators/bodyComposition";
+import { mlToFlOz, UnitSystem } from "@/utils/calculators/units";
 
 export type DashboardMetricId =
   | "bmi"
@@ -30,6 +31,7 @@ export interface MetricExplainerContext {
   gender?: "male" | "female";
   age?: number;
   ethnicityBackground?: EthnicityBackground;
+  unitSystem?: UnitSystem;
 }
 
 export interface MetricExplainer {
@@ -329,7 +331,9 @@ export function getMetricExplainer(
         formulaPlain:
           "Daily grams estimated from body weight and your chosen activity or training goal.",
         usualRange:
-          "Personal estimate (general adult RDA starts at 0.8 g/kg; varies by age and training)",
+          ctx.unitSystem === "imperial"
+            ? "Personal estimate (general adult RDA starts at ~0.36 g/lb; varies by age and training)"
+            : "Personal estimate (general adult RDA starts at 0.8 g/kg; varies by age and training)",
         whatMovesIt:
           "Body weight, age, and whether you're aiming for general maintenance or regular strength work.",
         howToMeasure:
@@ -343,7 +347,9 @@ export function getMetricExplainer(
       return {
         id,
         formulaPlain:
-          "Weight-based hydration guide (roughly half your weight in lb as fluid ounces, in litres).",
+          ctx.unitSystem === "imperial"
+            ? `Weight-based hydration guide (roughly half your weight in lb as fluid ounces; about ${mlToFlOz(250).toFixed(1)} fl oz per 250 mL glass).`
+            : "Weight-based hydration guide (roughly half your weight in lb as fluid ounces, shown in litres).",
         usualRange:
           "Personal estimate (no universal healthy cutoff; thirst and climate vary)",
         whatMovesIt:
@@ -398,7 +404,9 @@ export function getMetricExplainer(
         whatMovesIt:
           "Improvements in your three-lift total or changes in competition weight class.",
         howToMeasure:
-          "Enter your verified or gym-best squat, bench press, and deadlift in kg alongside body weight.",
+          ctx.unitSystem === "imperial"
+            ? "Enter your verified or gym-best squat, bench press, and deadlift alongside body weight (converted to kg for IPF GL)."
+            : "Enter your verified or gym-best squat, bench press, and deadlift in kg alongside body weight.",
         pipLine:
           "Purely a strength-sport comparison number — nothing to do with medical health.",
         calculatorTo: "/calculators/wilks",

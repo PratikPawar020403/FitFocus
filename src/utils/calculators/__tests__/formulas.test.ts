@@ -71,6 +71,22 @@ import {
   filterDashboardMetricItems,
   toggleComparePin,
 } from "@/utils/calculators/dashboardViews";
+import {
+  cmToFeetInches,
+  cmToInches,
+  flOzToLiters,
+  formatHeightValue,
+  formatLength,
+  formatWater,
+  formatWeight,
+  inchesToCm,
+  kgToLbs,
+  lbsToKg,
+  litersToFlOz,
+  mlToFlOz,
+} from "@/utils/calculators/units";
+import { formatRecordedNumbersText } from "@/utils/calculators/exportNumbers";
+import { computeSummaryImageHeight } from "@/utils/calculators/exportImage";
 
 describe("FitFocus Formula Verification", () => {
   it("BMI exact boundaries (18.5, 25, 30) and adjusted cutoffs (23, 27.5)", () => {
@@ -840,5 +856,60 @@ describe("FitFocus Formula Verification", () => {
     const u2 = toggleComparePin(u1.nextPins, "rhr");
     expect(u2.nextPins).toEqual([]);
     expect(u2.replacedId).toBeUndefined();
+  });
+
+  it("Step 9b-1 unit conversions, display helpers, and recorded-only export formatter", () => {
+    // Round-trips
+    expect(lbsToKg(kgToLbs(80))).toBeCloseTo(80, 6);
+    expect(inchesToCm(cmToInches(175))).toBeCloseTo(175, 6);
+    expect(flOzToLiters(litersToFlOz(2.4))).toBeCloseTo(2.4, 6);
+
+    // Display helpers
+    expect(cmToFeetInches(175)).toEqual({ feet: 5, inches: 9 });
+    expect(formatHeightValue(175, "metric")).toBe("175.0 cm");
+    expect(formatHeightValue(175, "imperial")).toBe("5 ft 9 in");
+    expect(formatWeight(80, "metric").full).toBe("80.0 kg");
+    expect(formatWeight(80, "imperial").full).toBe("176.4 lb");
+    expect(formatLength(92, "imperial").full).toBe("36.2 in");
+    expect(formatWater(2.4, "metric").full).toBe("2.4 L");
+    expect(formatWater(2.4, "imperial").full).toBe("81 fl oz");
+    expect(mlToFlOz(250)).toBeCloseTo(8.45, 2);
+
+    // Recorded-only copy formatter with explicit units (ignores playground)
+    const recordedTextMetric = formatRecordedNumbersText(
+      { bmi: 26.1, waterIntake: 2.4, lbm: 60.5 },
+      { weight: 80, height: 175, waistWho: 92, gender: "male", age: 29 },
+      "metric"
+    );
+    expect(recordedTextMetric.startsWith("FitFocus numbers v1\n")).toBe(true);
+    expect(recordedTextMetric).toContain("weight: 80.0 kg");
+    expect(recordedTextMetric).toContain("height: 175.0 cm");
+    expect(recordedTextMetric).toContain("waist_who: 92.0 cm");
+    expect(recordedTextMetric).toContain("bmi: 26.1 kg/m²");
+    expect(recordedTextMetric).toContain("lean_mass: 60.5 kg");
+    expect(recordedTextMetric).toContain("water: 2.4 L");
+    expect(recordedTextMetric.endsWith("Estimates only. Keep this somewhere private.")).toBe(true);
+
+    const recordedTextImperial = formatRecordedNumbersText(
+      { bmi: 26.1, waterIntake: 2.4, lbm: 60.5 },
+      { weight: 80, height: 175, waistWho: 92 },
+      "imperial"
+    );
+    expect(recordedTextImperial).toContain("weight: 176.4 lb");
+    expect(recordedTextImperial).toContain("height: 5 ft 9 in");
+    expect(recordedTextImperial).toContain("waist_who: 36.2 in");
+    expect(recordedTextImperial).toContain("lean_mass: 133.4 lb");
+    expect(recordedTextImperial).toContain("water: 81 fl oz");
+
+    // Image height scales cleanly from 1 metric up to 20 metrics without clipping
+    const oneItem = buildDashboardMetricItems({ bmi: 26.1 }, { height: 175 }, "imperial");
+    expect(oneItem).toHaveLength(1);
+    expect(computeSummaryImageHeight(oneItem)).toBeGreaterThanOrEqual(280);
+    const manyItems = Array.from({ length: 20 }, (_, i) => ({
+      ...oneItem[0],
+      metricId: oneItem[0].metricId,
+      title: `Metric ${i}`,
+    }));
+    expect(computeSummaryImageHeight(manyItems)).toBeGreaterThan(1000);
   });
 });

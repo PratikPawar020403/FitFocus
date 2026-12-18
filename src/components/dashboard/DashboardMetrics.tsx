@@ -27,6 +27,7 @@ import {
 } from "@/utils/calculators/pipCopy";
 
 import type { EthnicityBackground } from "@/utils/calculators/clinicalConfig";
+import type { UnitSystem } from "@/utils/calculators/units";
 
 interface DashboardMetricsProps {
   metrics: UserMetrics;
@@ -41,6 +42,7 @@ interface DashboardMetricsProps {
   allowedMetricIds?: Set<DashboardMetricId>;
   isFiltered?: boolean;
   onClearFilter?: () => void;
+  unitSystem?: UnitSystem;
   onMetricClick: (calculator: string) => void;
 }
 
@@ -442,6 +444,7 @@ const DashboardMetrics = ({
   allowedMetricIds,
   isFiltered = false,
   onClearFilter,
+  unitSystem = "metric",
   onMetricClick,
 }: DashboardMetricsProps) => {
   const hasBody = Boolean(
@@ -608,7 +611,7 @@ const DashboardMetrics = ({
         >
           <BodyCompositionMetrics
             metrics={metrics}
-            profile={profile}
+            profile={{ ...profile, unitSystem } as typeof profile}
             changedKeys={changedKeys}
             onMetricClick={onMetricClick}
           />
@@ -661,6 +664,7 @@ const DashboardMetrics = ({
           <MetabolicMetrics
             metrics={metrics}
             changedKeys={changedKeys}
+            unitSystem={unitSystem}
             onMetricClick={onMetricClick}
           />
         </CategorySection>
@@ -688,6 +692,7 @@ const DashboardMetrics = ({
             metrics={metrics}
             profile={profile}
             changedKeys={changedKeys}
+            unitSystem={unitSystem}
             onMetricClick={onMetricClick}
           />
         </CategorySection>

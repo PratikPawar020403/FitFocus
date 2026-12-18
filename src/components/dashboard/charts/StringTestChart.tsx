@@ -1,18 +1,21 @@
 import React, { useState } from "react";
 import { Table } from "lucide-react";
 import { getStringTestChartModel } from "@/utils/calculators/chartSummaries";
+import { UnitSystem } from "@/utils/calculators/units";
 
 interface StringTestChartProps {
   waistWho?: number;
   heightCm?: number;
+  unitSystem?: UnitSystem;
 }
 
 const StringTestChart: React.FC<StringTestChartProps> = ({
   waistWho,
   heightCm,
+  unitSystem = "metric",
 }) => {
   const [viewTable, setViewTable] = useState(false);
-  const model = getStringTestChartModel({ waistWho, heightCm });
+  const model = getStringTestChartModel({ waistWho, heightCm, unitSystem });
 
   if (!model.hasData) return null;
 
@@ -80,7 +83,7 @@ const StringTestChart: React.FC<StringTestChartProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-semibold text-[#262A27]">
                 <span>Half of your height</span>
-                <span className="tabular-nums">{model.halfHeightCm} cm</span>
+                <span className="tabular-nums">{model.halfHeightDisplay}</span>
               </div>
               <div className="h-5 w-full rounded-full bg-[#EAE3CF] overflow-hidden">
                 <div
@@ -93,7 +96,7 @@ const StringTestChart: React.FC<StringTestChartProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-semibold text-[#262A27]">
                 <span>Your waist (WHO)</span>
-                <span className="tabular-nums">{model.waistCm} cm</span>
+                <span className="tabular-nums">{model.waistDisplay}</span>
               </div>
               <div className="h-5 w-full rounded-full bg-[#EAE3CF] overflow-hidden">
                 <div

@@ -15,6 +15,9 @@ import {
   filterDashboardMetricItems,
   toggleComparePin,
 } from "@/utils/calculators/dashboardViews";
+import { formatRecordedNumbersText } from "@/utils/calculators/exportNumbers";
+import { downloadNumbersSummaryPng } from "@/utils/calculators/exportImage";
+import type { UnitSystem } from "@/utils/calculators/units";
 import { DashboardMetricId } from "@/data/metricExplainers";
 import type { EthnicityBackground } from "@/utils/calculators/clinicalConfig";
 
@@ -45,6 +48,9 @@ interface MetricsSectionProps {
   recordedMetrics?: UserMetrics;
   recordedProfile?: MetricsSectionProps["profile"];
   changedKeys?: Set<keyof UserMetrics>;
+  hasPlaygroundChanges?: boolean;
+  unitSystem?: UnitSystem;
+  onChangeUnitSystem?: (next: UnitSystem) => void;
   onMetricClick: (calculator: string) => void;
 }
 
@@ -54,6 +60,9 @@ const MetricsSection = ({
   recordedMetrics,
   recordedProfile,
   changedKeys,
+  hasPlaygroundChanges = false,
+  unitSystem = "metric",
+  onChangeUnitSystem = () => {},
   onMetricClick,
 }: MetricsSectionProps) => {
   const [viewMode, setViewMode] = useState<DashboardViewMode>("cards");
@@ -67,7 +76,12 @@ const MetricsSection = ({
   const summaryMetrics = recordedMetrics ?? metrics;
   const summaryProfile = recordedProfile ?? profile;
 
-  const allItems = buildDashboardMetricItems(metrics, profile);
+  const allItems = buildDashboardMetricItems(metrics, profile, unitSystem);
+  const recordedItems = buildDashboardMetricItems(
+    summaryMetrics,
+    summaryProfile,
+    unitSystem
+  );
   const peekCount = allItems.filter(
     (i) => i.status === "warning" || i.status === "risk"
   ).length;
@@ -109,6 +123,40 @@ const MetricsSection = ({
     setPeekOnly(false);
   };
 
+  const handleCopyRecordedNumbers = async (): Promise<boolean> => {
+    const text = formatRecordedNumbersText(
+      summaryMetrics,
+      summaryProfile,
+      unitSystem
+    );
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // Fall through to textarea fallback
+    }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleDownloadRecordedImage = async (): Promise<void> => {
+    await downloadNumbersSummaryPng(recordedItems, unitSystem);
+  };
+
   return (
     <div className="space-y-8">
       <DashboardControlsBar
@@ -122,6 +170,11 @@ const MetricsSection = ({
         isFiltered={isFiltered}
         filteredCount={filteredItems.length}
         totalCount={allItems.length}
+        unitSystem={unitSystem}
+        onChangeUnitSystem={onChangeUnitSystem}
+        hasPlaygroundChanges={hasPlaygroundChanges}
+        onCopyNumbers={handleCopyRecordedNumbers}
+        onDownloadImage={handleDownloadRecordedImage}
       />
 
       <CompareMetricsPanel
@@ -145,14 +198,23 @@ const MetricsSection = ({
             allowedMetricIds={allowedMetricIds}
             isFiltered={isFiltered}
             onClearFilter={clearFilters}
+            unitSystem={unitSystem}
             onMetricClick={onMetricClick}
           />
-          <PicturesSection metrics={metrics} profile={profile} />
+          <PicturesSection
+            metrics={metrics}
+            profile={profile}
+            unitSystem={unitSystem}
+          />
         </>
       )}
 
       {viewMode === "charts" && (
-        <PicturesSection metrics={metrics} profile={profile} />
+        <PicturesSection
+          metrics={metrics}
+          profile={profile}
+          unitSystem={unitSystem}
+        />
       )}
 
       {viewMode === "table" && (
@@ -180,6 +242,7 @@ const MetricsSection = ({
           waistWhoCm={profile.waistWho}
           hipCm={profile.hip}
           items={allItems}
+          unitSystem={unitSystem}
         />
       )}
 

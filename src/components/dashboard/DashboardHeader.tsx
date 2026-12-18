@@ -11,6 +11,7 @@ import {
   getSleepEfficiencyStatus,
 } from "@/utils/calculators";
 import { getHeroPipLine } from "@/utils/calculators/pipCopy";
+import { formatWater, UnitSystem } from "@/utils/calculators/units";
 import { cn } from "@/lib/utils";
 
 interface DashboardHeaderProps {
@@ -18,6 +19,7 @@ interface DashboardHeaderProps {
   profile?: UserProfile;
   hasMetrics?: boolean;
   isExploring?: boolean;
+  unitSystem?: UnitSystem;
 }
 
 const PEBBLE_COLORS: Record<
@@ -285,7 +287,8 @@ interface FeaturedHeroTile {
 
 function buildFeaturedTiles(
   metrics: UserMetrics,
-  profile: UserProfile = {}
+  profile: UserProfile = {},
+  unitSystem: UnitSystem = "metric"
 ): FeaturedHeroTile[] {
   const tiles: FeaturedHeroTile[] = [];
   const bg = profile.ethnicityBackground ?? "general";
@@ -367,7 +370,7 @@ function buildFeaturedTiles(
         bgClass: "bg-[#E7DFBF]",
         textClass: "text-[#1F2B1C]",
         radiusClass: "rounded-[68px_30px_30px_30px]",
-        bigValue: `${metrics.waterIntake.toFixed(1)} L`,
+        bigValue: formatWater(metrics.waterIntake, unitSystem).full,
         label: "daily hydration guide",
       });
     } else if (typeof metrics.bmr === "number") {
@@ -417,6 +420,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   profile = {},
   hasMetrics = false,
   isExploring = false,
+  unitSystem = "metric",
 }) => {
   if (!hasMetrics) {
     return (
@@ -438,7 +442,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     );
   }
 
-  const featuredTiles = buildFeaturedTiles(metrics, profile);
+  const featuredTiles = buildFeaturedTiles(metrics, profile, unitSystem);
   const heroPip = getHeroPipLine(metrics, profile, isExploring);
 
   // Pick the most useful uncompleted calculator for the 1-metric hero's "Next tool" card

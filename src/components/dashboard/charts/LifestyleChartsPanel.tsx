@@ -6,12 +6,14 @@ import {
   getWaterEverydayModel,
 } from "@/utils/calculators/chartSummaries";
 import JargonTooltip from "./JargonTooltip";
+import { mlToFlOz, UnitSystem } from "@/utils/calculators/units";
 
 interface LifestyleChartsPanelProps {
   dailySteps?: number;
   age?: number;
   sleepEfficiency?: number;
   waterIntakeL?: number;
+  unitSystem?: UnitSystem;
 }
 
 const LifestyleChartsPanel: React.FC<LifestyleChartsPanelProps> = ({
@@ -19,6 +21,7 @@ const LifestyleChartsPanel: React.FC<LifestyleChartsPanelProps> = ({
   age,
   sleepEfficiency,
   waterIntakeL,
+  unitSystem = "metric",
 }) => {
   const [stepsTable, setStepsTable] = useState(false);
   const [sleepTable, setSleepTable] = useState(false);
@@ -26,7 +29,7 @@ const LifestyleChartsPanel: React.FC<LifestyleChartsPanelProps> = ({
 
   const stepsModel = getStepsPathModel({ dailySteps, age });
   const sleepModel = getSleepEverydayModel({ sleepEfficiency });
-  const waterModel = getWaterEverydayModel({ waterIntakeL });
+  const waterModel = getWaterEverydayModel({ waterIntakeL, unitSystem });
 
   const renderTable = (
     rows: Array<{ label: string; value: string; note?: string }>
@@ -266,8 +269,12 @@ const LifestyleChartsPanel: React.FC<LifestyleChartsPanelProps> = ({
               <p className="text-xs sm:text-sm text-[#5E645A]">
                 Shown as{" "}
                 <JargonTooltip
-                  term={`${waterModel.glassMl} mL glasses`}
-                  explanation="One standard metric drinking glass (about 8.5 fl oz), used here as an everyday visual."
+                  term={
+                    unitSystem === "imperial"
+                      ? `${mlToFlOz(waterModel.glassMl).toFixed(1)} fl oz glasses`
+                      : `${waterModel.glassMl} mL glasses`
+                  }
+                  explanation={`One standard ${waterModel.glassMl} mL drinking glass (about ${mlToFlOz(waterModel.glassMl).toFixed(1)} fl oz), used here as an everyday visual.`}
                 />{" "}
                 — an everyday guide with no strict cutoff.
               </p>
