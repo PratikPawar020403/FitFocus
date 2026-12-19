@@ -87,6 +87,11 @@ import {
 } from "@/utils/calculators/units";
 import { formatRecordedNumbersText } from "@/utils/calculators/exportNumbers";
 import { computeSummaryImageHeight } from "@/utils/calculators/exportImage";
+import {
+  computeMetricsFromImportedInputs,
+  parseImportedNumbers,
+} from "@/utils/calculators/importNumbers";
+import { INPUT_LIMITS } from "@/utils/calculators/inputLimits";
 
 describe("FitFocus Formula Verification", () => {
   it("BMI exact boundaries (18.5, 25, 30) and adjusted cutoffs (23, 27.5)", () => {
@@ -864,10 +869,10 @@ describe("FitFocus Formula Verification", () => {
     expect(inchesToCm(cmToInches(175))).toBeCloseTo(175, 6);
     expect(flOzToLiters(litersToFlOz(2.4))).toBeCloseTo(2.4, 6);
 
-    // Display helpers
-    expect(cmToFeetInches(175)).toEqual({ feet: 5, inches: 9 });
+    // Display helpers (1 decimal precision on imperial height for tight round-trips)
+    expect(cmToFeetInches(175)).toEqual({ feet: 5, inches: 8.9 });
     expect(formatHeightValue(175, "metric")).toBe("175.0 cm");
-    expect(formatHeightValue(175, "imperial")).toBe("5 ft 9 in");
+    expect(formatHeightValue(175, "imperial")).toBe("5 ft 8.9 in");
     expect(formatWeight(80, "metric").full).toBe("80.0 kg");
     expect(formatWeight(80, "imperial").full).toBe("176.4 lb");
     expect(formatLength(92, "imperial").full).toBe("36.2 in");
@@ -896,7 +901,7 @@ describe("FitFocus Formula Verification", () => {
       "imperial"
     );
     expect(recordedTextImperial).toContain("weight: 176.4 lb");
-    expect(recordedTextImperial).toContain("height: 5 ft 9 in");
+    expect(recordedTextImperial).toContain("height: 5 ft 8.9 in");
     expect(recordedTextImperial).toContain("waist_who: 36.2 in");
     expect(recordedTextImperial).toContain("lean_mass: 133.4 lb");
     expect(recordedTextImperial).toContain("water: 81 fl oz");
@@ -904,12 +909,104 @@ describe("FitFocus Formula Verification", () => {
     // Image height scales cleanly from 1 metric up to 20 metrics without clipping
     const oneItem = buildDashboardMetricItems({ bmi: 26.1 }, { height: 175 }, "imperial");
     expect(oneItem).toHaveLength(1);
-    expect(computeSummaryImageHeight(oneItem)).toBeGreaterThanOrEqual(280);
+    expect(computeSummaryImageHeight(oneItem)).toBeGreaterThanOrEqual(250);
     const manyItems = Array.from({ length: 20 }, (_, i) => ({
       ...oneItem[0],
       metricId: oneItem[0].metricId,
       title: `Metric ${i}`,
     }));
     expect(computeSummaryImageHeight(manyItems)).toBeGreaterThan(1000);
+  });
+
+  it("Step 9b-2 INPUT_LIMITS snapshot & strict paste-numbers parser", () => {
+    // Preserve exact per-calculator limits (never flattened)
+    expect(INPUT_LIMITS.bmi.weight).toEqual({ min: 30, max: 250 });
+    expect(INPUT_LIMITS.waterIntake.weight).toEqual({ min: 20, max: 200 });
+    expect(INPUT_LIMITS.waistRatios.weight).toEqual({ min: 30, max: 300 });
+    expect(INPUT_LIMITS.wilks.weight).toEqual({ min: 40, max: 200 });
+    expect(INPUT_LIMITS.bodyFat.hip).toEqual({ min: 50, max: 200 });
+    expect(INPUT_LIMITS.waistRatios.hip).toEqual({ min: 40, max: 200 });
+    expect(INPUT_LIMITS.heartRate.restingHR).toEqual({ min: 30, max: 130 });
+    expect(INPUT_LIMITS.vo2max.restingHR).toEqual({ min: 35, max: 130 });
+
+    // Full round-trip (metric & imperial) within half-step tolerance
+    const baseMetrics = {
+      bmi: 26.1,
+      dailySteps: 8200,
+      bloodPressure: { systolic: 118, diastolic: 76, category: "Normal" },
+      restingHeartRate: 68,
+    };
+    const baseProfile = {
+      weight: 80,
+      height: 175,
+      waistWho: 92,
+      hip: 100,
+      age: 29,
+      gender: "male" as const,
+      activityLevel: "moderate" as const,
+      restingHR: 68,
+      timeInBedMinutes: 480,
+      totalSleepMinutes: 420,
+    };
+
+    const exportedMetric = formatRecordedNumbersText(baseMetrics, baseProfile, "metric");
+    const parsedMetric = parseImportedNumbers(exportedMetric, "metric");
+    expect(parsedMetric.rejectedLines).toEqual([]);
+    expect(parsedMetric.ignoredCalculatedKeys).toContain("bmi");
+    expect(parsedMetric.inputs.weightKg).toBeCloseTo(80, 1);
+    expect(parsedMetric.inputs.heightCm).toBeCloseTo(175, 1);
+    expect(parsedMetric.inputs.steps).toBe(8200);
+    expect(parsedMetric.inputs.systolic).toBe(118);
+    expect(parsedMetric.inputs.diastolic).toBe(76);
+
+    // Recompute produces finite numbers (no NaN) for every metric
+    const recomputed = computeMetricsFromImportedInputs(parsedMetric.inputs);
+    expect(Number.isFinite(recomputed.metrics.bmi)).toBe(true);
+    expect(Number.isFinite(recomputed.metrics.tdee)).toBe(true);
+    expect(Number.isFinite(recomputed.metrics.mhr)).toBe(true);
+    expect(Number.isFinite(recomputed.metrics.waterIntake)).toBe(true);
+    expect(Number.isFinite(recomputed.metrics.sleepEfficiency)).toBe(true);
+    expect(Number.isFinite(recomputed.metrics.targetHeartRate?.lower)).toBe(true);
+    expect(Number.isFinite(recomputed.metrics.targetHeartRate?.upper)).toBe(true);
+
+    const exportedImp = formatRecordedNumbersText(baseMetrics, baseProfile, "imperial");
+    const parsedImp = parseImportedNumbers(exportedImp, "imperial");
+    expect(parsedImp.rejectedLines).toEqual([]);
+    expect(parsedImp.inputs.heightCm!).toBeCloseTo(175, 0);
+    expect(Math.abs(parsedImp.inputs.heightCm! - 175)).toBeLessThanOrEqual(0.15);
+    expect(Math.abs(parsedImp.inputs.waistWhoCm! - 92)).toBeLessThanOrEqual(0.15);
+
+    // CRLF, blank lines, duplicate keys, unknown/dangerous keys, comma decimal, out-of-range
+    const dirty = [
+      "FitFocus numbers v1",
+      "",
+      "WEIGHT: 80.0 kg",
+      "weight: 81.0 kg",
+      "height: 175,5 cm",
+      "waist_who: 999 cm",
+      "__proto__: 1",
+      "<img onerror=alert(1)>: 5",
+      "bmi: 22.0 kg/m²",
+    ].join("\r\n");
+    const dirtyRes = parseImportedNumbers(dirty, "metric");
+    expect(dirtyRes.ignoredCalculatedKeys).toEqual(["bmi"]);
+    expect(dirtyRes.rejectedLines.length).toBeGreaterThanOrEqual(5);
+    expect(dirtyRes.acceptedRows.map((r) => r.key)).toEqual(["weight"]);
+
+    // 100 KB input rejected immediately
+    const huge = "FitFocus numbers v1\n" + "weight: 80 kg\n".repeat(8000);
+    const hugeRes = parseImportedNumbers(huge, "metric");
+    expect(hugeRes.tooLarge).toBe(true);
+    expect(hugeRes.acceptedRows).toEqual([]);
+
+    // Under-18 imports nothing & computes nothing
+    const minor = "FitFocus numbers v1\nweight: 60 kg\nheight: 170 cm\nage: 16 years";
+    const minorRes = parseImportedNumbers(minor, "metric");
+    expect(minorRes.under18).toBe(true);
+    expect(minorRes.acceptedRows).toEqual([]);
+    expect(computeMetricsFromImportedInputs(minorRes.inputs)).toEqual({
+      metrics: {},
+      profile: {},
+    });
   });
 });

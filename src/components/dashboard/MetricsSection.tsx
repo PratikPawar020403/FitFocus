@@ -51,6 +51,7 @@ interface MetricsSectionProps {
   hasPlaygroundChanges?: boolean;
   unitSystem?: UnitSystem;
   onChangeUnitSystem?: (next: UnitSystem) => void;
+  onOpenPasteDialog?: () => void;
   onMetricClick: (calculator: string) => void;
 }
 
@@ -63,6 +64,7 @@ const MetricsSection = ({
   hasPlaygroundChanges = false,
   unitSystem = "metric",
   onChangeUnitSystem = () => {},
+  onOpenPasteDialog = () => {},
   onMetricClick,
 }: MetricsSectionProps) => {
   const [viewMode, setViewMode] = useState<DashboardViewMode>("cards");
@@ -175,6 +177,7 @@ const MetricsSection = ({
         hasPlaygroundChanges={hasPlaygroundChanges}
         onCopyNumbers={handleCopyRecordedNumbers}
         onDownloadImage={handleDownloadRecordedImage}
+        onOpenPasteDialog={onOpenPasteDialog}
       />
 
       <CompareMetricsPanel

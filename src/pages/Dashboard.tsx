@@ -9,12 +9,17 @@ import MetricsSection from "@/components/dashboard/MetricsSection";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { DashboardHeaderBlobs } from "@/components/dashboard/DashboardHeaderBlobs";
 import WhatIfPlayground from "@/components/dashboard/WhatIfPlayground";
+import PasteNumbersDialog from "@/components/dashboard/PasteNumbersDialog";
 import {
   computeEffectiveDashboardState,
   getPlaygroundSliderAvailability,
   getWhatMovedList,
   WhatIfOverrides,
 } from "@/utils/calculators/whatIfPlayground";
+import {
+  computeMetricsFromImportedInputs,
+  ParsedImportedInputs,
+} from "@/utils/calculators/importNumbers";
 import { cn } from "@/lib/utils";
 import type { UnitSystem } from "@/utils/calculators/units";
 import type { EthnicityBackground } from "@/utils/calculators/clinicalConfig";
@@ -82,6 +87,11 @@ const Dashboard = () => {
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [whatIfOverrides, setWhatIfOverrides] = useState<WhatIfOverrides>({});
   const [unitSystem, setUnitSystem] = useState<UnitSystem>("metric");
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [importUndo, setImportUndo] = useState<{
+    metrics: UserMetrics;
+    profile: DashboardProfile;
+  } | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -141,7 +151,39 @@ const Dashboard = () => {
     setMetrics({});
     setProfile({});
     setWhatIfOverrides({});
+    setImportUndo(null);
     setConfirmingReset(false);
+  };
+
+  const handleApplyImported = (inputs: ParsedImportedInputs) => {
+    const prevSnapshot = {
+      metrics: { ...metrics },
+      profile: { ...profile },
+    };
+    const { metrics: nextMetrics, profile: nextProfile } =
+      computeMetricsFromImportedInputs(inputs);
+    storage.clearAll();
+    storage.saveProfile(nextProfile);
+    storage.saveMetrics(nextMetrics);
+    setProfile(nextProfile as DashboardProfile);
+    setMetrics(nextMetrics);
+    setWhatIfOverrides({});
+    setImportUndo(prevSnapshot);
+  };
+
+  const handleUndoImport = () => {
+    if (!importUndo) return;
+    storage.clearAll();
+    if (Object.keys(importUndo.profile).length > 0) {
+      storage.saveProfile(importUndo.profile);
+    }
+    if (Object.keys(importUndo.metrics).length > 0) {
+      storage.saveMetrics(importUndo.metrics);
+    }
+    setProfile(importUndo.profile);
+    setMetrics(importUndo.metrics);
+    setWhatIfOverrides({});
+    setImportUndo(null);
   };
 
   const hasMetrics =
@@ -212,6 +254,23 @@ const Dashboard = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             {hasMetrics ? (
               <>
+                {importUndo && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#B7CCA0] bg-[#E9F1D8] px-4 py-2.5 text-xs font-semibold text-[#25472F]"
+                  >
+                    <span>Loaded from pasted numbers</span>
+                    <button
+                      type="button"
+                      onClick={handleUndoImport}
+                      className="rounded-full border border-[#4E6B24] bg-[#FFFCF0] px-3 py-1 text-xs font-semibold text-[#25472F] hover:bg-[#FAF5E4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]"
+                    >
+                      Undo
+                    </button>
+                  </div>
+                )}
+
                 <WhatIfPlayground
                   availability={sliderAvailability}
                   overrides={whatIfOverrides}
@@ -233,6 +292,7 @@ const Dashboard = () => {
                   hasPlaygroundChanges={hasAnyChange}
                   unitSystem={unitSystem}
                   onChangeUnitSystem={setUnitSystem}
+                  onOpenPasteDialog={() => setPasteOpen(true)}
                   onMetricClick={handleMetricClick}
                 />
 
@@ -280,13 +340,24 @@ const Dashboard = () => {
                 </div>
               </>
             ) : (
-              <EmptyDashboard metrics={metrics} />
+              <EmptyDashboard
+                metrics={metrics}
+                onOpenPasteDialog={() => setPasteOpen(true)}
+              />
             )}
           </div>
         </section>
 
         <WaveDivider topColor="#f5f0df" bottomColor="#faf5e4" flip />
       </main>
+
+      <PasteNumbersDialog
+        open={pasteOpen}
+        onClose={() => setPasteOpen(false)}
+        unitSystem={unitSystem}
+        hasExistingMetrics={hasMetrics}
+        onApply={handleApplyImported}
+      />
 
       <Footer />
     </div>

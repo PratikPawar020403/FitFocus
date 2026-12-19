@@ -23,11 +23,17 @@ export function mlToFlOz(ml: number): number {
   return (ml / 1000) * LITER_TO_FL_OZ;
 }
 
-export function cmToFeetInches(cm: number): { feet: number; inches: number } {
-  const totalInches = Math.round(cmToInches(cm));
+export function cmToFeetInches(
+  cm: number,
+  decimals = 1
+): { feet: number; inches: number } {
+  const totalInches = cmToInches(cm);
   const feet = Math.floor(totalInches / 12);
-  const inches = totalInches % 12;
-  return { feet, inches };
+  const remInches = Number((totalInches - feet * 12).toFixed(decimals));
+  if (remInches >= 12) {
+    return { feet: feet + 1, inches: 0 };
+  }
+  return { feet, inches: remInches };
 }
 
 export function formatHeightValue(
@@ -36,8 +42,8 @@ export function formatHeightValue(
   decimals = 1
 ): string {
   if (unitSystem === "imperial") {
-    const { feet, inches } = cmToFeetInches(cm);
-    return `${feet} ft ${inches} in`;
+    const { feet, inches } = cmToFeetInches(cm, decimals);
+    return `${feet} ft ${inches.toFixed(decimals)} in`;
   }
   return `${cm.toFixed(decimals)} cm`;
 }

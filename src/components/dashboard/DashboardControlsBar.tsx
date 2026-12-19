@@ -3,6 +3,7 @@ import {
   Activity,
   BarChart3,
   Check,
+  ClipboardPaste,
   Copy,
   Download,
   Eye,
@@ -35,6 +36,7 @@ interface DashboardControlsBarProps {
   hasPlaygroundChanges?: boolean;
   onCopyNumbers: () => Promise<boolean>;
   onDownloadImage: () => Promise<void>;
+  onOpenPasteDialog: () => void;
 }
 
 const VIEW_TABS: Array<{
@@ -75,6 +77,7 @@ export const DashboardControlsBar: React.FC<DashboardControlsBarProps> = ({
   hasPlaygroundChanges = false,
   onCopyNumbers,
   onDownloadImage,
+  onOpenPasteDialog,
 }) => {
   const activeTabRef = useRef<HTMLButtonElement | null>(null);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
@@ -248,6 +251,19 @@ export const DashboardControlsBar: React.FC<DashboardControlsBarProps> = ({
                 >
                   <ImageIcon className="h-3.5 w-3.5 text-[#3B5719]" aria-hidden="true" />
                   <span>Download as image</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setExportOpen(false);
+                    onOpenPasteDialog();
+                  }}
+                  className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#262A27] hover:bg-[#EFEAD8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4967AC]"
+                >
+                  <ClipboardPaste className="h-3.5 w-3.5 text-[#684505]" aria-hidden="true" />
+                  <span>Paste numbers</span>
                 </button>
               </div>
             )}

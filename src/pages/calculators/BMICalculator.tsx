@@ -3,6 +3,7 @@ import CalculatorLayout from "@/components/ui-custom/CalculatorLayout";
 import MetricField from "@/components/ui-custom/MetricField";
 import { Button } from "@/components/ui/button";
 import { Scale } from "lucide-react";
+import { INPUT_LIMITS } from "@/utils/calculators/inputLimits";
 import { Link } from "react-router-dom";
 import {
   calculateBMI,
@@ -183,8 +184,8 @@ const BMICalculator = () => {
                 setWeight(v);
                 if (errors.weight) setErrors((p) => ({ ...p, weight: undefined }));
               }}
-              min={30}
-              max={250}
+              min={INPUT_LIMITS.bmi.weight.min}
+              max={INPUT_LIMITS.bmi.weight.max}
               step={0.1}
               decimals={1}
               unit="kg"
@@ -200,8 +201,8 @@ const BMICalculator = () => {
                 setHeight(v);
                 if (errors.height) setErrors((p) => ({ ...p, height: undefined }));
               }}
-              min={100}
-              max={250}
+              min={INPUT_LIMITS.bmi.height.min}
+              max={INPUT_LIMITS.bmi.height.max}
               step={0.1}
               decimals={1}
               unit="cm"

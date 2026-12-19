@@ -179,3 +179,17 @@ All 20 Dashboard `MetricCard`s read their expanded explainer copy from `getMetri
 | PNG image title & footer | `My FitFocus numbers` · `General wellness estimates, not medical advice.` | No date, name, or identifier. |
 | Protein explainer (Imperial) | `Personal estimate (general adult RDA starts at ~0.36 g/lb; varies by age and training)` | Check `0.8 g/kg ≈ 0.36 g/lb` conversion wording. |
 | Water glass tooltip | `One standard 250 mL drinking glass (about 8.5 fl oz), used here as an everyday visual.` | — |
+
+---
+
+## 11. Phase J Step 9b-2 Paste Numbers Copy
+
+| Element | Copy | Review Flag |
+|---|---|---|
+| Empty dashboard link | `Have numbers from last time? Paste them` | — |
+| Dialog subtitle | `For this visit only. Nothing is saved or sent.` | — |
+| Dialog intro | `Paste text copied from FitFocus (FitFocus numbers v1). Calculated values are ignored and recalculated.` | — |
+| Under-18 notice | Reuses `SAFETY_COPY.ageGateTitle` / `SAFETY_COPY.ageGateBody` + `Nothing from this paste will be imported, calculated, or stored.` | Blocks import completely. |
+| Adult confirmation | `I confirm I'm 18 or older. These are adult formulas and estimates only.` | Required before `"Use these numbers"`. |
+| Replace confirmation | `Replace your current numbers? Press "Use these numbers" again to confirm.` | — |
+| Loaded banner | `Loaded from pasted numbers` · `Undo` | — |

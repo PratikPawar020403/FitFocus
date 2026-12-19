@@ -50,16 +50,16 @@ export function computeSummaryImageHeight(
   const activeAreas = AREA_META.filter((a) =>
     items.some((i) => i.category === a.key)
   );
-  const headerH = 116;
-  const footerH = 74;
-  const rowH = 44;
-  const areaHeaderH = 38;
-  const areaGap = 16;
+  // Matches draw loop exactly:
+  // starts at y = 142; per area: +16 header, +count*44 rows, +14 gap
+  // after last area: divider at y+8, footer text at y+30, card pad 28 + outer 28
+  const startY = 142;
   const contentH = activeAreas.reduce((sum, area) => {
     const count = items.filter((i) => i.category === area.key).length;
-    return sum + areaHeaderH + count * rowH + areaGap;
+    return sum + 16 + count * 44 + 14;
   }, 0);
-  return Math.max(280, headerH + contentH + footerH);
+  const footerBlock = 72;
+  return Math.max(250, startY + contentH + footerBlock);
 }
 
 export async function renderNumbersSummaryPng(

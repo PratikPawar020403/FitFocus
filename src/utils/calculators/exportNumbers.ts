@@ -7,6 +7,59 @@ import {
   UnitSystem,
 } from "./units";
 
+/**
+ * Shared constant of raw input keys exported by "Copy my numbers"
+ * and accepted by "Paste numbers".
+ */
+export const IMPORTABLE_INPUT_KEYS = [
+  "weight",
+  "height",
+  "waist_who",
+  "waist_navy",
+  "hip",
+  "neck",
+  "age",
+  "sex",
+  "ethnicity_background",
+  "activity_level",
+  "resting_hr",
+  "heart_rate_method",
+  "blood_pressure_systolic",
+  "blood_pressure_diastolic",
+  "steps",
+  "time_in_bed",
+  "total_sleep",
+  "sbd_total",
+] as const;
+
+export type ImportableInputKey = (typeof IMPORTABLE_INPUT_KEYS)[number];
+
+/**
+ * Truly derived values exported for readability only.
+ * Ignored and recalculated during import.
+ */
+export const CALCULATED_IGNORED_KEYS = new Set<string>([
+  "bmi",
+  "body_fat_navy",
+  "rfm",
+  "whr",
+  "whtr",
+  "absi",
+  "bri",
+  "max_hr",
+  "target_hr",
+  "vo2max",
+  "bmr",
+  "tdee",
+  "lean_mass",
+  "protein",
+  "water",
+  "sleep_efficiency",
+  "ipf_gl",
+  // Legacy combined blood_pressure line (superseded by systolic/diastolic inputs)
+  "blood_pressure",
+]);
+
 export function formatRecordedNumbersText(
   recordedMetrics: UserMetrics,
   recordedProfile: UserProfile,
@@ -14,7 +67,7 @@ export function formatRecordedNumbersText(
 ): string {
   const lines: string[] = ["FitFocus numbers v1"];
 
-  // Recorded inputs
+  // Every raw input
   if (typeof recordedProfile.weight === "number") {
     lines.push(`weight: ${formatWeight(recordedProfile.weight, unitSystem).full}`);
   }
@@ -36,11 +89,33 @@ export function formatRecordedNumbersText(
   if (typeof recordedProfile.age === "number") {
     lines.push(`age: ${Math.round(recordedProfile.age)} years`);
   }
-  if (recordedProfile.gender) {
+  if (recordedProfile.gender === "male" || recordedProfile.gender === "female") {
     lines.push(`sex: ${recordedProfile.gender}`);
+  }
+  if (recordedProfile.ethnicityBackground) {
+    lines.push(`ethnicity_background: ${recordedProfile.ethnicityBackground}`);
   }
   if (recordedProfile.activityLevel) {
     lines.push(`activity_level: ${recordedProfile.activityLevel}`);
+  }
+  if (typeof recordedProfile.restingHR === "number") {
+    lines.push(`resting_hr: ${Math.round(recordedProfile.restingHR)} bpm`);
+  } else if (typeof recordedMetrics.restingHeartRate === "number") {
+    lines.push(`resting_hr: ${Math.round(recordedMetrics.restingHeartRate)} bpm`);
+  }
+  if (recordedProfile.heartRateMethod) {
+    lines.push(`heart_rate_method: ${recordedProfile.heartRateMethod}`);
+  }
+  if (recordedMetrics.bloodPressure) {
+    lines.push(
+      `blood_pressure_systolic: ${Math.round(recordedMetrics.bloodPressure.systolic)} mmHg`
+    );
+    lines.push(
+      `blood_pressure_diastolic: ${Math.round(recordedMetrics.bloodPressure.diastolic)} mmHg`
+    );
+  }
+  if (typeof recordedMetrics.dailySteps === "number") {
+    lines.push(`steps: ${Math.round(recordedMetrics.dailySteps)} steps/day`);
   }
   if (typeof recordedProfile.timeInBedMinutes === "number") {
     lines.push(`time_in_bed: ${Math.round(recordedProfile.timeInBedMinutes)} min`);
@@ -48,8 +123,11 @@ export function formatRecordedNumbersText(
   if (typeof recordedProfile.totalSleepMinutes === "number") {
     lines.push(`total_sleep: ${Math.round(recordedProfile.totalSleepMinutes)} min`);
   }
+  if (typeof recordedMetrics.sbdTotal === "number") {
+    lines.push(`sbd_total: ${formatWeight(recordedMetrics.sbdTotal, unitSystem).full}`);
+  }
 
-  // Recorded calculated outputs
+  // Recorded calculated outputs (for readability; ignored on import and recalculated)
   if (typeof recordedMetrics.bmi === "number") {
     lines.push(`bmi: ${recordedMetrics.bmi.toFixed(1)} kg/m²`);
   }
@@ -71,9 +149,6 @@ export function formatRecordedNumbersText(
   if (typeof recordedMetrics.bri === "number") {
     lines.push(`bri: ${recordedMetrics.bri.toFixed(2)} index`);
   }
-  if (typeof recordedMetrics.restingHeartRate === "number") {
-    lines.push(`resting_hr: ${Math.round(recordedMetrics.restingHeartRate)} bpm`);
-  }
   if (typeof recordedMetrics.mhr === "number") {
     lines.push(`max_hr: ${Math.round(recordedMetrics.mhr)} bpm`);
   }
@@ -82,13 +157,6 @@ export function formatRecordedNumbersText(
       `target_hr: ${Math.round(recordedMetrics.targetHeartRate.lower)}-${Math.round(
         recordedMetrics.targetHeartRate.upper
       )} bpm`
-    );
-  }
-  if (recordedMetrics.bloodPressure) {
-    lines.push(
-      `blood_pressure: ${Math.round(recordedMetrics.bloodPressure.systolic)}/${Math.round(
-        recordedMetrics.bloodPressure.diastolic
-      )} mmHg`
     );
   }
   if (typeof recordedMetrics.vo2max === "number") {
@@ -110,9 +178,6 @@ export function formatRecordedNumbersText(
   }
   if (typeof recordedMetrics.waterIntake === "number") {
     lines.push(`water: ${formatWater(recordedMetrics.waterIntake, unitSystem).full}`);
-  }
-  if (typeof recordedMetrics.dailySteps === "number") {
-    lines.push(`steps: ${Math.round(recordedMetrics.dailySteps)} steps/day`);
   }
   if (typeof recordedMetrics.sleepEfficiency === "number") {
     lines.push(`sleep_efficiency: ${recordedMetrics.sleepEfficiency.toFixed(1)} %`);
