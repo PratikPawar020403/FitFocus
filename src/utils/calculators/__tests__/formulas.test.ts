@@ -1133,5 +1133,14 @@ describe("FitFocus Formula Verification", () => {
     expect(lowBmiPip?.body).toBe(PIP_HERO_LINES.lowWeight);
     expect(lowBmiPip?.body).not.toContain("a little higher");
     expect(PIP_HERO_LINES.bmiLowWaistUsual).toContain("below the usual range");
+
+    // Exact boundary checks matching clinician packet
+    expect(getBMIStatus(24.9, "general")).toBe("optimal");
+    expect(getBMIStatus(25.0, "general")).toBe("warning");
+    expect(getBMIStatus(22.9, "asian-middle-eastern-black")).toBe("optimal");
+    expect(getBMIStatus(23.0, "asian-middle-eastern-black")).toBe("warning");
+    expect(getRHRStatus(60)).toBe("optimal");
+    expect(getRHRStatus(100)).toBe("optimal");
+    expect(getRHRStatus(101)).toBe("risk");
   });
 });

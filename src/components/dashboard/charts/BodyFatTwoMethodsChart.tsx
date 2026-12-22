@@ -49,7 +49,7 @@ const BodyFatTwoMethodsChart: React.FC<BodyFatTwoMethodsChartProps> = ({
             compare with a{" "}
             <JargonTooltip
               term={`±${model.marginPct}% band`}
-              explanation="Tape-based estimates typically sit within about 4 percentage points of lab scans."
+              explanation="Tape-based estimates often sit within about 4 percentage points of lab scans, and the margin can be larger for very lean or higher-BMI people."
             />
             ?
           </p>

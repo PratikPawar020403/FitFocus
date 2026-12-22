@@ -13,11 +13,11 @@
 >   8. **Boundaries:** BMI explainer shows `18.5–24.9` (standard) / `18.5–22.9` (adjusted); WHtR explainer notes *"Under 0.5 (below 0.4 may be worth checking if expected)"*.
 >   9. **Confirmed existing safety copy (in `clinicalExplorers.ts` & `safetyGuards.ts`):** BP crisis rule (`≥ 180/120` with emergency symptoms → call local emergency number); `< 90/60` neutral note asks about faint/dizzy/lightheaded; two-tier symptom banner, beta-blocker/calcium-channel-blocker caveat, and pregnancy note all exist in `SAFETY_COPY`.
 > - **Status thresholds used (single source of truth in `src/utils/calculators/clinicalConfig.ts`):**
->   - `BMI`: `18.5–25` standard; `18.5–23` adjusted (`asian-middle-eastern-black`).
->   - `WHtR`: `< 0.5` usual, `0.5–0.59` worth a peek, `≥ 0.6` clinician chat.
+>   - `BMI`: `18.5–24.9` standard (`< 25`); `18.5–22.9` adjusted (`< 23`, `asian-middle-eastern-black`).
+>   - `WHtR`: `< 0.5` usual (with `< 0.4` noted as worth checking if expected), `0.5–0.59` worth a peek, `≥ 0.6` clinician chat.
 >   - `WHR`: `< 0.90` (male) / `< 0.85` (female) usual (WHO).
->   - `Resting HR`: `60–80 bpm` usual.
->   - `Blood pressure`: AHA/ACC categories (normal `< 120/80`, elevated `120–129/<80`, stage 1 `130–139/80–89`, stage 2 `≥ 140/90`); `< 90/60` neutral `"lower than usual"` note.
+>   - `Resting HR`: `60–100 bpm` usual (`81–100` noted as upper end of usual; `< 60` common in fit people, check in if dizzy/faint).
+>   - `Blood pressure`: AHA/ACC categories (normal `< 120/80`, elevated `120–129/<80`, stage 1 `130–139/80–89`, stage 2 `≥ 140/90`); crisis `≥ 180/120`; `< 90/60` neutral `"lower than usual"` note.
 >   - `Steps`: `≥ 6,000` (`60+`) / `≥ 8,000` (`< 60`).
 >   - `Sleep efficiency`: `≥ 85%` usual.
 >   - `VO₂max`, `ABSI`, `BRI`, `BMR`, `TDEE`, `Water`, `IPF GL`: `Tracked` (neutral, informational/estimate or sport score).
@@ -37,11 +37,12 @@ All lines are selected dynamically in `src/utils/calculators/pipCopy.ts` from ex
 | Condition | Line |
 |---|---|
 | Under 18 (`isUnder18` or `age < 18`) | These adult ranges aren't tuned for under-18s yet — take them lightly and check with a clinician if needed. |
-| Low-weight / low-fat guard (`isLowWeightOrLowFat`) | There's no need to push these numbers lower. If this is unexpected, a gentle chat with a clinician can help. |
+| Low-weight / low-fat guard (`isLowWeightOrLowFat`) | There's no need to push these numbers lower. Talking to a clinician or someone you trust can help. |
 | Any `"risk"` status + at least one `"optimal"` status | Some numbers sit in the usual range, while one or two are worth a chat with a clinician. Estimates are just a starting point. |
 | Any `"risk"` status (no `"optimal"` statuses) | A few recorded numbers sit outside the usual range and may be worth a clinician chat. Context always comes first. |
 | BMI `"optimal"` & WHtR not `"optimal"` | Your weight sits in the usual range for your height, while your waist is worth a peek. Checking both gives a fuller picture. |
-| BMI not `"optimal"` & WHtR `"optimal"` | Your waist sits in the usual range even though BMI is a little higher. Muscle or frame size can nudge BMI up. |
+| BMI `< 18.5` & WHtR `"optimal"` (`bmiLowWaistUsual`) | Your BMI is below the usual range, which isn't something to chase lower. If this is unexpected, a clinician can help. |
+| BMI `≥` upper cutoff & WHtR `"optimal"` (`bmiPeekWaistUsual`) | Your waist sits in the usual range even though BMI is a little higher. Muscle or frame size can nudge BMI up. |
 | Any `"warning"` status (no `"risk"`) | Most of your numbers look steady, with one or two worth getting curious about. Everyday habits matter most. |
 | All banded metrics `"optimal"` | Your recorded numbers sit right in their usual ranges. Keep doing what feels sustainable — these are guides, not grades. |
 | Only `"neutral"` / tracked metrics | These estimates give you a calm snapshot to explore at your own pace. Add more tools whenever you're curious. |
@@ -121,7 +122,7 @@ All lines are selected dynamically in `src/utils/calculators/pipCopy.ts` from ex
 - **Jargon Tooltips:**
   - `U.S. Navy`: `Estimates body fat from your neck, waist, and hip tape measurements.`
   - `RFM`: `Relative Fat Mass estimates body fat from just your height and waist.`
-  - `±4% band`: `Tape-based estimates typically sit within about 4 percentage points of lab scans.`
+  - `±4% band`: `Tape-based estimates often sit within about 4 percentage points of lab scans, and the margin can be larger for very lean or higher-BMI people.`
   - `sleep efficiency`: `The percentage of your total time in bed that you actually spend asleep.`
   - `250 mL glasses`: `One standard metric drinking glass (about 8.5 fl oz), used here as an everyday visual.`
 
@@ -133,14 +134,14 @@ All 20 Dashboard `MetricCard`s read their expanded explainer copy from `getMetri
 
 | Metric ID | Usual Range / Estimate Label | Pip Line | Review Flag |
 |---|---|---|---|
-| `bmi` | `18.5–25` (standard) / `18.5–23` (adjusted by background) | A quick weight-to-height ratio — it can't tell muscle from fat on its own. | Check WHO/NICE standard (`18.5–25`) and adjusted (`18.5–23`) background cutoffs. |
-| `body-fat` | Age & sex band (`±4%` estimate band) | Tape estimates carry about a ±4% wiggle room compared with lab scans. | Check Gallagher age/sex bands and `±4%` uncertainty wording. |
+| `bmi` | `18.5–24.9` (standard) / `18.5–22.9` (adjusted by background) | A quick weight-to-height ratio — it can't tell muscle from fat on its own. | Resolved: `18.5–24.9` / `18.5–22.9` boundaries. |
+| `body-fat` | Age & sex band (`±4%` estimate band) | Tape estimates often carry about ±4% wiggle room compared with lab scans — and the margin can be larger for very lean or higher-BMI people. | Resolved. |
 | `rfm` | Age & sex band (`±4%` estimate band) | Uses just height and waist — handy to compare alongside the Navy estimate. | — |
-| `whr` | `≤ 0.90` (men) / `≤ 0.85` (women) — WHO sex-specific reference | Looks at body shape balance rather than total weight. | Check WHO (2008) `0.90` / `0.85` thresholds. |
-| `whtr` | `0.4–0.5` (below the 0.5 boundary) | Think of the string test: a common guide is a waist under half your height. | Check NICE NG246 `0.4–0.5` usual range and `0.5` boundary wording. |
+| `whr` | `< 0.90` (men) / `< 0.85` (women) — WHO sex-specific reference | Looks at body shape balance rather than total weight. | Resolved: matches `<` in code. |
+| `whtr` | Under `0.5` (below `0.4` may be worth checking if expected) | Think of the string test: a common guide is a waist under half your height. | Resolved. |
 | `absi` | Informational only (requires age- and sex-specific z-scores) | Tracked for curiosity only — no single cutoff applies without population norms. | — |
 | `bri` | Informational only (cutoffs vary across populations) | Another way to picture waist-to-height proportion — informational only. | — |
-| `rhr` | `60–80 bpm` (usual resting range in app config) | Morning readings taken under calm conditions are the easiest to compare day to day. | Check `60–80 bpm` vs AHA `60–100 bpm` (see Open Questions below). |
+| `rhr` | `60–100 bpm` (usual resting range for most adults) | Most adults sit between 60 and 100 bpm at rest. Fit people are often lower. Morning readings under calm conditions compare best. | Resolved (`81–100`: upper end of usual; `< 60`: common in fit people, check in if dizzy/faint). |
 | `mhr` | Personal estimate (`±10–12 bpm` individual variation; no healthy cutoff) | Everyone's true ceiling differs a bit, so treat this as a rough guidepost. | — |
 | `thr` | Personal estimate (depends on age, method, and chosen effort) | The talk test during exercise is always a good companion to these numbers. | — |
 | `blood-pressure` | Below `120/80 mmHg` (AHA/ACC 2017 adult resting reference) | A single reading can wobble — calm, repeated morning averages give clearer context. | Check `< 120/80 mmHg` AHA/ACC normal reference wording. |
@@ -148,18 +149,17 @@ All 20 Dashboard `MetricCard`s read their expanded explainer copy from `getMetri
 | `bmr` | Personal estimate (depends on weight, height, age, and sex) | Simply what your body uses to keep everything ticking before you even move. | — |
 | `tdee` | Personal estimate (`±10%` day-to-day variation) | Real days naturally wobble around this number — it's a starting guide, not a strict budget. | — |
 | `lean-mass` | Personal estimate (depends on body size and body fat estimate) | Includes muscle, bone, organs, and water — not just skeletal muscle. | — |
-| `protein` | Personal estimate (general adult RDA starts at `0.8 g/kg`; varies by age and training) | A flexible daily range rather than a number you need to hit to the gram. | Check `0.8 g/kg` general adult RDA baseline and protein-range wording (see Open Questions). |
-| `water` | Personal estimate (no universal healthy cutoff; thirst and climate vary) | A friendly hydration guide — plain thirst and daily routine are helpful cues too. | Check weight-based hydration guide framing (`"no universal healthy cutoff"`). |
-| `steps` | `≥ 6,000` (`60+`) / `≥ 8,000` (under `60`) | Every extra 1,000 steps adds up — no need for all-or-nothing targets. | Check Paluch et al. (2022) `6,000` (`60+`) / `8,000` (`< 60`) targets. |
-| `sleep` | `≥ 85%` of time in bed asleep | Pairs best with total sleep hours (many adults do well with about 7–9 hours). | Check `≥ 85%` sleep efficiency cutoff and `"about 7–9 hours"` wording. |
+| `protein` | Personal estimate (general adult RDA starts at `0.8 g/kg` / `~0.36 g/lb`; varies by age and training) | A flexible daily range rather than a number you need to hit to the gram. If you have kidney disease, check protein targets with your clinician first. | Resolved. |
+| `water` | Personal estimate (no universal healthy cutoff; thirst and climate vary) | A friendly hydration guide — plain thirst and daily routine are helpful cues too. If you've been told to limit fluids (for example with heart, kidney or liver conditions), follow your clinician's advice. | Resolved. |
+| `steps` | `≥ 6,000` (`60+`) / `≥ 8,000` (under `60`) | Every extra 1,000 steps adds up — no need for all-or-nothing targets. Steps aren't the only way to count movement. | Resolved. |
+| `sleep` | `≥ 85%` of time in bed asleep | Pairs best with total sleep hours (about 7–9 hours for adults 18–64; about 7–8 hours for many adults 65+). | Resolved. |
 | `ipf-gl` | Sport score, not a health metric | Purely a strength-sport comparison number — nothing to do with medical health. | — |
 
 ---
 
 ## Open questions for the clinician
 
-1. **Resting heart rate (`rhr`):** Config says `60–80`, AHA says `60–100`. Which should we show?
-2. **Protein (`protein`):** Previously the app showed `"Higher protein ranges are for healthy kidneys."` — removed from the Dashboard UI/explainers pending clinician review of whether and how to phrase any kidney caveat.
+All prior open questions (RHR `60–100 bpm` and protein kidney caveat) are now **resolved and synced** across both code and this packet. Please confirm final sign-off on the wording below.
 
 ---
 
@@ -231,3 +231,23 @@ All 20 Dashboard `MetricCard`s read their expanded explainer copy from `getMetri
 | All-tools-tried celebration banner | `You've explored all {N} tools. Nice curiosity!` | Shown only when user completes the final calculator themselves (never from paste). |
 | Copy depth toggle | `Explain it simply` / `Show me the detail` | In-memory only; status & safety wording stays visible in both modes. |
 | String test — Simple caption line | `{waist} vs {halfHeight} half height ({comparison}).` | Full caption remains readable to assistive technology via `sr-only`. |
+
+---
+
+## 13. Safety Copy & Blood Pressure Crisis Strings (`safetyGuards.ts` & `clinicalExplorers.ts`)
+
+| Element | Verbatim Copy |
+|---|---|
+| Symptom banner (urgent) | `Chest pain or fainting? Call your local emergency number.` |
+| Symptom banner (non-urgent) | `New breathlessness, palpitations, or unexplained weight loss? Skip the calculator and talk to a clinician.` |
+| Under-18 notice (`ageGateTitle` / `ageGateBody`) | `Made for adults 18+` — `These adult formulas don't apply under age 18 — growing bodies follow different growth curves and ranges. If you're checking for someone under 18, a pediatrician or family clinician is the best guide.` |
+| Pregnancy / breastfeeding | `Body composition, BMI, waist, and calorie formulas are not calibrated for pregnancy or postpartum changes.` |
+| Beta-blockers / rate-limiting CCBs | `Heart rate zones and resting HR numbers can be blunted — perceived exertion (how hard it feels) is a better guide.` |
+| Older adults (65–70+) | `A BMI below ~22 may deserve attention rather than a gold star, and muscle-preserving protein/strength matter more.` |
+| Athletes & heavy strength training | `Higher muscle mass can push BMI up while resting heart rate and body fat sit low — look at waist ratios alongside BMI.` |
+| Heart failure, kidney disease, or oedema | `Fluid retention shifts weight and circumference; always follow your clinician's fluid and weight targets.` |
+| Low-weight support note | `There's no need to push these numbers lower. Every body has a different baseline, and if food, weight, or exercise feels heavy right now, talking to a clinician or someone you trust can help.` |
+| BP crisis (`≥ 180 / ≥ 120`, with symptoms) | `Crisis means above 180 or above 120 (exactly 180/120 is shown cautiously). With chest pain, shortness of breath, back pain, numbness, weakness, vision changes, or trouble speaking, call your local emergency number right away.` |
+| BP crisis (`≥ 180 / ≥ 120`, no symptoms) | `Crisis means above 180 or above 120 (exactly 180/120 is shown cautiously). Rest quietly for 5 minutes and recheck. If still this high without symptoms, call a clinician promptly.` |
+| BP lower than usual (`< 90 / < 60`) | `Your reading is lower than usual. Some people sit here naturally, but if you feel faint, dizzy, or lightheaded, talk to a clinician.` |
+| Human disclaimer | `FitFocus shares general wellness estimates for curiosity — not medical advice or a diagnosis. Check in with a clinician for personal health decisions.` |
