@@ -1159,7 +1159,7 @@ describe("FitFocus Formula Verification", () => {
     expect(evaluateBloodPressure(180, 119).isCrisis).toBe(true);
     expect(evaluateBloodPressure(179, 120).isCrisis).toBe(true);
     expect(evaluateBloodPressure(180, 120).isCrisis).toBe(true);
-    expect(evaluateBloodPressure(180, 120, true).guidance).toContain("A reading of 180/120 or higher is very high.");
+    expect(evaluateBloodPressure(180, 120, true).guidance).toContain("A top number of 180 or higher, or a bottom number of 120 or higher, is very high.");
     expect(evaluateBloodPressure(90, 60).status).toBe("optimal");
     expect(evaluateBloodPressure(89, 59).status).toBe("neutral");
 

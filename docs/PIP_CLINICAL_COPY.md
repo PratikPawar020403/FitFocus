@@ -36,7 +36,7 @@ All lines are selected dynamically in `src/utils/calculators/pipCopy.ts` from ex
 
 | Condition | Line |
 |---|---|
-| Under 18 (`isUnder18` or `age < 18`) | These adult ranges aren't tuned for under-18s yet — take them lightly and check with a clinician if needed. |
+| Under 18 (`isUnder18` or `age < 18`) | These adult formulas don't apply under 18. A pediatrician or family clinician is the best guide. |
 | Low-weight / low-fat guard (`isLowWeightOrLowFat`) | There's no need to push these numbers lower. Talking to a clinician or someone you trust can help. |
 | Any `"risk"` status + at least one `"optimal"` status | Some numbers sit in the usual range, while one or two are worth a chat with a clinician. Estimates are just a starting point. |
 | Any `"risk"` status (no `"optimal"` statuses) | A few recorded numbers sit outside the usual range and may be worth a clinician chat. Context always comes first. |
@@ -118,7 +118,7 @@ All lines are selected dynamically in `src/utils/calculators/pipCopy.ts` from ex
 - **Sleep in Everyday Terms (`Lifestyle` tab):**
   - `About {minutesAsleepPerHour} minutes asleep for every hour in bed` (rounded integer)
 - **Water in Everyday Terms (`Lifestyle` tab):**
-  - `About {glasses} glasses of 250 mL ({liters} L) per day — a practical everyday guide based on your weight, not a strict cutoff.` (no healthy/unhealthy cutoff)
+  - `About {glasses} glasses of 250 mL ({liters} L) per day — a practical everyday guide based on your weight, not a strict cutoff. If you've been told to limit fluids, follow your clinician's advice.` (no healthy/unhealthy cutoff)
 - **Jargon Tooltips:**
   - `U.S. Navy`: `Estimates body fat from your neck, waist, and hip tape measurements.`
   - `RFM`: `Relative Fat Mass estimates body fat from just your height and waist.`
@@ -159,7 +159,7 @@ All 20 Dashboard `MetricCard`s read their expanded explainer copy from `getMetri
 
 ## Open questions for the clinician
 
-All prior open questions (RHR `60–100 bpm` and protein kidney caveat) are now **resolved and synced** across both code and this packet. Please confirm final sign-off on the wording below.
+All prior open questions (RHR `60–100 bpm` and protein kidney caveat) are resolved and synced across code and packet. Remaining item for clinician sign-off: BP `< 120/80 mmHg` reference wording in Section 7. *(Note: age cutoffs intentionally differ by source — steps `60+` per Paluch et al. 2022, sleep `65+` per adult sleep duration guidance, and older-adult BMI `70+` per malnutrition-risk guidance. Resting HR `81–100 bpm` returns status `"optimal"`, never `"warning"`.)*
 
 ---
 
@@ -170,7 +170,7 @@ All prior open questions (RHR `60–100 bpm` and protein kidney caveat) are now 
 | Playground header | `Explore what changes` · `Just playing, nothing is saved` | Check framing: purely exploratory, no goal/target wording. |
 | Playground subtext | `Slide any input to see how your cards, hero, and charts move together. Summary notes and tips stay on your recorded numbers.` | Check that keeping Summary & Tips on recorded numbers is clear. |
 | Pip exploring line (`PIP_HERO_LINES.exploring`) | `Just exploring: here's how your numbers move together when you try different inputs.` | Check neutral tone while sliders are active. |
-| Explored low-weight guard note | `There's no need to push these numbers lower — these ranges are only here for calm curiosity.` | Check non-alarming low-weight wording when exploring downward. |
+| Explored low-weight guard note | `There's no need to push these numbers lower — these ranges are only here for calm curiosity. Talking to a clinician or someone you trust can help.` | Check non-alarming low-weight wording when exploring downward. |
 | Delta readout | `Recorded: {recorded} → Exploring: {current} ({+/-diff})` | Check neutral delta phrasing (no `"lose"` / `"improve"` / `"goal"`). |
 | `"What moved"` strip | `What moved: {label} {recorded} → {effective} ({+/-diff})` | Check neutral live strip (no good/bad delta colours). |
 | Changed-card badge | `Playing` | — |
@@ -205,7 +205,7 @@ All prior open questions (RHR `60–100 bpm` and protein kidney caveat) are now 
 | Copy confirmation (`aria-live`) | `Copied recorded numbers to clipboard.` | — |
 | Copy fallback message | `Could not copy automatically — try Download as image instead.` | — |
 | PNG image title & footer | `My FitFocus numbers` · `General wellness estimates, not medical advice.` | No date, name, or identifier. |
-| Protein explainer (Imperial) | `Personal estimate (general adult RDA starts at ~0.36 g/lb; varies by age and training)` | Check `0.8 g/kg ≈ 0.36 g/lb` conversion wording. |
+| Protein explainer (Imperial) | `Personal estimate (general adult RDA starts at ~0.36 g/lb; varies by age and training; check with your clinician if you have kidney disease)` | Matches `0.8 g/kg ≈ 0.36 g/lb` baseline and kidney caveat. |
 | Water glass tooltip | `One standard 250 mL drinking glass (about 8.5 fl oz), used here as an everyday visual.` | — |
 
 ---
@@ -247,7 +247,7 @@ All prior open questions (RHR `60–100 bpm` and protein kidney caveat) are now 
 | Athletes & heavy strength training | `Higher muscle mass can push BMI up while resting heart rate and body fat sit low — look at waist ratios alongside BMI.` |
 | Heart failure, kidney disease, or oedema | `Fluid retention shifts weight and circumference; always follow your clinician's fluid and weight targets.` |
 | Low-weight support note | `There's no need to push these numbers lower. Every body has a different baseline, and if food, weight, or exercise feels heavy right now, talking to a clinician or someone you trust can help.` |
-| BP crisis (`≥ 180 / ≥ 120` OR rule, with symptoms) | `A reading of 180/120 or higher is very high. With chest pain, shortness of breath, back pain, numbness, weakness, vision changes, or trouble speaking, call your local emergency number right away.` |
-| BP crisis (`≥ 180 / ≥ 120` OR rule, no symptoms) | `A reading of 180/120 or higher is very high. Rest quietly for 5 minutes and recheck. If still this high without symptoms, call a clinician promptly.` |
+| BP crisis (`≥ 180 / ≥ 120` OR rule, with symptoms) | `A top number of 180 or higher, or a bottom number of 120 or higher, is very high. With chest pain, shortness of breath, back pain, numbness, weakness, vision changes, or trouble speaking, call your local emergency number right away.` |
+| BP crisis (`≥ 180 / ≥ 120` OR rule, no symptoms) | `A top number of 180 or higher, or a bottom number of 120 or higher, is very high. Rest quietly for 5 minutes and recheck. If still this high without symptoms, call a clinician promptly.` |
 | BP lower than usual (`< 90 / < 60`) | `Your reading is lower than usual. Some people sit here naturally, but if you feel faint, dizzy, or lightheaded, talk to a clinician.` |
 | Human disclaimer | `FitFocus shares general wellness estimates for curiosity — not medical advice or a diagnosis. Check in with a clinician for personal health decisions.` |

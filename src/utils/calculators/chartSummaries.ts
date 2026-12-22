@@ -900,7 +900,7 @@ export function getWaterEverydayModel(input: {
       ? `${mlToFlOz(WATER_GLASS_ML).toFixed(1)} fl oz`
       : `${WATER_GLASS_ML} mL`;
   const everydayLine = `About ${glasses} ${glassWord} of ${glassMeasure} (${waterFormatted})`;
-  const summaryText = `${everydayLine} per day — a practical everyday guide based on your weight, not a strict cutoff.`;
+  const summaryText = `${everydayLine} per day — a practical everyday guide based on your weight, not a strict cutoff. If you've been told to limit fluids, follow your clinician's advice.`;
 
   const tableRows: ChartTableRow[] = [
     { label: "Daily water guide", value: waterFormatted },

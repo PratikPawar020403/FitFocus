@@ -31,8 +31,8 @@ export function evaluateBloodPressure(
       isCrisis: true,
       emergency: hasSymptoms,
       guidance: hasSymptoms
-        ? "A reading of 180/120 or higher is very high. With chest pain, shortness of breath, back pain, numbness, weakness, vision changes, or trouble speaking, call your local emergency number right away."
-        : "A reading of 180/120 or higher is very high. Rest quietly for 5 minutes and recheck. If still this high without symptoms, call a clinician promptly.",
+        ? "A top number of 180 or higher, or a bottom number of 120 or higher, is very high. With chest pain, shortness of breath, back pain, numbness, weakness, vision changes, or trouble speaking, call your local emergency number right away."
+        : "A top number of 180 or higher, or a bottom number of 120 or higher, is very high. Rest quietly for 5 minutes and recheck. If still this high without symptoms, call a clinician promptly.",
     };
   }
 

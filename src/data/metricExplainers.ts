@@ -332,8 +332,8 @@ export function getMetricExplainer(
           "Daily grams estimated from body weight and your chosen activity or training goal.",
         usualRange:
           ctx.unitSystem === "imperial"
-            ? "Personal estimate (general adult RDA starts at ~0.36 g/lb; varies by age and training)"
-            : "Personal estimate (general adult RDA starts at 0.8 g/kg; varies by age and training)",
+            ? "Personal estimate (general adult RDA starts at ~0.36 g/lb; varies by age and training; check with your clinician if you have kidney disease)"
+            : "Personal estimate (general adult RDA starts at 0.8 g/kg; varies by age and training; check with your clinician if you have kidney disease)",
         whatMovesIt:
           "Body weight, age, and whether you're aiming for general maintenance or regular strength work.",
         howToMeasure:

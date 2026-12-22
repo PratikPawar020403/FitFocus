@@ -26,7 +26,7 @@ export const PIP_HERO_LINES = {
   exploring:
     "Just exploring: here's how your numbers move together when you try different inputs.",
   under18OrUnconfirmed:
-    "These adult ranges aren't tuned for under-18s yet — take them lightly and check with a clinician if needed.",
+    "These adult formulas don't apply under 18. A pediatrician or family clinician is the best guide.",
   lowWeight:
     "There's no need to push these numbers lower. Talking to a clinician or someone you trust can help.",
   mixedWithClinicianChat:

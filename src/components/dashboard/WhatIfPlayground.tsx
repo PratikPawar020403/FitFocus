@@ -311,7 +311,7 @@ export const WhatIfPlayground: React.FC<WhatIfPlaygroundProps> = ({
             {renderWhatMovedStrip()}
             {exploredLowWeightGuard && (
               <p className="text-[11px] text-[#664405]">
-                There's no need to push these numbers lower — these ranges are only here for calm curiosity.
+                There's no need to push these numbers lower — these ranges are only here for calm curiosity. Talking to a clinician or someone you trust can help.
               </p>
             )}
           </div>
@@ -367,7 +367,7 @@ export const WhatIfPlayground: React.FC<WhatIfPlaygroundProps> = ({
               {renderWhatMovedStrip()}
               {exploredLowWeightGuard && (
                 <p className="text-[11px] text-[#664405]">
-                  There's no need to push these numbers lower — these ranges are only here for calm curiosity.
+                  There's no need to push these numbers lower — these ranges are only here for calm curiosity. Talking to a clinician or someone you trust can help.
                 </p>
               )}
             </div>
