@@ -102,6 +102,7 @@ purgeLegacyStorageOnce();
 // In-memory-only store: survives client-side route navigation, resets on refresh / new tab / close
 let memoryMetrics: UserMetrics = {};
 let memoryProfile: UserProfile = {};
+let lastFilledByPaste = false;
 
 export const storage = {
   getMetrics(): UserMetrics {
@@ -114,6 +115,7 @@ export const storage = {
       ...metrics,
       lastUpdated: Date.now(),
     };
+    lastFilledByPaste = false;
   },
 
   saveMetric<K extends keyof UserMetrics>(key: K, value: UserMetrics[K]): void {
@@ -122,6 +124,20 @@ export const storage = {
       [key]: value,
       lastUpdated: Date.now(),
     };
+    lastFilledByPaste = false;
+  },
+
+  setMetricsFromPaste(metrics: UserMetrics, profile: UserProfile): void {
+    memoryMetrics = {
+      ...metrics,
+      lastUpdated: Date.now(),
+    };
+    memoryProfile = { ...profile };
+    lastFilledByPaste = true;
+  },
+
+  wasLastFilledByPaste(): boolean {
+    return lastFilledByPaste;
   },
 
   getProfile(): UserProfile {
@@ -138,5 +154,6 @@ export const storage = {
   clearAll(): void {
     memoryMetrics = {};
     memoryProfile = {};
+    lastFilledByPaste = false;
   },
 };

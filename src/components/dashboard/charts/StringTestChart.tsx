@@ -1,23 +1,34 @@
 import React, { useState } from "react";
 import { Table } from "lucide-react";
 import { getStringTestChartModel } from "@/utils/calculators/chartSummaries";
+import { buildChartCaptionState, CopyDepth } from "@/utils/calculators/copyDepth";
 import { UnitSystem } from "@/utils/calculators/units";
 
 interface StringTestChartProps {
   waistWho?: number;
   heightCm?: number;
   unitSystem?: UnitSystem;
+  copyDepth?: CopyDepth;
 }
 
 const StringTestChart: React.FC<StringTestChartProps> = ({
   waistWho,
   heightCm,
   unitSystem = "metric",
+  copyDepth = "simple",
 }) => {
   const [viewTable, setViewTable] = useState(false);
+  const [detailExpanded, setDetailExpanded] = useState(false);
   const model = getStringTestChartModel({ waistWho, heightCm, unitSystem });
 
   if (!model.hasData) return null;
+
+  const captionState = buildChartCaptionState({
+    simpleLine: `${model.waistDisplay} vs ${model.halfHeightDisplay} half height (${model.comparisonLabel.toLowerCase()}).`,
+    fullCaption: model.summaryText,
+    copyDepth,
+    expanded: detailExpanded,
+  });
 
   const maxCm = Math.max(model.halfHeightCm, model.waistCm, 1) * 1.12;
   const halfPct = (model.halfHeightCm / maxCm) * 100;
@@ -114,9 +125,23 @@ const StringTestChart: React.FC<StringTestChartProps> = ({
             </div>
           </div>
 
-          <p className="text-xs sm:text-sm text-[#353B34] leading-relaxed">
-            {model.summaryText}
-          </p>
+          <div className="space-y-1.5 text-xs sm:text-sm text-[#353B34] leading-relaxed">
+            {captionState.srOnlyFullText && (
+              <p className="sr-only">{captionState.srOnlyFullText}</p>
+            )}
+            <p aria-hidden={Boolean(captionState.srOnlyFullText)}>
+              {captionState.visibleText}
+            </p>
+            {captionState.showExpandToggle && (
+              <button
+                type="button"
+                onClick={() => setDetailExpanded((v) => !v)}
+                className="text-xs font-semibold text-[#223564] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4967AC] rounded"
+              >
+                {detailExpanded ? "Show less" : "Show detail"}
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>

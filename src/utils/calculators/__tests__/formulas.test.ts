@@ -86,12 +86,27 @@ import {
   mlToFlOz,
 } from "@/utils/calculators/units";
 import { formatRecordedNumbersText } from "@/utils/calculators/exportNumbers";
-import { computeSummaryImageHeight } from "@/utils/calculators/exportImage";
+import {
+  computeSummaryImageHeight,
+  formatPngDisplayValue,
+} from "@/utils/calculators/exportImage";
 import {
   computeMetricsFromImportedInputs,
   parseImportedNumbers,
 } from "@/utils/calculators/importNumbers";
 import { INPUT_LIMITS } from "@/utils/calculators/inputLimits";
+import {
+  computeCountUpValue,
+  getHasAnimatedDashboardOnce,
+  isPlainNumericDisplay,
+  markDashboardAnimatedOnce,
+  resetDashboardAnimationFlag,
+} from "@/hooks/useCountUp";
+import {
+  buildChartCaptionState,
+  CELEBRATION_COPY,
+  shouldShowCelebration,
+} from "@/utils/calculators/copyDepth";
 
 describe("FitFocus Formula Verification", () => {
   it("BMI exact boundaries (18.5, 25, 30) and adjusted cutoffs (23, 27.5)", () => {
@@ -1008,5 +1023,92 @@ describe("FitFocus Formula Verification", () => {
       metrics: {},
       profile: {},
     });
+  });
+
+  it("Step 9c count-up exactness, once-per-visit, celebration paste guard, simple/detail captions, and PNG commas", () => {
+    // PNG thousands formatting (copied text stays unformatted; decimals like 0.0790 untouched)
+    expect(formatPngDisplayValue("1754", "kcal")).toBe("1,754 kcal");
+    expect(formatPngDisplayValue("8200", "")).toBe("8,200");
+    expect(formatPngDisplayValue("26.1", "kg/m²")).toBe("26.1 kg/m²");
+    expect(formatPngDisplayValue("0.0790", "")).toBe("0.0790");
+
+    // Count-up plain-numeric guard (composite values never animate)
+    expect(isPlainNumericDisplay(26.1)).toBe(true);
+    expect(isPlainNumericDisplay("2,718")).toBe(true);
+    expect(isPlainNumericDisplay("118/76")).toBe(false);
+    expect(isPlainNumericDisplay("94-131")).toBe(false);
+    expect(isPlainNumericDisplay("5 ft 8.9 in")).toBe(false);
+
+    // Count-up ends at exact target value with zero drift
+    expect(computeCountUpValue(26.1, 0, 1)).toBe(0);
+    expect(computeCountUpValue(26.1, 1, 1)).toBe(26.1);
+    expect(computeCountUpValue(2718, 1, 0)).toBe(2718);
+
+    // Once-per-visit flag
+    resetDashboardAnimationFlag();
+    expect(getHasAnimatedDashboardOnce()).toBe(false);
+    markDashboardAnimatedOnce();
+    expect(getHasAnimatedDashboardOnce()).toBe(true);
+    resetDashboardAnimationFlag();
+
+    // Celebration threshold, dismiss, and paste exclusion
+    expect(CELEBRATION_COPY(13)).toBe("You've explored all 13 tools. Nice curiosity!");
+    expect(
+      shouldShowCelebration({
+        triedCount: 12,
+        totalCount: 13,
+        dismissed: false,
+        lastFilledByPaste: false,
+      })
+    ).toBe(false);
+    expect(
+      shouldShowCelebration({
+        triedCount: 13,
+        totalCount: 13,
+        dismissed: false,
+        lastFilledByPaste: true,
+      })
+    ).toBe(false);
+    expect(
+      shouldShowCelebration({
+        triedCount: 13,
+        totalCount: 13,
+        dismissed: true,
+        lastFilledByPaste: false,
+      })
+    ).toBe(false);
+    expect(
+      shouldShowCelebration({
+        triedCount: 13,
+        totalCount: 13,
+        dismissed: false,
+        lastFilledByPaste: false,
+      })
+    ).toBe(true);
+
+    // Simple vs Detail caption keeps full text for AT & preserves status/safety wording in both modes
+    const simpleCap = buildChartCaptionState({
+      simpleLine: "92.0 cm vs 87.5 cm half height (4.5 cm over half height).",
+      fullCaption: "Full string test explanation with folding guide.",
+      copyDepth: "simple",
+      expanded: false,
+      statusOrSafetyNote: "Worth a peek — informational guide.",
+    });
+    expect(simpleCap.visibleText).toContain("92.0 cm");
+    expect(simpleCap.srOnlyFullText).toBe("Full string test explanation with folding guide.");
+    expect(simpleCap.showExpandToggle).toBe(true);
+    expect(simpleCap.safetyNote).toBe("Worth a peek — informational guide.");
+
+    const detailCap = buildChartCaptionState({
+      simpleLine: "92.0 cm vs 87.5 cm half height (4.5 cm over half height).",
+      fullCaption: "Full string test explanation with folding guide.",
+      copyDepth: "detail",
+      expanded: false,
+      statusOrSafetyNote: "Worth a peek — informational guide.",
+    });
+    expect(detailCap.visibleText).toBe("Full string test explanation with folding guide.");
+    expect(detailCap.srOnlyFullText).toBeNull();
+    expect(detailCap.showExpandToggle).toBe(false);
+    expect(detailCap.safetyNote).toBe("Worth a peek — informational guide.");
   });
 });

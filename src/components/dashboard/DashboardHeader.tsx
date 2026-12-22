@@ -12,6 +12,10 @@ import {
 } from "@/utils/calculators";
 import { getHeroPipLine } from "@/utils/calculators/pipCopy";
 import { formatWater, UnitSystem } from "@/utils/calculators/units";
+import {
+  isPlainNumericDisplay,
+  useCountUpNumber,
+} from "@/hooks/useCountUp";
 import { cn } from "@/lib/utils";
 
 interface DashboardHeaderProps {
@@ -20,6 +24,7 @@ interface DashboardHeaderProps {
   hasMetrics?: boolean;
   isExploring?: boolean;
   unitSystem?: UnitSystem;
+  celebrating?: boolean;
 }
 
 const PEBBLE_COLORS: Record<
@@ -51,9 +56,10 @@ const PEBBLE_RADII = [
   "52% 48% 46% 54% / 44% 56% 44% 56%",
 ];
 
-export const DashboardPebbles: React.FC<{ metrics: UserMetrics }> = ({
-  metrics,
-}) => {
+export const DashboardPebbles: React.FC<{
+  metrics: UserMetrics;
+  glow?: boolean;
+}> = ({ metrics, glow = false }) => {
   const triedCount = CALCULATORS.filter((c) => c.hasMetric(metrics)).length;
 
   return (
@@ -71,8 +77,9 @@ export const DashboardPebbles: React.FC<{ metrics: UserMetrics }> = ({
               title={calc.title}
               style={{ borderRadius: PEBBLE_RADII[idx % PEBBLE_RADII.length] }}
               className={cn(
-                "inline-block h-3.5 w-4 border transition-colors",
-                filled ? palette.filled : palette.empty
+                "inline-block h-3.5 w-4 border transition-all duration-700 motion-reduce:transition-none",
+                filled ? palette.filled : palette.empty,
+                glow && filled && "ring-2 ring-[#F2B83E]/70 shadow-[0_0_8px_rgba(242,184,62,0.55)]"
               )}
             />
           );
@@ -415,12 +422,46 @@ function buildFeaturedTiles(
   return tiles.slice(0, 3);
 }
 
+const HeroCountUpValue: React.FC<{ text: string }> = ({ text }) => {
+  const plain = isPlainNumericDisplay(text);
+  const hasComma = text.includes(",");
+  const decimalMatch = text.match(/\.(\d+)/);
+  const decimals = decimalMatch ? decimalMatch[1].length : 0;
+  const numericTarget = plain ? Number(text.replace(/,/g, "")) : NaN;
+  const { value, isAnimating } = useCountUpNumber(
+    Number.isFinite(numericTarget) ? numericTarget : 0,
+    { decimals, enabled: plain }
+  );
+  const display =
+    plain && isAnimating
+      ? hasComma || numericTarget >= 1000
+        ? value.toLocaleString("en-US", {
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals,
+          })
+        : value.toFixed(decimals)
+      : text;
+
+  return (
+    <span className="relative inline-grid tabular-nums">
+      <span className="invisible col-start-1 row-start-1" aria-hidden="true">
+        {text}
+      </span>
+      <span className="sr-only">{text}</span>
+      <span className="col-start-1 row-start-1" aria-hidden="true">
+        {display}
+      </span>
+    </span>
+  );
+};
+
 const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   metrics = {},
   profile = {},
   hasMetrics = false,
   isExploring = false,
   unitSystem = "metric",
+  celebrating = false,
 }) => {
   if (!hasMetrics) {
     return (
@@ -520,7 +561,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <DashboardPebbles metrics={metrics} />
+            <DashboardPebbles metrics={metrics} glow={celebrating} />
             <Link
               to="/calculators"
               className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#1F2B1C]/20 bg-[#FFFCF0] px-4 py-2 text-sm font-semibold text-[#1F2B1C] hover:bg-[#FAF5E4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F2B1C] transition-colors"
@@ -561,7 +602,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                   style={serifFont}
                   className="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold leading-[1.05] tabular-nums"
                 >
-                  {tile.bigValue}
+                  <HeroCountUpValue text={tile.bigValue} />
                 </div>
                 <p className="text-sm sm:text-base font-medium opacity-95">
                   {tile.label}

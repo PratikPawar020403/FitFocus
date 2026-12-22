@@ -18,6 +18,7 @@ import {
 import { formatRecordedNumbersText } from "@/utils/calculators/exportNumbers";
 import { downloadNumbersSummaryPng } from "@/utils/calculators/exportImage";
 import type { UnitSystem } from "@/utils/calculators/units";
+import type { CopyDepth } from "@/utils/calculators/copyDepth";
 import { DashboardMetricId } from "@/data/metricExplainers";
 import type { EthnicityBackground } from "@/utils/calculators/clinicalConfig";
 
@@ -51,6 +52,8 @@ interface MetricsSectionProps {
   hasPlaygroundChanges?: boolean;
   unitSystem?: UnitSystem;
   onChangeUnitSystem?: (next: UnitSystem) => void;
+  copyDepth?: CopyDepth;
+  onChangeCopyDepth?: (next: CopyDepth) => void;
   onOpenPasteDialog?: () => void;
   onMetricClick: (calculator: string) => void;
 }
@@ -64,6 +67,8 @@ const MetricsSection = ({
   hasPlaygroundChanges = false,
   unitSystem = "metric",
   onChangeUnitSystem = () => {},
+  copyDepth = "simple",
+  onChangeCopyDepth = () => {},
   onOpenPasteDialog = () => {},
   onMetricClick,
 }: MetricsSectionProps) => {
@@ -174,6 +179,8 @@ const MetricsSection = ({
         totalCount={allItems.length}
         unitSystem={unitSystem}
         onChangeUnitSystem={onChangeUnitSystem}
+        copyDepth={copyDepth}
+        onChangeCopyDepth={onChangeCopyDepth}
         hasPlaygroundChanges={hasPlaygroundChanges}
         onCopyNumbers={handleCopyRecordedNumbers}
         onDownloadImage={handleDownloadRecordedImage}
@@ -202,12 +209,14 @@ const MetricsSection = ({
             isFiltered={isFiltered}
             onClearFilter={clearFilters}
             unitSystem={unitSystem}
+            copyDepth={copyDepth}
             onMetricClick={onMetricClick}
           />
           <PicturesSection
             metrics={metrics}
             profile={profile}
             unitSystem={unitSystem}
+            copyDepth={copyDepth}
           />
         </>
       )}
@@ -217,6 +226,7 @@ const MetricsSection = ({
           metrics={metrics}
           profile={profile}
           unitSystem={unitSystem}
+          copyDepth={copyDepth}
         />
       )}
 

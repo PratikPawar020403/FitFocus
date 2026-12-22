@@ -44,6 +44,21 @@ function drawRoundRect(
   ctx.closePath();
 }
 
+/**
+ * Format 4+ digit integers with thousands separators for human-readable PNG output.
+ * Does NOT affect copied plain text (which stays unformatted for strict parsing).
+ */
+export function formatPngDisplayValue(displayValue: string, unit: string): string {
+  // Only add thousands separators to integer parts (never digits after a decimal point like 0.0790)
+  const formatted = displayValue.replace(/\d+(?:\.\d+)?/g, (num) => {
+    const [intPart, decPart] = num.split(".");
+    const intWithCommas =
+      intPart.length >= 4 ? Number(intPart).toLocaleString("en-US") : intPart;
+    return decPart !== undefined ? `${intWithCommas}.${decPart}` : intWithCommas;
+  });
+  return unit ? `${formatted} ${unit}` : formatted;
+}
+
 export function computeSummaryImageHeight(
   items: DashboardMetricItem[]
 ): number {
@@ -159,10 +174,8 @@ export async function renderNumbersSummaryPng(
       ctx.font = "bold 13px system-ui, -apple-system, Arial, sans-serif";
       ctx.fillText(item.title, 72, y + 23);
 
-      // Value + unit
-      const valText = item.unit
-        ? `${item.displayValue} ${item.unit}`
-        : item.displayValue;
+      // Value + unit (with thousands separators for readability)
+      const valText = formatPngDisplayValue(item.displayValue, item.unit);
       ctx.fillStyle = "#25472F";
       ctx.font = "bold 15px Georgia, serif";
       ctx.fillText(valText, 270, y + 23);

@@ -17,6 +17,7 @@ import {
   DashboardViewMode,
 } from "@/utils/calculators/dashboardViews";
 import { UnitSystem } from "@/utils/calculators/units";
+import { CopyDepth } from "@/utils/calculators/copyDepth";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +34,8 @@ interface DashboardControlsBarProps {
   totalCount: number;
   unitSystem: UnitSystem;
   onChangeUnitSystem: (next: UnitSystem) => void;
+  copyDepth: CopyDepth;
+  onChangeCopyDepth: (next: CopyDepth) => void;
   hasPlaygroundChanges?: boolean;
   onCopyNumbers: () => Promise<boolean>;
   onDownloadImage: () => Promise<void>;
@@ -74,6 +77,8 @@ export const DashboardControlsBar: React.FC<DashboardControlsBarProps> = ({
   totalCount,
   unitSystem,
   onChangeUnitSystem,
+  copyDepth,
+  onChangeCopyDepth,
   hasPlaygroundChanges = false,
   onCopyNumbers,
   onDownloadImage,
@@ -82,9 +87,27 @@ export const DashboardControlsBar: React.FC<DashboardControlsBarProps> = ({
   const activeTabRef = useRef<HTMLButtonElement | null>(null);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
   const exportBtnRef = useRef<HTMLButtonElement | null>(null);
+  const statusTimerRef = useRef<number | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportStatus, setExportStatus] = useState("");
   const [copiedRecently, setCopiedRecently] = useState(false);
+
+  const showTransientStatus = (msg: string) => {
+    setExportStatus(msg);
+    if (statusTimerRef.current) {
+      window.clearTimeout(statusTimerRef.current);
+    }
+    statusTimerRef.current = window.setTimeout(() => {
+      setExportStatus("");
+      statusTimerRef.current = null;
+    }, 4000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (statusTimerRef.current) window.clearTimeout(statusTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     activeTabRef.current?.scrollIntoView({
@@ -122,10 +145,10 @@ export const DashboardControlsBar: React.FC<DashboardControlsBarProps> = ({
     const ok = await onCopyNumbers();
     if (ok) {
       setCopiedRecently(true);
-      setExportStatus("Copied recorded numbers to clipboard.");
+      showTransientStatus("Copied recorded numbers to clipboard.");
       window.setTimeout(() => setCopiedRecently(false), 2500);
     } else {
-      setExportStatus(
+      showTransientStatus(
         "Could not copy automatically — try Download as image instead."
       );
     }
@@ -135,9 +158,9 @@ export const DashboardControlsBar: React.FC<DashboardControlsBarProps> = ({
   const handleDownload = async () => {
     try {
       await onDownloadImage();
-      setExportStatus("Downloaded fitfocus-numbers.png.");
+      showTransientStatus("Downloaded fitfocus-numbers.png.");
     } catch {
-      setExportStatus("Could not create the summary image right now.");
+      showTransientStatus("Could not create the summary image right now.");
     }
     setExportOpen(false);
   };
@@ -176,8 +199,39 @@ export const DashboardControlsBar: React.FC<DashboardControlsBarProps> = ({
           })}
         </div>
 
-        {/* Right Controls: Unit Toggle + Export */}
+        {/* Right Controls: Unit Toggle + Copy Depth + Export */}
         <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Explanation depth"
+            className="inline-flex items-center rounded-full bg-[#EFEAD8] p-0.5 border border-[#E4DEC9]"
+          >
+            {(
+              [
+                { id: "simple", label: "Explain it simply" },
+                { id: "detail", label: "Show me the detail" },
+              ] as const
+            ).map((opt) => {
+              const active = copyDepth === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChangeCopyDepth(opt.id)}
+                  className={cn(
+                    "rounded-full px-2.5 sm:px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]",
+                    active
+                      ? "bg-[#25472F] text-[#FAF5E4]"
+                      : "text-[#4F554D] hover:text-[#262A27]"
+                  )}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
           <div
             role="group"
             aria-label="Unit system"

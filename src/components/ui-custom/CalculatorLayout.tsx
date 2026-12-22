@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, LucideIcon } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { cn } from "@/lib/utils";
-import { getRelatedCalculators } from "@/data/calculators";
+import { CALCULATORS, getRelatedCalculators } from "@/data/calculators";
 import {
   ActiveCalculatorCategory,
   CALCULATOR_CATEGORY_THEMES,
@@ -180,7 +180,7 @@ const CalculatorLayout: React.FC<CalculatorLayoutProps> = ({
                     to="/calculators"
                     className="text-xs sm:text-sm font-semibold text-[#3B5719] hover:underline inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623] rounded-md"
                   >
-                    <span>All 10 tools</span>
+                    <span>All {CALCULATORS.length} tools</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </div>

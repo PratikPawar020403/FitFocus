@@ -193,3 +193,13 @@ All 20 Dashboard `MetricCard`s read their expanded explainer copy from `getMetri
 | Adult confirmation | `I confirm I'm 18 or older. These are adult formulas and estimates only.` | Required before `"Use these numbers"`. |
 | Replace confirmation | `Replace your current numbers? Press "Use these numbers" again to confirm.` | — |
 | Loaded banner | `Loaded from pasted numbers` · `Undo` | — |
+
+---
+
+## 12. Phase K Step 9c Polish, Celebration & Copy Depth Strings (3 new strings)
+
+| Element | Copy | Review Flag |
+|---|---|---|
+| All-tools-tried celebration banner | `You've explored all {N} tools. Nice curiosity!` | Shown only when user completes the final calculator themselves (never from paste). |
+| Copy depth toggle | `Explain it simply` / `Show me the detail` | In-memory only; status & safety wording stays visible in both modes. |
+| String test — Simple caption line | `{waist} vs {halfHeight} half height ({comparison}).` | Full caption remains readable to assistive technology via `sr-only`. |

@@ -8,6 +8,7 @@ import {
 } from "@/utils/calculators/chartSummaries";
 import { cn } from "@/lib/utils";
 import type { UnitSystem } from "@/utils/calculators/units";
+import type { CopyDepth } from "@/utils/calculators/copyDepth";
 import WeightWaistScatterChart from "./WeightWaistScatterChart";
 import BodyFatTwoMethodsChart from "./BodyFatTwoMethodsChart";
 import StringTestChart from "./StringTestChart";
@@ -28,6 +29,7 @@ interface PicturesSectionProps {
     activityLevel?: ActivityLevelKey;
   };
   unitSystem?: UnitSystem;
+  copyDepth?: CopyDepth;
 }
 
 const serifFont = {
@@ -38,6 +40,7 @@ const PicturesSection: React.FC<PicturesSectionProps> = ({
   metrics,
   profile,
   unitSystem = "metric",
+  copyDepth = "simple",
 }) => {
   const [activeTab, setActiveTab] = useState<"body" | "heart" | "energy" | "lifestyle">("body");
   const lowWeightOrFat = isLowWeightOrLowFat(metrics, profile);
@@ -145,6 +148,7 @@ const PicturesSection: React.FC<PicturesSectionProps> = ({
               waistWho={profile.waistWho}
               heightCm={profile.height}
               unitSystem={unitSystem}
+              copyDepth={copyDepth}
             />
           </div>
         ) : resolvedTab === "heart" ? (

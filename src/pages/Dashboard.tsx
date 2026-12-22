@@ -1,8 +1,16 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { X } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { storage, UserMetrics } from "@/utils/storage";
+import { CALCULATORS } from "@/data/calculators";
+import {
+  CELEBRATION_COPY,
+  CopyDepth,
+  shouldShowCelebration,
+} from "@/utils/calculators/copyDepth";
+import { prefersReducedMotion } from "@/hooks/useCountUp";
 import DashboardLoading from "@/components/dashboard/DashboardLoading";
 import EmptyDashboard from "@/components/dashboard/EmptyDashboard";
 import MetricsSection from "@/components/dashboard/MetricsSection";
@@ -87,11 +95,14 @@ const Dashboard = () => {
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [whatIfOverrides, setWhatIfOverrides] = useState<WhatIfOverrides>({});
   const [unitSystem, setUnitSystem] = useState<UnitSystem>("metric");
+  const [copyDepth, setCopyDepth] = useState<CopyDepth>("simple");
+  const [celebrationDismissed, setCelebrationDismissed] = useState(false);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [importUndo, setImportUndo] = useState<{
     metrics: UserMetrics;
     profile: DashboardProfile;
   } | null>(null);
+  const loadedBannerRef = useRef<HTMLDivElement | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -162,13 +173,18 @@ const Dashboard = () => {
     };
     const { metrics: nextMetrics, profile: nextProfile } =
       computeMetricsFromImportedInputs(inputs);
-    storage.clearAll();
-    storage.saveProfile(nextProfile);
-    storage.saveMetrics(nextMetrics);
+    storage.setMetricsFromPaste(nextMetrics, nextProfile);
     setProfile(nextProfile as DashboardProfile);
     setMetrics(nextMetrics);
     setWhatIfOverrides({});
     setImportUndo(prevSnapshot);
+    window.setTimeout(() => {
+      loadedBannerRef.current?.scrollIntoView({
+        block: "center",
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+      });
+      loadedBannerRef.current?.focus({ preventScroll: true });
+    }, 50);
   };
 
   const handleUndoImport = () => {
@@ -189,6 +205,14 @@ const Dashboard = () => {
   const hasMetrics =
     Object.keys(metrics).length > 0 &&
     Object.keys(metrics).some((key) => key !== "lastUpdated");
+
+  const triedCount = CALCULATORS.filter((c) => c.hasMetric(metrics)).length;
+  const showCelebration = shouldShowCelebration({
+    triedCount,
+    totalCount: CALCULATORS.length,
+    dismissed: celebrationDismissed,
+    lastFilledByPaste: storage.wasLastFilledByPaste(),
+  });
 
   const sliderAvailability = getPlaygroundSliderAvailability(metrics, profile);
   const {
@@ -237,6 +261,7 @@ const Dashboard = () => {
               hasMetrics={hasMetrics}
               isExploring={hasAnyChange}
               unitSystem={unitSystem}
+              celebrating={showCelebration}
             />
           </div>
         </section>
@@ -254,11 +279,54 @@ const Dashboard = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             {hasMetrics ? (
               <>
-                {importUndo && (
+                {showCelebration && (
                   <div
                     role="status"
                     aria-live="polite"
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#B7CCA0] bg-[#E9F1D8] px-4 py-2.5 text-xs font-semibold text-[#25472F]"
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-[#E2A92C]/60 bg-[#FFFCF0] px-4 py-3 shadow-[0_6px_22px_rgba(242,184,62,0.14)] animate-in fade-in duration-700 motion-reduce:animate-none"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <svg
+                        viewBox="0 0 80 80"
+                        className="h-9 w-9 shrink-0 select-none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M40 4C62 3 77 20 75 42S62 78 39 76 3 62 5 39 18 5 40 4Z"
+                          fill="#A9C172"
+                        />
+                        <circle cx="29" cy="35" r="4" fill="#1F2B1C" />
+                        <circle cx="51" cy="35" r="4" fill="#1F2B1C" />
+                        <path
+                          d="M26 49Q40 64 54 49"
+                          stroke="#1F2B1C"
+                          strokeWidth="3.5"
+                          fill="none"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      <p className="text-sm font-semibold text-[#25472F]">
+                        {CELEBRATION_COPY(CALCULATORS.length)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCelebrationDismissed(true)}
+                      aria-label="Dismiss celebration banner"
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#4F554D] hover:bg-[#EFEAD8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+
+                {importUndo && (
+                  <div
+                    ref={loadedBannerRef}
+                    tabIndex={-1}
+                    role="status"
+                    aria-live="polite"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#B7CCA0] bg-[#E9F1D8] px-4 py-2.5 text-xs font-semibold text-[#25472F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]"
                   >
                     <span>Loaded from pasted numbers</span>
                     <button
@@ -292,6 +360,8 @@ const Dashboard = () => {
                   hasPlaygroundChanges={hasAnyChange}
                   unitSystem={unitSystem}
                   onChangeUnitSystem={setUnitSystem}
+                  copyDepth={copyDepth}
+                  onChangeCopyDepth={setCopyDepth}
                   onOpenPasteDialog={() => setPasteOpen(true)}
                   onMetricClick={handleMetricClick}
                 />

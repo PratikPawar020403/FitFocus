@@ -28,6 +28,7 @@ import {
 
 import type { EthnicityBackground } from "@/utils/calculators/clinicalConfig";
 import type { UnitSystem } from "@/utils/calculators/units";
+import type { CopyDepth } from "@/utils/calculators/copyDepth";
 
 interface DashboardMetricsProps {
   metrics: UserMetrics;
@@ -43,6 +44,7 @@ interface DashboardMetricsProps {
   isFiltered?: boolean;
   onClearFilter?: () => void;
   unitSystem?: UnitSystem;
+  copyDepth?: CopyDepth;
   onMetricClick: (calculator: string) => void;
 }
 
@@ -221,6 +223,7 @@ const CategorySection = ({
   allowedMetricIds,
   pinnedIds = [],
   onTogglePin,
+  copyDepth = "simple",
   children,
 }: {
   title: string;
@@ -235,6 +238,7 @@ const CategorySection = ({
   allowedMetricIds?: Set<DashboardMetricId>;
   pinnedIds?: DashboardMetricId[];
   onTogglePin?: (metricId: DashboardMetricId) => void;
+  copyDepth?: CopyDepth;
   children: React.ReactNode;
 }) => {
   const theme = SECTION_THEMES[category];
@@ -305,18 +309,22 @@ const CategorySection = ({
             <strong className="font-semibold text-[#262A27]">Usual range:</strong>{" "}
             {activeExplainer.usualRange}
           </p>
-          <p>
-            <strong className="font-semibold text-[#262A27]">What moves it:</strong>{" "}
-            {activeExplainer.whatMovesIt}
-          </p>
+          {copyDepth === "detail" && (
+            <p>
+              <strong className="font-semibold text-[#262A27]">What moves it:</strong>{" "}
+              {activeExplainer.whatMovesIt}
+            </p>
+          )}
           <p>
             <strong className="font-semibold text-[#262A27]">How to measure:</strong>{" "}
             {activeExplainer.howToMeasure}
           </p>
         </div>
-        <p className="mt-3 pt-2.5 border-t border-[#ECE6D4] text-xs sm:text-sm font-medium text-[#2F4A2C]">
-          Pip: {activeExplainer.pipLine}
-        </p>
+        {copyDepth === "detail" && (
+          <p className="mt-3 pt-2.5 border-t border-[#ECE6D4] text-xs sm:text-sm font-medium text-[#2F4A2C]">
+            Pip: {activeExplainer.pipLine}
+          </p>
+        )}
       </div>
     ) : null;
 
@@ -445,6 +453,7 @@ const DashboardMetrics = ({
   isFiltered = false,
   onClearFilter,
   unitSystem = "metric",
+  copyDepth = "simple",
   onMetricClick,
 }: DashboardMetricsProps) => {
   const hasBody = Boolean(
@@ -606,6 +615,7 @@ const DashboardMetrics = ({
           allowedMetricIds={allowedMetricIds}
           pinnedIds={pinnedIds}
           onTogglePin={onTogglePin}
+          copyDepth={copyDepth}
           emptyPrompt="No body composition metrics logged yet. Start with BMI or Body Fat."
           emptyTo="/calculators/bmi"
         >
@@ -633,6 +643,7 @@ const DashboardMetrics = ({
           allowedMetricIds={allowedMetricIds}
           pinnedIds={pinnedIds}
           onTogglePin={onTogglePin}
+          copyDepth={copyDepth}
           emptyPrompt="No heart rate metrics logged yet. Calculate your resting and training zones."
           emptyTo="/calculators/heart-rate"
         >
@@ -658,6 +669,7 @@ const DashboardMetrics = ({
           allowedMetricIds={allowedMetricIds}
           pinnedIds={pinnedIds}
           onTogglePin={onTogglePin}
+          copyDepth={copyDepth}
           emptyPrompt="No metabolic metrics logged yet. Estimate your BMR or TDEE."
           emptyTo="/calculators/tdee"
         >
@@ -685,6 +697,7 @@ const DashboardMetrics = ({
           allowedMetricIds={allowedMetricIds}
           pinnedIds={pinnedIds}
           onTogglePin={onTogglePin}
+          copyDepth={copyDepth}
           emptyPrompt="No lifestyle metrics logged yet. Track hydration, steps, sleep, or IPF GL (sport score)."
           emptyTo="/calculators/sleep-efficiency"
         >

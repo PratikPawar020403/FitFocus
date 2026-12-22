@@ -6,6 +6,7 @@ import HeroInteractivePreview from "@/components/landing/HeroInteractivePreview"
 import NeoNatureBackground from "@/components/landing/NeoNatureBackground";
 import NeoNatureMiddleSections from "@/components/landing/NeoNatureMiddleSections";
 import { Button } from "@/components/ui/button";
+import { CALCULATORS } from "@/data/calculators";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -20,7 +21,7 @@ const serifFont = {
 
 const trustItems = [
   {
-    label: "10 health calculators",
+    label: `${CALCULATORS.length} health calculators`,
     icon: Calculator,
     bg: "bg-[#7B9949]/18 dark:bg-emerald-500/20 text-[#5D7635] dark:text-emerald-300",
   },

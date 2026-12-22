@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Flame, HeartPulse, Moon, Scale } from "lucide-react";
 import { DashboardPebbles } from "./DashboardHeader";
+import { CALCULATORS } from "@/data/calculators";
 import { UserMetrics } from "@/utils/storage";
 import { cn } from "@/lib/utils";
 
@@ -105,7 +106,7 @@ const EmptyDashboard: React.FC<{
                 to="/calculators"
                 className="inline-flex min-h-[44px] items-center justify-center sm:justify-start gap-1.5 text-sm font-semibold text-[#355691] hover:text-[#264173] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4967AC] rounded-md px-1"
               >
-                <span>Browse all 10 calculators</span>
+                <span>Browse all {CALCULATORS.length} calculators</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>

@@ -4,6 +4,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn, formatNumber, HealthStatus } from "@/lib/utils";
 import { CLINICAL_STATUS_META } from "@/utils/calculators/clinicalConfig";
 import {
+  getHasAnimatedDashboardOnce,
+  isPlainNumericDisplay,
+  prefersReducedMotion,
+  useCountUpNumber,
+} from "@/hooks/useCountUp";
+import {
   DashboardMetricId,
   getMetricExplainer,
   MetricExplainerContext,
@@ -150,8 +156,32 @@ const MetricCard: React.FC<MetricCardProps> = ({
   const resolvedLabel = statusLabel || meta.label;
   const displayValue =
     typeof value === "number" ? formatNumber(value, decimals) : value;
+  const numericTarget =
+    typeof value === "number"
+      ? value
+      : isPlainNumericDisplay(value)
+        ? Number(String(value).replace(/,/g, ""))
+        : NaN;
+  const canCountUp =
+    typeof value === "number"
+      ? Number.isFinite(value)
+      : isPlainNumericDisplay(value);
+  const { value: countedValue, isAnimating } = useCountUpNumber(
+    Number.isFinite(numericTarget) ? numericTarget : 0,
+    { decimals, enabled: canCountUp }
+  );
+  const animatedText = canCountUp
+    ? typeof value === "number"
+      ? formatNumber(countedValue, decimals)
+      : countedValue.toLocaleString("en-US", {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals,
+        })
+    : displayValue;
 
-  const [settled, setSettled] = useState(false);
+  const [settled, setSettled] = useState(
+    () => getHasAnimatedDashboardOnce() || prefersReducedMotion()
+  );
   const [localExpanded, setLocalExpanded] = useState(false);
   const fallbackPanelId = useId();
   const isControlled = typeof onToggleExpand === "function";
@@ -283,11 +313,18 @@ const MetricCard: React.FC<MetricCardProps> = ({
             <span
               style={serifFont}
               className={cn(
-                "text-[1.7rem] sm:text-[1.9rem] font-bold leading-none tabular-nums tracking-[-0.02em]",
+                "relative inline-grid text-[1.7rem] sm:text-[1.9rem] font-bold leading-none tabular-nums tracking-[-0.02em]",
                 theme.valueColor
               )}
             >
-              {displayValue}
+              {/* Reserve final width so count-up causes zero layout shift */}
+              <span className="invisible col-start-1 row-start-1" aria-hidden="true">
+                {displayValue}
+              </span>
+              <span className="sr-only">{displayValue}</span>
+              <span className="col-start-1 row-start-1" aria-hidden="true">
+                {isAnimating ? animatedText : displayValue}
+              </span>
             </span>
             {unit && (
               <span className="text-xs sm:text-sm font-medium text-[#6B7066]">
