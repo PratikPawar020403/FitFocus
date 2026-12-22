@@ -167,6 +167,10 @@ export const PasteNumbersDialog: React.FC<PasteNumbersDialogProps> = ({
             ref={textareaRef}
             id="paste-numbers-textarea"
             rows={6}
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
             value={rawText}
             onChange={(e) => {
               setRawText(e.target.value);
