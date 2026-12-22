@@ -95,6 +95,7 @@ import {
   parseImportedNumbers,
 } from "@/utils/calculators/importNumbers";
 import { INPUT_LIMITS } from "@/utils/calculators/inputLimits";
+import { storage } from "@/utils/storage";
 import {
   computeCountUpValue,
   getHasAnimatedDashboardOnce,
@@ -1110,5 +1111,14 @@ describe("FitFocus Formula Verification", () => {
     expect(detailCap.srOnlyFullText).toBeNull();
     expect(detailCap.showExpandToggle).toBe(false);
     expect(detailCap.safetyNote).toBe("Worth a peek — informational guide.");
+
+    // Start over clears pasted metrics, profile, and lastFilledByPaste flag completely
+    storage.setMetricsFromPaste({ bmi: 26.1 }, { weight: 80, height: 175 });
+    expect(storage.wasLastFilledByPaste()).toBe(true);
+    expect(storage.getMetrics().bmi).toBe(26.1);
+    storage.clearAll();
+    expect(storage.wasLastFilledByPaste()).toBe(false);
+    expect(storage.getMetrics()).toEqual({});
+    expect(storage.getProfile()).toEqual({});
   });
 });
