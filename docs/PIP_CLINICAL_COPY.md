@@ -1,4 +1,30 @@
-# Pip Clinical Copy Review (`charts-phase-b`)
+# FitFocus Clinical Copy Review Packet
+
+> ## One-Page Summary for the Clinician
+> - **Scope:** User-visible guidance strings across Pip notes, metric explainers (20 metrics), chart captions, What-If Playground, Paste Numbers dialog, Export text/PNG, Celebration banner, and Simple/Detail toggle (`12` documented sections below; `~95` curated lines including safety copy).
+> - **Flagged items requiring clinician sign-off:**
+>   1. **Resting heart rate (`rhr`):** Config uses `60–80 bpm`; AHA general adult range is `60–100 bpm`. Which should FitFocus display?
+>   2. **Protein (`protein`):** Previously showed *"Higher protein ranges are for healthy kidneys."* Removed pending clinician wording guidance; Imperial explainer currently states `~0.36 g/lb` (`0.8 g/kg` baseline).
+>   3. **Body fat (`±4%` tape estimate margin):** Confirm qualitative wording for Navy/RFM uncertainty band.
+>   4. **Sleep (`≥ 85%` efficiency & `"about 7–9 hours"`):** Confirm calm framing for adults.
+>   5. **Daily steps (`≥ 6,000` for `60+` / `≥ 8,000` for `< 60`):** Paluch et al. (2022) two-bracket rule.
+>   6. **Water intake:** Framed as a personal weight-based estimate with no universal healthy cutoff.
+>   7. **Under-18 & low-weight guards:** Import completely blocks `age < 18` with `SAFETY_COPY`; low-weight/low-fat guard uses `"There's no need to push these numbers lower."`
+> - **Status thresholds used (single source of truth in `src/utils/calculators/clinicalConfig.ts`):**
+>   - `BMI`: `18.5–25` standard; `18.5–23` adjusted (`asian-middle-eastern-black`).
+>   - `WHtR`: `< 0.5` usual, `0.5–0.59` worth a peek, `≥ 0.6` clinician chat.
+>   - `WHR`: `< 0.90` (male) / `< 0.85` (female) usual (WHO).
+>   - `Resting HR`: `60–80 bpm` usual.
+>   - `Blood pressure`: AHA/ACC categories (normal `< 120/80`, elevated `120–129/<80`, stage 1 `130–139/80–89`, stage 2 `≥ 140/90`); `< 90/60` neutral `"lower than usual"` note.
+>   - `Steps`: `≥ 6,000` (`60+`) / `≥ 8,000` (`< 60`).
+>   - `Sleep efficiency`: `≥ 85%` usual.
+>   - `VO₂max`, `ABSI`, `BRI`, `BMR`, `TDEE`, `Water`, `IPF GL`: `Tracked` (neutral, informational/estimate or sport score).
+> - **Quoted references:** WHO (waist-to-hip cut-offs), Ashwell (WHtR string test), Tanaka et al. (2001, `MHR = 208 − 0.7 × age`), Uth et al. (2004, VO₂max ratio), Mifflin–St Jeor (BMR), Paluch et al. (2022, steps), AHA/ACC (blood pressure), IPF GL (2020 Classic strength score).
+> - **Status labels:** `In the usual range` / `Worth a peek` / `Worth a chat with a clinician` / `Tracked`.
+
+---
+
+# Pip Clinical Copy Review (`charts-phase-b` through `charts-phase-k`)
 
 All lines are selected dynamically in `src/utils/calculators/pipCopy.ts` from existing clinical status helpers (`getBMIStatus`, `getBodyFatStatus`, `getRFMStatus`, `getWHRStatus`, `getWHtRStatus`, `getRHRStatus`, `evaluateBloodPressure`, `getStepsStatus`, `getSleepEfficiencyStatus`, `isLowWeightOrLowFat`, `isUnder18Age`). No section shows Pip when no data exists for that section.
 
