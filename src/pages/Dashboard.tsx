@@ -163,6 +163,9 @@ const Dashboard = () => {
     setProfile({});
     setWhatIfOverrides({});
     setImportUndo(null);
+    setCelebrationDismissed(false);
+    setUnitSystem("metric");
+    setCopyDepth("simple");
     setConfirmingReset(false);
   };
 
