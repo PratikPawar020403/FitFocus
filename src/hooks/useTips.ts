@@ -34,7 +34,7 @@ export const getTipsForMetrics = (
     {
       id: "hydration",
       title: "Daily hydration",
-      content: `Aim to drink ${metrics.waterIntake?.toFixed(1) || "2.0"} liters of water daily for optimal hydration.`,
+      content: `Your weight-based guide is about ${metrics.waterIntake?.toFixed(1) || "2.0"} L a day — not a strict target. Plain thirst helps guide you, and if you've been told to limit fluids, follow your clinician's advice.`,
       type: "primary",
       condition: (m) => Boolean(m.waterIntake),
     },

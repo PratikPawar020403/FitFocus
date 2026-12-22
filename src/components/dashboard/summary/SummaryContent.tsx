@@ -108,7 +108,7 @@ const SummaryContent: React.FC<SummaryContentProps> = ({
         summaryPoints.push({
           type: 'warning',
           title: 'BMI below ~22 (older adult note)',
-          content: `For adults over 70, a BMI of ${formatMetricWithUnit(metrics.bmi, 'kg/m²')} (below ~22) may deserve attention rather than a gold star. Check in with your clinician.`,
+          content: `For adults over 70, a BMI of ${formatMetricWithUnit(metrics.bmi, 'kg/m²')} (below ~22) may deserve a closer look. Check in with your clinician.`,
         });
       } else if (status === 'optimal') {
         summaryPoints.push({

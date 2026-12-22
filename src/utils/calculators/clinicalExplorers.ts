@@ -32,7 +32,7 @@ export function evaluateBloodPressure(
       emergency: hasSymptoms,
       guidance: hasSymptoms
         ? "A top number of 180 or higher, or a bottom number of 120 or higher, is very high. With chest pain, shortness of breath, back pain, numbness, weakness, vision changes, or trouble speaking, call your local emergency number right away."
-        : "A top number of 180 or higher, or a bottom number of 120 or higher, is very high. Rest quietly for 5 minutes and recheck. If still this high without symptoms, call a clinician promptly.",
+        : "A top number of 180 or higher, or a bottom number of 120 or higher, is very high. Rest quietly for 5 minutes and recheck using a properly fitted cuff with your arm supported and relaxed while seated. If still this high without symptoms, call a clinician promptly.",
     };
   }
 
@@ -58,7 +58,7 @@ export function evaluateBloodPressure(
       isCrisis: false,
       emergency: false,
       guidance:
-        "Worth keeping an eye on with a calm 7-day morning & evening log to share with a clinician.",
+        "Repeat readings on different days help confirm this. Worth keeping an eye on with a calm 7-day morning & evening log to share with a clinician.",
     };
   }
 

@@ -95,7 +95,7 @@ export function getPlaygroundSliderAvailability(
         const rec = round1(recordedProfile.weight!);
         const delta = Math.max(2, round1(rec * 0.1));
         return {
-          min: Math.max(30, round1(rec - delta)),
+          min: Math.max(40, round1(rec - delta)),
           max: Math.min(250, round1(rec + delta)),
           step: 0.5,
           recorded: rec,

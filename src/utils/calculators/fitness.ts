@@ -102,5 +102,5 @@ export const getRHRDescription = (rhr: number): string => {
     return "Under 60 bpm (common in fit people; check in if dizzy or faint)";
   if (rhr <= 80) return "In the usual resting range (60–100 bpm)";
   if (rhr <= 100) return "Upper end of usual (60–100 bpm)";
-  return "Elevated resting rate (> 100 bpm at true rest — recheck after resting; caffeine, fever, stress, thyroid, anaemia, or meds can raise it)";
+  return "Elevated resting rate (> 100 bpm at true rest — recheck at rest; caffeine, fever, stress, thyroid, anaemia, or meds can raise it. If it stays high or you feel unwell, talk to a clinician)";
 };

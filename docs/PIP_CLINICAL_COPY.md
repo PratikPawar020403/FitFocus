@@ -1,7 +1,7 @@
 # FitFocus Clinical Copy Review Packet
 
 > ## One-Page Summary for the Clinician
-> - **Scope:** User-visible guidance strings across Pip notes, metric explainers (20 metrics), chart captions, What-If Playground, Paste Numbers dialog, Export text/PNG, Celebration banner, Simple/Detail toggle, and Safety copy (`13` documented sections below).
+> - **Scope:** User-visible guidance strings across Pip notes, metric explainers (20 metrics), chart captions, What-If Playground, Paste Numbers dialog, Export text/PNG, Celebration banner, Simple/Detail toggle, Safety copy, and Health Summary & Actionable Tips (`14` documented sections below).
 > - **Flagged items updated per review:**
 >   1. **Resting heart rate (`rhr`):** Usual range updated to **`60–100 bpm`**. `81–100` reads *"Upper end of usual (60–100 bpm)"*. `< 60` reads *"Under 60 bpm (common in fit people; check in if dizzy or faint)"*.
 >   2. **Protein (`protein`):** Restored kidney caveat: *"If you have kidney disease, check protein targets with your clinician first."* Imperial `~0.36 g/lb` retained.
@@ -248,6 +248,24 @@ All prior open questions (RHR `60–100 bpm` and protein kidney caveat) are reso
 | Heart failure, kidney disease, or oedema | `Fluid retention shifts weight and circumference; always follow your clinician's fluid and weight targets.` |
 | Low-weight support note | `There's no need to push these numbers lower. Every body has a different baseline, and if food, weight, or exercise feels heavy right now, talking to a clinician or someone you trust can help.` |
 | BP crisis (`≥ 180 / ≥ 120` OR rule, with symptoms) | `A top number of 180 or higher, or a bottom number of 120 or higher, is very high. With chest pain, shortness of breath, back pain, numbness, weakness, vision changes, or trouble speaking, call your local emergency number right away.` |
-| BP crisis (`≥ 180 / ≥ 120` OR rule, no symptoms) | `A top number of 180 or higher, or a bottom number of 120 or higher, is very high. Rest quietly for 5 minutes and recheck. If still this high without symptoms, call a clinician promptly.` |
+| BP crisis (`≥ 180 / ≥ 120` OR rule, no symptoms) | `A top number of 180 or higher, or a bottom number of 120 or higher, is very high. Rest quietly for 5 minutes and recheck using a properly fitted cuff with your arm supported and relaxed while seated. If still this high without symptoms, call a clinician promptly.` |
 | BP lower than usual (`< 90 / < 60`) | `Your reading is lower than usual. Some people sit here naturally, but if you feel faint, dizzy, or lightheaded, talk to a clinician.` |
 | Human disclaimer | `FitFocus shares general wellness estimates for curiosity — not medical advice or a diagnosis. Check in with a clinician for personal health decisions.` |
+
+---
+
+## 14. Health Summary & Actionable Tips (`SummaryContent.tsx` & `useTips.ts`)
+
+- **Confirmed absent:** Zero `"composite risk"` wording remains anywhere. Weight/movement tip (`weight-management`) is suppressed whenever `isLowWeightOrLowFat` is `true`. BP Stage 2 (`≥ 140/90`) maps directly to `status: "risk"` (`"Worth a chat with a clinician"`). BP Stage 1 (`130–139 / 80–89`) maps to `"warning"` (`"Worth a peek"`) with *"Repeat readings on different days help confirm this."*
+- **Health Summary (`SummaryContent.tsx`):**
+  - Low-weight / low-fat guard: uses `SAFETY_COPY.lowWeightSupportTitle` & `SAFETY_COPY.lowWeightSupportBody`.
+  - Older adult (`70+`) BMI `< ~22`: `For adults over 70, a BMI of {val} kg/m² (below ~22) may deserve a closer look. Check in with your clinician.`
+  - BMI usual: `Your BMI of {val} kg/m² sits right in the usual adult range. Pair it with Waist-to-Height Ratio for fuller context.`
+  - BMI below usual: `Your BMI of {val} kg/m² sits below the usual adult range. If this isn't your normal baseline, checking in with a clinician can help.`
+  - WHtR / WHR / BRI / Body Fat: generated dynamically from shared status helpers (`getWHtRDescription`, `getWHRDescription`, `getBRIDescription`, `getBodyFatAgeBand`).
+- **Actionable Tips (`useTips.ts`):**
+  - `weight-management` (hidden when `isLowWeightOrLowFat`): `Gentle movement & nourishment` — `Small, sustainable habits — like adding a daily walk and balanced meals — support steady energy without harsh restriction.`
+  - `hydration`: `Daily hydration` — `Your weight-based guide is about {L} L a day — not a strict target. Plain thirst helps guide you, and if you've been told to limit fluids, follow your clinician's advice.`
+  - `general-wellness`: `Steady movement` — `Regular physical activity of 150+ minutes per week supports overall health and well-being.`
+- **Resting HR `> 100` (`fitness.ts`):** `Elevated resting rate (> 100 bpm at true rest — recheck at rest; caffeine, fever, stress, thyroid, anaemia, or meds can raise it. If it stays high or you feel unwell, talk to a clinician)`
+- **Playground minimums (`whatIfPlayground.ts`):** Weight slider bounded to `±10%` of recorded weight with a hard floor of `40 kg` (`min 45 cm` for waist), and hidden entirely for under-18 or low-weight/low-fat users.
