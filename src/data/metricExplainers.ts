@@ -86,8 +86,8 @@ export function getMetricExplainer(
         formulaPlain: "Weight in kilograms divided by height in metres squared.",
         usualRange:
           bg === "asian-middle-eastern-black"
-            ? `${bmiCutoffs.underweight}–${bmiCutoffs.overweight} kg/m² (adjusted by background)`
-            : `${bmiCutoffs.underweight}–${bmiCutoffs.overweight} kg/m² (standard adult range; varies by background)`,
+            ? `${bmiCutoffs.underweight}–${(bmiCutoffs.overweight - 0.1).toFixed(1)} kg/m² (adjusted by background)`
+            : `${bmiCutoffs.underweight}–${(bmiCutoffs.overweight - 0.1).toFixed(1)} kg/m² (standard adult range; varies by background)`,
         whatMovesIt: "Changes in body weight, fluid balance, or muscle mass.",
         howToMeasure:
           "Weigh yourself at a similar time of day in light clothing and measure height without shoes.",
@@ -109,7 +109,7 @@ export function getMetricExplainer(
         howToMeasure:
           "Keep the measuring tape snug against skin without compressing it, and measure at the same spot each time.",
         pipLine:
-          "Tape estimates carry about a ±4% wiggle room compared with lab scans.",
+          "Tape estimates often carry about ±4% wiggle room compared with lab scans — and the margin can be larger for very lean or higher-BMI people.",
         calculatorTo: "/calculators/body-fat",
       };
 
@@ -155,7 +155,7 @@ export function getMetricExplainer(
         id,
         formulaPlain:
           "WHO waist circumference divided by your height in the same unit.",
-        usualRange: `${CLINICAL_THRESHOLDS.waistRatios.whtr.optimalStart}–${CLINICAL_THRESHOLDS.waistRatios.whtr.optimalEnd} (below the 0.5 boundary)`,
+        usualRange: `Under ${CLINICAL_THRESHOLDS.waistRatios.whtr.optimalEnd} (below 0.4 may be worth checking if expected)`,
         whatMovesIt:
           "Changes in central waist measurement over time.",
         howToMeasure:
@@ -203,13 +203,13 @@ export function getMetricExplainer(
         formulaPlain:
           "Heartbeats per minute counted while you are completely at rest.",
         usualRange:
-          "60–80 bpm (usual resting range in app config)",
+          "60–100 bpm (usual resting range for most adults)",
         whatMovesIt:
-          "Sleep quality, hydration, caffeine, stress, temperature, and aerobic fitness.",
+          "Sleep quality, hydration, caffeine, stress, temperature, aerobic fitness, and medications such as beta-blockers.",
         howToMeasure:
           "Sit quietly for 5 minutes in the morning before caffeine, then count your pulse for 60 seconds.",
         pipLine:
-          "Morning readings taken under calm conditions are the easiest to compare day to day.",
+          "Most adults sit between 60 and 100 bpm at rest. Fit people are often lower. Morning readings under calm conditions compare best.",
         calculatorTo: "/calculators/heart-rate",
       };
 
@@ -339,7 +339,7 @@ export function getMetricExplainer(
         howToMeasure:
           "Choose the activity goal that matches your routine and use your current body weight.",
         pipLine:
-          "A flexible daily range rather than a number you need to hit to the gram.",
+          "A flexible daily range rather than a number you need to hit to the gram. If you have kidney disease, check protein targets with your clinician first.",
         calculatorTo: "/calculators/protein-lean-mass",
       };
 
@@ -357,7 +357,7 @@ export function getMetricExplainer(
         howToMeasure:
           "Use your current body weight; remember that thirst and climate vary.",
         pipLine:
-          "A friendly hydration guide — plain thirst and daily routine are helpful cues too.",
+          "A friendly hydration guide — plain thirst and daily routine are helpful cues too. If you've been told to limit fluids (for example with heart, kidney or liver conditions), follow your clinician's advice.",
         calculatorTo: "/calculators/water-intake",
       };
 
@@ -375,7 +375,7 @@ export function getMetricExplainer(
         howToMeasure:
           "Use a phone or wrist tracker carried consistently throughout the day.",
         pipLine:
-          "Every extra 1,000 steps adds up — no need for all-or-nothing targets.",
+          "Every extra 1,000 steps adds up — no need for all-or-nothing targets. Steps aren't the only way to count movement.",
         calculatorTo: "/calculators/daily-steps",
       };
 
@@ -390,7 +390,7 @@ export function getMetricExplainer(
         howToMeasure:
           "Note the time you turn out lights to try sleeping and when you actually wake for the day.",
         pipLine:
-          "Pairs best with total sleep hours (many adults do well with about 7–9 hours).",
+          "Pairs best with total sleep hours (about 7–9 hours for adults 18–64; about 7–8 hours for many adults 65+).",
         calculatorTo: "/calculators/sleep-efficiency",
       };
 

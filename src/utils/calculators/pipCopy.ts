@@ -28,7 +28,7 @@ export const PIP_HERO_LINES = {
   under18OrUnconfirmed:
     "These adult ranges aren't tuned for under-18s yet — take them lightly and check with a clinician if needed.",
   lowWeight:
-    "There's no need to push these numbers lower. If this is unexpected, a gentle chat with a clinician can help.",
+    "There's no need to push these numbers lower. Talking to a clinician or someone you trust can help.",
   mixedWithClinicianChat:
     "Some numbers sit in the usual range, while one or two are worth a chat with a clinician. Estimates are just a starting point.",
   allClinicianChat:
@@ -37,6 +37,8 @@ export const PIP_HERO_LINES = {
     "Your weight sits in the usual range for your height, while your waist is worth a peek. Checking both gives a fuller picture.",
   bmiPeekWaistUsual:
     "Your waist sits in the usual range even though BMI is a little higher. Muscle or frame size can nudge BMI up.",
+  bmiLowWaistUsual:
+    "Your BMI is below the usual range, which isn't something to chase lower. If this is unexpected, a clinician can help.",
   steadyAndPeek:
     "Most of your numbers look steady, with one or two worth getting curious about. Everyday habits matter most.",
   allUsual:
@@ -151,7 +153,13 @@ export function getHeroPipLine(
       return { lead: "Hi, I'm Pip.", body: PIP_HERO_LINES.bmiUsualWaistPeek };
     }
     if (bmiStatus !== "optimal" && whtrStatus === "optimal") {
-      return { lead: "Hi, I'm Pip.", body: PIP_HERO_LINES.bmiPeekWaistUsual };
+      return {
+        lead: "Hi, I'm Pip.",
+        body:
+          metrics.bmi < 18.5
+            ? PIP_HERO_LINES.bmiLowWaistUsual
+            : PIP_HERO_LINES.bmiPeekWaistUsual,
+      };
     }
   }
 

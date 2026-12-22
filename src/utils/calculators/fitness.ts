@@ -84,9 +84,8 @@ export const getRHRStatus = (rhr: number): HealthStatus => {
     return "neutral";
   }
 
-  if (rhr < 60) return "optimal"; // Common in fit people; mention dizziness/meds note in copy
-  if (rhr <= 80) return "optimal"; // Typical resting rate
-  if (rhr <= 100) return "warning"; // Upper normal resting rate
+  if (rhr < 60) return "optimal"; // Common in fit people; check in if dizzy/faint
+  if (rhr <= 100) return "optimal"; // Usual resting range (60–100 bpm); 81–100 noted as upper end
   return "risk"; // > 100 at true rest — worth rechecking / chatting with a clinician
 };
 
@@ -100,8 +99,8 @@ export const getRHRWithStatus = (rhr: number): CalculationResult<number> => {
 
 export const getRHRDescription = (rhr: number): string => {
   if (rhr < 60)
-    return "Under 60 bpm (common in fit people — if you feel dizzy, faint, or short of breath, talk to a clinician)";
-  if (rhr <= 80) return "Typical resting rate (60–80 bpm)";
-  if (rhr <= 100) return "Toward the higher end of the usual 60–100 range";
+    return "Under 60 bpm (common in fit people; check in if dizzy or faint)";
+  if (rhr <= 80) return "In the usual resting range (60–100 bpm)";
+  if (rhr <= 100) return "Upper end of usual (60–100 bpm)";
   return "Elevated resting rate (> 100 bpm at true rest — recheck after resting; caffeine, fever, stress, thyroid, anaemia, or meds can raise it)";
 };
