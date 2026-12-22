@@ -2,14 +2,16 @@
 
 > ## One-Page Summary for the Clinician
 > - **Scope:** User-visible guidance strings across Pip notes, metric explainers (20 metrics), chart captions, What-If Playground, Paste Numbers dialog, Export text/PNG, Celebration banner, and Simple/Detail toggle (`12` documented sections below; `~95` curated lines including safety copy).
-> - **Flagged items requiring clinician sign-off:**
->   1. **Resting heart rate (`rhr`):** Config uses `60–80 bpm`; AHA general adult range is `60–100 bpm`. Which should FitFocus display?
->   2. **Protein (`protein`):** Previously showed *"Higher protein ranges are for healthy kidneys."* Removed pending clinician wording guidance; Imperial explainer currently states `~0.36 g/lb` (`0.8 g/kg` baseline).
->   3. **Body fat (`±4%` tape estimate margin):** Confirm qualitative wording for Navy/RFM uncertainty band.
->   4. **Sleep (`≥ 85%` efficiency & `"about 7–9 hours"`):** Confirm calm framing for adults.
->   5. **Daily steps (`≥ 6,000` for `60+` / `≥ 8,000` for `< 60`):** Paluch et al. (2022) two-bracket rule.
->   6. **Water intake:** Framed as a personal weight-based estimate with no universal healthy cutoff.
->   7. **Under-18 & low-weight guards:** Import completely blocks `age < 18` with `SAFETY_COPY`; low-weight/low-fat guard uses `"There's no need to push these numbers lower."`
+> - **Flagged items updated per review:**
+>   1. **Resting heart rate (`rhr`):** Usual range updated to **`60–100 bpm`**. `81–100` reads *"Upper end of usual (60–100 bpm)"*. `< 60` reads *"Under 60 bpm (common in fit people; check in if dizzy or faint)"*.
+>   2. **Protein (`protein`):** Restored kidney caveat: *"If you have kidney disease, check protein targets with your clinician first."* Imperial `~0.36 g/lb` retained.
+>   3. **Body fat (`±4%` tape estimate margin):** Softened to *"often"* and added *"the margin can be larger for very lean or higher-BMI people"*.
+>   4. **Sleep:** Kept `≥ 85%` efficiency and added `65+` note (*"about 7–9 hours for adults 18–64; about 7–8 hours for many adults 65+"*).
+>   5. **Daily steps:** Kept Paluch et al. (2022) two-bracket rule and added *"Steps aren't the only way to count movement."*
+>   6. **Water intake:** Added fluid-limit caveat: *"If you've been told to limit fluids (for example with heart, kidney or liver conditions), follow your clinician's advice."*
+>   7. **Low-weight & BMI/WHtR hero copy:** Low-weight line updated to remove *"If this is unexpected"* implication; added dedicated `bmiLowWaistUsual` condition so underweight BMI never sees *"even though BMI is a little higher"*.
+>   8. **Boundaries:** BMI explainer shows `18.5–24.9` (standard) / `18.5–22.9` (adjusted); WHtR explainer notes *"Under 0.5 (below 0.4 may be worth checking if expected)"*.
+>   9. **Confirmed existing safety copy (in `clinicalExplorers.ts` & `safetyGuards.ts`):** BP crisis rule (`≥ 180/120` with emergency symptoms → call local emergency number); `< 90/60` neutral note asks about faint/dizzy/lightheaded; two-tier symptom banner, beta-blocker/calcium-channel-blocker caveat, and pregnancy note all exist in `SAFETY_COPY`.
 > - **Status thresholds used (single source of truth in `src/utils/calculators/clinicalConfig.ts`):**
 >   - `BMI`: `18.5–25` standard; `18.5–23` adjusted (`asian-middle-eastern-black`).
 >   - `WHtR`: `< 0.5` usual, `0.5–0.59` worth a peek, `≥ 0.6` clinician chat.

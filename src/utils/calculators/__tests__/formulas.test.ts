@@ -183,7 +183,7 @@ describe("FitFocus Formula Verification", () => {
   it("RHR bands (no Tachycardia), Karvonen HRR, and IPF GL points", () => {
     expect(getRHRStatus(55)).toBe("optimal");
     expect(getRHRStatus(72)).toBe("optimal");
-    expect(getRHRStatus(90)).toBe("warning");
+    expect(getRHRStatus(90)).toBe("optimal");
     expect(getRHRStatus(105)).toBe("risk");
     expect(getRHRDescription(105).toLowerCase()).not.toContain("tachycardia");
 
@@ -525,7 +525,7 @@ describe("FitFocus Formula Verification", () => {
       })?.body
     ).toBe(PIP_CARDIO_LINES.clinicianChat);
     expect(getCardioPipLine({ restingHeartRate: 88 })?.body).toBe(
-      PIP_CARDIO_LINES.worthAPeek
+      PIP_CARDIO_LINES.inUsualRange
     );
     expect(getCardioPipLine({ restingHeartRate: 70 })?.body).toBe(
       PIP_CARDIO_LINES.inUsualRange
@@ -730,7 +730,7 @@ describe("FitFocus Formula Verification", () => {
     expect(
       getMetricExplainer("bmi", { ethnicityBackground: "asian-middle-eastern-black" })
         .usualRange
-    ).toContain("18.5–23");
+    ).toContain("18.5–22.9");
     expect(getMetricExplainer("steps", { age: 65 }).usualRange).toContain("6,000");
   });
 
@@ -1120,5 +1120,18 @@ describe("FitFocus Formula Verification", () => {
     expect(storage.wasLastFilledByPaste()).toBe(false);
     expect(storage.getMetrics()).toEqual({});
     expect(storage.getProfile()).toEqual({});
+
+    // Clinician copy review edge cases: RHR 60-100, <60 fit-people note, underweight BMI hero copy
+    expect(getRHRStatus(55)).toBe("optimal");
+    expect(getRHRDescription(55)).toContain("common in fit people");
+    expect(getRHRStatus(80)).toBe("optimal");
+    expect(getRHRStatus(95)).toBe("optimal");
+    expect(getRHRDescription(95)).toContain("Upper end of usual");
+    expect(getRHRStatus(101)).toBe("risk");
+
+    const lowBmiPip = getHeroPipLine({ bmi: 17.5, whtr: 0.44 }, {});
+    expect(lowBmiPip?.body).toBe(PIP_HERO_LINES.lowWeight);
+    expect(lowBmiPip?.body).not.toContain("a little higher");
+    expect(PIP_HERO_LINES.bmiLowWaistUsual).toContain("below the usual range");
   });
 });
