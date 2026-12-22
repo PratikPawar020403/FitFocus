@@ -3,6 +3,7 @@ import CalculatorLayout from "@/components/ui-custom/CalculatorLayout";
 import MetricField from "@/components/ui-custom/MetricField";
 import { Button } from "@/components/ui/button";
 import { HeartPulse, ShieldAlert } from "lucide-react";
+import { INPUT_LIMITS } from "@/utils/calculators/inputLimits";
 import {
   BloodPressureEvaluation,
   evaluateBloodPressure,
@@ -97,8 +98,8 @@ const BloodPressureCalculator = () => {
                 setSystolic(v);
                 if (errors.systolic) setErrors((p) => ({ ...p, systolic: undefined }));
               }}
-              min={70}
-              max={250}
+              min={INPUT_LIMITS.bloodPressure.systolic.min}
+              max={INPUT_LIMITS.bloodPressure.systolic.max}
               unit="mmHg"
               categoryId="cardiovascular"
               error={errors.systolic}
@@ -112,8 +113,8 @@ const BloodPressureCalculator = () => {
                 setDiastolic(v);
                 if (errors.diastolic) setErrors((p) => ({ ...p, diastolic: undefined }));
               }}
-              min={40}
-              max={150}
+              min={INPUT_LIMITS.bloodPressure.diastolic.min}
+              max={INPUT_LIMITS.bloodPressure.diastolic.max}
               unit="mmHg"
               categoryId="cardiovascular"
               error={errors.diastolic}

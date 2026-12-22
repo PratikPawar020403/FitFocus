@@ -2,25 +2,25 @@ import type { UserMetrics, UserProfile } from "@/utils/storage";
 
 export const SAFETY_COPY = {
   symptomBannerUrgent:
-    "Chest pain or fainting? Call your local emergency number.",
+    "Chest pain, severe breathlessness, or fainting? Call your local emergency number.",
   symptomBannerNonUrgent:
     "New breathlessness, palpitations, or unexplained weight loss? Skip the calculator and talk to a clinician.",
   ageGateTitle: "Made for adults 18+",
   ageGateBody:
-    "These adult formulas don't apply under age 18 — growing bodies follow different growth curves and ranges. If you're checking for someone under 18, a pediatrician or family clinician is the best guide.",
+    "These adult formulas don't apply under age 18 — growing bodies follow different growth curves and ranges. If you're checking for someone under 18, a paediatrician or family clinician is the best guide.",
   specialSituationsTitle: "When standard formulas need extra context",
   specialSituationsItems: [
     {
       label: "Pregnancy or breastfeeding",
-      detail: "Body composition, BMI, waist, and calorie formulas are not calibrated for pregnancy or postpartum changes.",
+      detail: "Body composition, BMI, waist, calorie, heart rate target, and fluid formulas are not calibrated for pregnancy or postpartum changes.",
     },
     {
       label: "Beta-blockers or rate-limiting calcium channel blockers",
       detail: "Heart rate zones and resting HR numbers can be blunted — perceived exertion (how hard it feels) is a better guide.",
     },
     {
-      label: "Older adults (65–70+)",
-      detail: "A BMI below ~22 may deserve attention rather than a gold star, and muscle-preserving protein/strength matter more.",
+      label: "Older adults (70+)",
+      detail: "A BMI below ~22 may deserve a closer look, and muscle-preserving protein/strength matter more.",
     },
     {
       label: "Athletes & heavy strength training",

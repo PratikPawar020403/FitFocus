@@ -204,7 +204,7 @@ const NeoNatureMiddleSections: React.FC = () => {
               to="/calculators"
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#5C7834] bg-[#FBF7EA] px-6 py-2.5 text-sm font-semibold text-[#3C521E] shadow-sm hover:bg-[#E7EED7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5C7834] focus-visible:ring-offset-2 focus-visible:ring-offset-[#efe7cc] transition-colors"
             >
-              <span>View all 10 calculators</span>
+              <span>View all {CALCULATORS.length} calculators</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>

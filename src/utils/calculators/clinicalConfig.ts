@@ -80,11 +80,17 @@ export const CLINICAL_THRESHOLDS = {
       severeObese: 40,
     },
     olderAdultAttentionBelow: 22,
+    olderAdultMinAge: 70,
+    displayRange: { min: 14, max: 36 },
   },
   bodyFat: {
     source: "U.S. Navy (Hodgdon & Beckett, 1984), RFM (Woolcott & Bergman, 2018), and Gallagher et al. (2000) age-banded body fat ranges (Am J Clin Nutr 72:694–701)",
     uncertaintyMarginPct: 4,
     methodDisagreementPct: 5,
+    displayRanges: {
+      male: { min: 4, max: 35 },
+      female: { min: 12, max: 46 },
+    },
     ageBands: {
       male: [
         { maxAge: 39, low: 8, optimalMax: 20, upperPeekMax: 25 },
@@ -108,6 +114,18 @@ export const CLINICAL_THRESHOLDS = {
       europid: { male: 94, female: 80 },
       southAsian: { male: 90, female: 80 },
     },
+    whr: {
+      male: { min: 0.7, max: 1.1, optimalStart: 0.75, optimalEnd: 0.9 },
+      female: { min: 0.65, max: 1.0, optimalStart: 0.7, optimalEnd: 0.85 },
+    },
+    whtr: {
+      min: 0.35,
+      max: 0.7,
+      low: 0.4,
+      optimalStart: 0.4,
+      optimalEnd: 0.5,
+      increasedRiskEnd: 0.6,
+    },
   },
   heartRate: {
     mhrSource: "Tanaka et al. (2001): 208 − 0.7 × age (±10–12 bpm individual variation)",
@@ -130,6 +148,10 @@ export const CLINICAL_THRESHOLDS = {
     seniorAge: 60,
     seniorTarget: 6000,
     adultTarget: 8000,
+    displayRanges: {
+      senior: { min: 2000, max: 10000 },
+      adult: { min: 2000, max: 12000 },
+    },
   },
   sleep: {
     source: "National Sleep Foundation / AASM",

@@ -57,6 +57,7 @@ export interface UserMetrics {
 export interface UserProfile {
   age?: number;
   isUnder18?: boolean;
+  adultConfirmed?: boolean;
   ethnicityBackground?: EthnicityBackground;
   gender?: 'male' | 'female' | 'other';
   weight?: number; // in kg
@@ -72,6 +73,8 @@ export interface UserProfile {
   restingHR?: number; // Resting Heart Rate
   heartRateMethod?: 'mhr' | 'karvonen';
   activityLevel?: 'sedentary' | 'light' | 'moderate' | 'active' | 'very-active';
+  timeInBedMinutes?: number;
+  totalSleepMinutes?: number;
 }
 
 // Legacy storage keys to remove once on startup so stale disk data is never read
@@ -99,6 +102,7 @@ purgeLegacyStorageOnce();
 // In-memory-only store: survives client-side route navigation, resets on refresh / new tab / close
 let memoryMetrics: UserMetrics = {};
 let memoryProfile: UserProfile = {};
+let lastFilledByPaste = false;
 
 export const storage = {
   getMetrics(): UserMetrics {
@@ -111,6 +115,7 @@ export const storage = {
       ...metrics,
       lastUpdated: Date.now(),
     };
+    lastFilledByPaste = false;
   },
 
   saveMetric<K extends keyof UserMetrics>(key: K, value: UserMetrics[K]): void {
@@ -119,6 +124,20 @@ export const storage = {
       [key]: value,
       lastUpdated: Date.now(),
     };
+    lastFilledByPaste = false;
+  },
+
+  setMetricsFromPaste(metrics: UserMetrics, profile: UserProfile): void {
+    memoryMetrics = {
+      ...metrics,
+      lastUpdated: Date.now(),
+    };
+    memoryProfile = { ...profile };
+    lastFilledByPaste = true;
+  },
+
+  wasLastFilledByPaste(): boolean {
+    return lastFilledByPaste;
   },
 
   getProfile(): UserProfile {
@@ -135,5 +154,6 @@ export const storage = {
   clearAll(): void {
     memoryMetrics = {};
     memoryProfile = {};
+    lastFilledByPaste = false;
   },
 };

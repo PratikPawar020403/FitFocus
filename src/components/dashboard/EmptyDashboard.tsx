@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Flame, HeartPulse, Moon, Scale } from "lucide-react";
 import { DashboardPebbles } from "./DashboardHeader";
+import { CALCULATORS } from "@/data/calculators";
 import { UserMetrics } from "@/utils/storage";
 import { cn } from "@/lib/utils";
 
@@ -60,7 +61,10 @@ const grainStyle: React.CSSProperties = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23g)' opacity='0.035'/%3E%3C/svg%3E")`,
 };
 
-const EmptyDashboard: React.FC<{ metrics?: UserMetrics }> = ({ metrics = {} }) => {
+const EmptyDashboard: React.FC<{
+  metrics?: UserMetrics;
+  onOpenPasteDialog?: () => void;
+}> = ({ metrics = {}, onOpenPasteDialog }) => {
   return (
     <div className="space-y-8 sm:space-y-10">
       {/* 1. Intro Block + 2. Ghost Preview */}
@@ -102,10 +106,21 @@ const EmptyDashboard: React.FC<{ metrics?: UserMetrics }> = ({ metrics = {} }) =
                 to="/calculators"
                 className="inline-flex min-h-[44px] items-center justify-center sm:justify-start gap-1.5 text-sm font-semibold text-[#355691] hover:text-[#264173] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4967AC] rounded-md px-1"
               >
-                <span>Browse all 10 calculators</span>
+                <span>Browse all {CALCULATORS.length} calculators</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
+            {onOpenPasteDialog && (
+              <div>
+                <button
+                  type="button"
+                  onClick={onOpenPasteDialog}
+                  className="text-xs font-semibold text-[#4F554D] hover:text-[#25472F] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623] rounded px-1 py-0.5"
+                >
+                  Have numbers from last time? Paste them
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Right: Soft Ghost Preview (clearly decorative, non-interactive) */}

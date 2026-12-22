@@ -121,6 +121,11 @@ const SleepEfficiencyCalculator = () => {
         `${values.hoursInBed}|${values.minutesInBed}|${values.hoursSleeping}|${values.minutesSleeping}`
       );
       storage.saveMetric("sleepEfficiency", result.value);
+      storage.saveMetric("totalSleepHours", Math.round((totalSleepTimeMinutes / 60) * 10) / 10);
+      storage.saveProfile({
+        timeInBedMinutes: totalTimeInBedMinutes,
+        totalSleepMinutes: totalSleepTimeMinutes,
+      });
       setIsSaved(true);
 
       scrollAndFocusResults(resultsContainerRef, resultHeadingRef);

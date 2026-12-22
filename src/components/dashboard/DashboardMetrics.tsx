@@ -1,10 +1,15 @@
-import React from "react";
+import React, { useEffect, useId, useState } from "react";
 import { UserMetrics } from "@/utils/storage";
 import BodyCompositionMetrics from "./metrics/BodyCompositionMetrics";
 import CardiovascularMetrics from "./metrics/CardiovascularMetrics";
 import MetabolicMetrics from "./metrics/MetabolicMetrics";
 import LifestyleMetrics from "./metrics/LifestyleMetrics";
 import { MetricCategory } from "../ui-custom/MetricCard";
+import {
+  DashboardMetricId,
+  getMetricExplainer,
+  MetricExplainerContext,
+} from "@/data/metricExplainers";
 import {
   Activity,
   ArrowRight,
@@ -14,8 +19,16 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import PipNote from "./PipNote";
+import {
+  getCardioPipLine,
+  getLifestylePipLine,
+  getMetabolicPipLine,
+} from "@/utils/calculators/pipCopy";
 
 import type { EthnicityBackground } from "@/utils/calculators/clinicalConfig";
+import type { UnitSystem } from "@/utils/calculators/units";
+import type { CopyDepth } from "@/utils/calculators/copyDepth";
 
 interface DashboardMetricsProps {
   metrics: UserMetrics;
@@ -24,6 +37,14 @@ interface DashboardMetricsProps {
     age?: number;
     ethnicityBackground?: EthnicityBackground;
   };
+  changedKeys?: Set<keyof UserMetrics>;
+  pinnedIds?: DashboardMetricId[];
+  onTogglePin?: (metricId: DashboardMetricId) => void;
+  allowedMetricIds?: Set<DashboardMetricId>;
+  isFiltered?: boolean;
+  onClearFilter?: () => void;
+  unitSystem?: UnitSystem;
+  copyDepth?: CopyDepth;
   onMetricClick: (calculator: string) => void;
 }
 
@@ -155,6 +176,40 @@ const serifFont = {
   fontFamily: '"Playfair Display", Georgia, serif',
 };
 
+function useGridColumns(): number {
+  const getCols = () => {
+    if (typeof window === "undefined") return 4;
+    const w = window.innerWidth;
+    if (w >= 1280) return 4;
+    if (w >= 1024) return 3;
+    if (w >= 640) return 2;
+    return 1;
+  };
+  const [cols, setCols] = useState<number>(getCols);
+  useEffect(() => {
+    const onResize = () => setCols(getCols());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return cols;
+}
+
+function flattenCardElements(node: React.ReactNode): React.ReactElement[] {
+  const out: React.ReactElement[] = [];
+  React.Children.forEach(node, (child) => {
+    if (!React.isValidElement(child)) return;
+    if (child.type === React.Fragment) {
+      out.push(...flattenCardElements(child.props.children));
+    } else if (child.props && "metricId" in child.props) {
+      out.push(child);
+    } else if (child.type && typeof child.type === "function") {
+      const rendered = (child.type as (p: unknown) => React.ReactNode)(child.props);
+      out.push(...flattenCardElements(rendered));
+    }
+  });
+  return out;
+}
+
 const CategorySection = ({
   title,
   subtitle,
@@ -164,6 +219,11 @@ const CategorySection = ({
   emptyTo,
   hasContent,
   ghostCards = [],
+  explainerContext,
+  allowedMetricIds,
+  pinnedIds = [],
+  onTogglePin,
+  copyDepth = "simple",
   children,
 }: {
   title: string;
@@ -174,9 +234,99 @@ const CategorySection = ({
   emptyTo: string;
   hasContent: boolean;
   ghostCards?: GhostCalculator[];
+  explainerContext?: MetricExplainerContext;
+  allowedMetricIds?: Set<DashboardMetricId>;
+  pinnedIds?: DashboardMetricId[];
+  onTogglePin?: (metricId: DashboardMetricId) => void;
+  copyDepth?: CopyDepth;
   children: React.ReactNode;
 }) => {
   const theme = SECTION_THEMES[category];
+  const cols = useGridColumns();
+  const [expandedMetricId, setExpandedMetricId] = useState<DashboardMetricId | null>(null);
+  const panelId = useId();
+
+  const rawCardElements = hasContent ? flattenCardElements(children) : [];
+  const cardElements = allowedMetricIds
+    ? rawCardElements.filter((el) => allowedMetricIds.has(el.props.metricId))
+    : rawCardElements;
+  const totalGridItems = cardElements.length + ghostCards.length;
+  const expandedIdx = expandedMetricId
+    ? cardElements.findIndex((el) => el.props.metricId === expandedMetricId)
+    : -1;
+  const insertAfterIdx =
+    expandedIdx >= 0
+      ? Math.min(
+          totalGridItems - 1,
+          (Math.floor(expandedIdx / cols) + 1) * cols - 1
+        )
+      : -1;
+  const activeExplainer =
+    expandedIdx >= 0 && expandedMetricId
+      ? getMetricExplainer(
+          expandedMetricId,
+          cardElements[expandedIdx].props.explainerContext ?? explainerContext
+        )
+      : null;
+  const activeCardTitle =
+    expandedIdx >= 0 ? String(cardElements[expandedIdx].props.title ?? "") : "";
+
+  const handleToggleExpand = (id: DashboardMetricId) => {
+    setExpandedMetricId((prev) => (prev === id ? null : id));
+  };
+
+  const renderDetailsPanel = () =>
+    activeExplainer ? (
+      <div
+        id={panelId}
+        key={`panel-${activeExplainer.id}`}
+        className="col-span-full rounded-2xl border border-[#4A6623]/45 bg-[#FCF9F0] p-4 sm:p-5 shadow-[0_10px_28px_rgba(38,42,39,0.08)] text-left"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-[#E4DEC9]">
+          <div className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="inline-block h-2.5 w-2.5 rounded-full bg-[#4A6623]"
+            />
+            <span className="text-xs font-bold uppercase tracking-[0.08em] text-[#25472F]">
+              More about {activeCardTitle}
+            </span>
+          </div>
+          <Link
+            to={activeExplainer.calculatorTo}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#223564] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4967AC] rounded px-1"
+          >
+            <span>Open calculator</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm leading-relaxed text-[#353B34]">
+          <p>
+            <strong className="font-semibold text-[#262A27]">How it works:</strong>{" "}
+            {activeExplainer.formulaPlain}
+          </p>
+          <p>
+            <strong className="font-semibold text-[#262A27]">Usual range:</strong>{" "}
+            {activeExplainer.usualRange}
+          </p>
+          {copyDepth === "detail" && (
+            <p>
+              <strong className="font-semibold text-[#262A27]">What moves it:</strong>{" "}
+              {activeExplainer.whatMovesIt}
+            </p>
+          )}
+          <p>
+            <strong className="font-semibold text-[#262A27]">How to measure:</strong>{" "}
+            {activeExplainer.howToMeasure}
+          </p>
+        </div>
+        {copyDepth === "detail" && (
+          <p className="mt-3 pt-2.5 border-t border-[#ECE6D4] text-xs sm:text-sm font-medium text-[#2F4A2C]">
+            Pip: {activeExplainer.pipLine}
+          </p>
+        )}
+      </div>
+    ) : null;
 
   return (
     <section className="space-y-4 text-left">
@@ -221,40 +371,56 @@ const CategorySection = ({
       </div>
 
       {hasContent ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {children}
-          {ghostCards.map((ghost, idx) => (
-            <Link
-              key={ghost.to}
-              to={ghost.to}
-              className={cn(
-                "group flex flex-col justify-between rounded-2xl border border-dashed border-[#D3CCB8] bg-[#FAF5E4]/65 p-4 sm:p-5 transition-all duration-300 ease-out motion-reduce:transition-none no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]",
-                theme.ghostHover,
-                idx > 0 && "hidden sm:flex"
-              )}
-            >
-              <div className="space-y-1">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#565B50]">
-                  Next step
-                </span>
-                <p className="text-xs text-[#5E645A] leading-relaxed">
-                  {ghost.hint}
-                </p>
-              </div>
-              <span
-                className={cn(
-                  "mt-3 inline-flex items-center gap-1.5 text-sm font-semibold",
-                  theme.ghostAccent
-                )}
-              >
-                <span>Try {ghost.label}</span>
-                <ArrowRight
-                  className="h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
-                  aria-hidden="true"
-                />
-              </span>
-            </Link>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-stretch">
+          {cardElements.map((cardEl, idx) => (
+            <React.Fragment key={cardEl.props.metricId ?? idx}>
+              {React.cloneElement(cardEl, {
+                isExpanded: expandedMetricId === cardEl.props.metricId,
+                onToggleExpand: handleToggleExpand,
+                detailsPanelId: panelId,
+                isPinned: pinnedIds.includes(cardEl.props.metricId),
+                onTogglePin,
+              })}
+              {idx === insertAfterIdx && renderDetailsPanel()}
+            </React.Fragment>
           ))}
+          {ghostCards.map((ghost, gIdx) => {
+            const totalIdx = cardElements.length + gIdx;
+            return (
+              <React.Fragment key={ghost.to}>
+                <Link
+                  to={ghost.to}
+                  className={cn(
+                    "group flex flex-col justify-between rounded-2xl border border-dashed border-[#D3CCB8] bg-[#FAF5E4]/65 p-4 sm:p-5 transition-all duration-300 ease-out motion-reduce:transition-none no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]",
+                    theme.ghostHover,
+                    gIdx > 0 && "hidden sm:flex"
+                  )}
+                >
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#565B50]">
+                      Next step
+                    </span>
+                    <p className="text-xs text-[#5E645A] leading-relaxed">
+                      {ghost.hint}
+                    </p>
+                  </div>
+                  <span
+                    className={cn(
+                      "mt-3 inline-flex items-center gap-1.5 text-sm font-semibold",
+                      theme.ghostAccent
+                    )}
+                  >
+                    <span>Try {ghost.label}</span>
+                    <ArrowRight
+                      className="h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </Link>
+                {totalIdx === insertAfterIdx && renderDetailsPanel()}
+              </React.Fragment>
+            );
+          })}
         </div>
       ) : (
         <Link
@@ -280,6 +446,14 @@ const CategorySection = ({
 const DashboardMetrics = ({
   metrics,
   profile,
+  changedKeys,
+  pinnedIds = [],
+  onTogglePin,
+  allowedMetricIds,
+  isFiltered = false,
+  onClearFilter,
+  unitSystem = "metric",
+  copyDepth = "simple",
   onMetricClick,
 }: DashboardMetricsProps) => {
   const hasBody = Boolean(
@@ -391,70 +565,151 @@ const DashboardMetrics = ({
     });
   }
 
+  const cardioPip = getCardioPipLine(metrics);
+  const metabolicPip = getMetabolicPipLine(metrics, profile);
+  const lifestylePip = getLifestylePipLine(metrics, profile);
+
+  const matchesInGroup = (ids: DashboardMetricId[]) =>
+    !allowedMetricIds || ids.some((id) => allowedMetricIds.has(id));
+
+  const showBodySection = !isFiltered || (hasBody && matchesInGroup(["bmi", "body-fat", "rfm", "whr", "whtr", "absi", "bri"]));
+  const showCardioSection = !isFiltered || (hasCardio && matchesInGroup(["rhr", "mhr", "thr", "blood-pressure", "vo2max"]));
+  const showMetabolicSection = !isFiltered || (hasMetabolic && matchesInGroup(["bmr", "tdee", "lean-mass", "protein"]));
+  const showLifestyleSection = !isFiltered || (hasLifestyle && matchesInGroup(["water", "steps", "sleep", "ipf-gl"]));
+  const nothingMatched =
+    isFiltered &&
+    !showBodySection &&
+    !showCardioSection &&
+    !showMetabolicSection &&
+    !showLifestyleSection;
+
+  if (nothingMatched) {
+    return (
+      <div className="rounded-2xl border border-dashed border-[#D3CCB8] bg-[#FCF9F0] p-8 text-center space-y-3">
+        <p className="text-sm font-medium text-[#4F554D]">
+          No recorded metrics match this filter right now.
+        </p>
+        {onClearFilter && (
+          <button
+            type="button"
+            onClick={onClearFilter}
+            className="inline-flex min-h-[38px] items-center rounded-full bg-[#4E6B24] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#3F571C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6623]"
+          >
+            Clear filter
+          </button>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-9">
-      <CategorySection
-        title="Body Composition"
-        subtitle="Weight balance, body fat estimates, and shape distribution"
-        icon={Scale}
-        category="body-composition"
-        hasContent={hasBody}
-        ghostCards={bodyGhosts.slice(0, 2)}
-        emptyPrompt="No body composition metrics logged yet. Start with BMI or Body Fat."
-        emptyTo="/calculators/bmi"
-      >
-        <BodyCompositionMetrics
-          metrics={metrics}
-          profile={profile}
-          onMetricClick={onMetricClick}
-        />
-      </CategorySection>
+      {showBodySection && (
+        <CategorySection
+          title="Body Composition"
+          subtitle="Weight balance, body fat estimates, and shape distribution"
+          icon={Scale}
+          category="body-composition"
+          hasContent={hasBody}
+          ghostCards={isFiltered ? [] : bodyGhosts.slice(0, 2)}
+          allowedMetricIds={allowedMetricIds}
+          pinnedIds={pinnedIds}
+          onTogglePin={onTogglePin}
+          copyDepth={copyDepth}
+          emptyPrompt="No body composition metrics logged yet. Start with BMI or Body Fat."
+          emptyTo="/calculators/bmi"
+        >
+          <BodyCompositionMetrics
+            metrics={metrics}
+            profile={{ ...profile, unitSystem } as typeof profile}
+            changedKeys={changedKeys}
+            onMetricClick={onMetricClick}
+          />
+        </CategorySection>
+      )}
 
-      <CategorySection
-        title="Cardiovascular Health"
-        subtitle="Resting heart rate and target training zones"
-        icon={HeartPulse}
-        category="cardiovascular"
-        hasContent={hasCardio}
-        ghostCards={cardioGhosts.slice(0, 1)}
-        emptyPrompt="No heart rate metrics logged yet. Calculate your resting and training zones."
-        emptyTo="/calculators/heart-rate"
-      >
-        <CardiovascularMetrics
-          metrics={metrics}
-          onMetricClick={onMetricClick}
-        />
-      </CategorySection>
+      {showCardioSection && hasCardio && cardioPip && (
+        <PipNote body={cardioPip.body} tone="terracotta" />
+      )}
 
-      <CategorySection
-        title="Metabolism & Energy"
-        subtitle="Resting metabolic burn and total daily energy needs"
-        icon={Flame}
-        category="metabolism"
-        hasContent={hasMetabolic}
-        ghostCards={metabolicGhosts.slice(0, 2)}
-        emptyPrompt="No metabolic metrics logged yet. Estimate your BMR or TDEE."
-        emptyTo="/calculators/tdee"
-      >
-        <MetabolicMetrics metrics={metrics} onMetricClick={onMetricClick} />
-      </CategorySection>
+      {showCardioSection && (
+        <CategorySection
+          title="Cardiovascular Health"
+          subtitle="Resting heart rate and target training zones"
+          icon={HeartPulse}
+          category="cardiovascular"
+          hasContent={hasCardio}
+          ghostCards={isFiltered ? [] : cardioGhosts.slice(0, 1)}
+          allowedMetricIds={allowedMetricIds}
+          pinnedIds={pinnedIds}
+          onTogglePin={onTogglePin}
+          copyDepth={copyDepth}
+          emptyPrompt="No heart rate metrics logged yet. Calculate your resting and training zones."
+          emptyTo="/calculators/heart-rate"
+        >
+          <CardiovascularMetrics
+            metrics={metrics}
+            onMetricClick={onMetricClick}
+          />
+        </CategorySection>
+      )}
 
-      <CategorySection
-        title="Lifestyle & Strength"
-        subtitle="Hydration, daily movement, sleep recovery, and IPF GL (sport score)"
-        icon={Activity}
-        category="lifestyle"
-        hasContent={hasLifestyle}
-        ghostCards={lifestyleGhosts.slice(0, 2)}
-        emptyPrompt="No lifestyle metrics logged yet. Track hydration, steps, sleep, or IPF GL (sport score)."
-        emptyTo="/calculators/sleep-efficiency"
-      >
-        <LifestyleMetrics
-          metrics={metrics}
-          profile={profile}
-          onMetricClick={onMetricClick}
-        />
-      </CategorySection>
+      {showMetabolicSection && hasMetabolic && metabolicPip && (
+        <PipNote body={metabolicPip.body} tone="mustard" />
+      )}
+
+      {showMetabolicSection && (
+        <CategorySection
+          title="Metabolism & Energy"
+          subtitle="Resting metabolic burn and total daily energy needs"
+          icon={Flame}
+          category="metabolism"
+          hasContent={hasMetabolic}
+          ghostCards={isFiltered ? [] : metabolicGhosts.slice(0, 2)}
+          allowedMetricIds={allowedMetricIds}
+          pinnedIds={pinnedIds}
+          onTogglePin={onTogglePin}
+          copyDepth={copyDepth}
+          emptyPrompt="No metabolic metrics logged yet. Estimate your BMR or TDEE."
+          emptyTo="/calculators/tdee"
+        >
+          <MetabolicMetrics
+            metrics={metrics}
+            changedKeys={changedKeys}
+            unitSystem={unitSystem}
+            onMetricClick={onMetricClick}
+          />
+        </CategorySection>
+      )}
+
+      {showLifestyleSection && hasLifestyle && lifestylePip && (
+        <PipNote body={lifestylePip.body} tone="cobalt" />
+      )}
+
+      {showLifestyleSection && (
+        <CategorySection
+          title="Lifestyle & Strength"
+          subtitle="Hydration, daily movement, sleep recovery, and IPF GL (sport score)"
+          icon={Activity}
+          category="lifestyle"
+          hasContent={hasLifestyle}
+          ghostCards={isFiltered ? [] : lifestyleGhosts.slice(0, 2)}
+          allowedMetricIds={allowedMetricIds}
+          pinnedIds={pinnedIds}
+          onTogglePin={onTogglePin}
+          copyDepth={copyDepth}
+          emptyPrompt="No lifestyle metrics logged yet. Track hydration, steps, sleep, or IPF GL (sport score)."
+          emptyTo="/calculators/sleep-efficiency"
+        >
+          <LifestyleMetrics
+            metrics={metrics}
+            profile={profile}
+            changedKeys={changedKeys}
+            unitSystem={unitSystem}
+            onMetricClick={onMetricClick}
+          />
+        </CategorySection>
+      )}
     </div>
   );
 };

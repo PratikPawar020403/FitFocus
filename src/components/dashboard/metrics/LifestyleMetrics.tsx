@@ -4,34 +4,46 @@ import { Droplet, Moon, Dumbbell } from "lucide-react";
 import { Footprints } from "../../ui-custom/lucideIconImports";
 import { UserMetrics } from "@/utils/storage";
 import { getStepsStatus } from "@/utils/calculators";
+import { CLINICAL_THRESHOLDS } from "@/utils/calculators/clinicalConfig";
+import { formatWater, UnitSystem } from "@/utils/calculators/units";
 
 interface LifestyleMetricsProps {
   metrics: UserMetrics;
   profile: { age?: number };
+  changedKeys?: Set<keyof UserMetrics>;
+  unitSystem?: UnitSystem;
   onMetricClick: (calculator: string) => void;
 }
 
 const LifestyleMetrics: React.FC<LifestyleMetricsProps> = ({
   metrics,
   profile,
+  changedKeys,
+  unitSystem = "metric",
   onMetricClick,
 }) => {
   const sportScore = metrics.ipfGlScore ?? metrics.wilksScore;
 
   return (
     <>
-      {Boolean(metrics.waterIntake) && metrics.waterIntake !== undefined && (
-        <MetricCard
-          title="Water"
-          value={metrics.waterIntake}
-          icon={Droplet}
-          unit="L"
-          category="lifestyle"
-          description="Daily Water Intake"
-          onClick={() => onMetricClick("water-intake")}
-          tooltipText="Recommended daily hydration intake"
-        />
-      )}
+      {Boolean(metrics.waterIntake) && metrics.waterIntake !== undefined && (() => {
+        const waterDisplay = formatWater(metrics.waterIntake, unitSystem);
+        return (
+          <MetricCard
+            metricId="water"
+            explainerContext={{ unitSystem }}
+            isPlaying={changedKeys?.has("waterIntake")}
+            title="Water"
+            value={waterDisplay.valueText}
+            icon={Droplet}
+            unit={waterDisplay.unit}
+            category="lifestyle"
+            description="Daily Water Intake"
+            onClick={() => onMetricClick("water-intake")}
+            tooltipText="Recommended daily hydration intake"
+          />
+        );
+      })()}
 
       {Boolean(metrics.dailySteps && profile.age) &&
         metrics.dailySteps !== undefined &&
@@ -40,6 +52,9 @@ const LifestyleMetrics: React.FC<LifestyleMetricsProps> = ({
           const isOptimal = stepsStatus === "optimal";
           return (
             <MetricCard
+              metricId="steps"
+              explainerContext={{ age: profile.age }}
+              isPlaying={changedKeys?.has("dailySteps")}
               title="Steps"
               value={metrics.dailySteps}
               icon={Footprints}
@@ -47,19 +62,19 @@ const LifestyleMetrics: React.FC<LifestyleMetricsProps> = ({
               status={isOptimal ? "optimal" : "neutral"}
               statusLabel={isOptimal ? undefined : "Building"}
               range={
-                profile.age >= 60
+                profile.age >= CLINICAL_THRESHOLDS.steps.seniorAge
                   ? {
-                      min: 2000,
-                      max: 10000,
-                      optimalStart: 6000,
-                      optimalEnd: 10000,
+                      min: CLINICAL_THRESHOLDS.steps.displayRanges.senior.min,
+                      max: CLINICAL_THRESHOLDS.steps.displayRanges.senior.max,
+                      optimalStart: CLINICAL_THRESHOLDS.steps.seniorTarget,
+                      optimalEnd: CLINICAL_THRESHOLDS.steps.displayRanges.senior.max,
                       numericValue: metrics.dailySteps,
                     }
                   : {
-                      min: 2000,
-                      max: 12000,
-                      optimalStart: 8000,
-                      optimalEnd: 12000,
+                      min: CLINICAL_THRESHOLDS.steps.displayRanges.adult.min,
+                      max: CLINICAL_THRESHOLDS.steps.displayRanges.adult.max,
+                      optimalStart: CLINICAL_THRESHOLDS.steps.adultTarget,
+                      optimalEnd: CLINICAL_THRESHOLDS.steps.displayRanges.adult.max,
                       numericValue: metrics.dailySteps,
                     }
               }
@@ -74,6 +89,8 @@ const LifestyleMetrics: React.FC<LifestyleMetricsProps> = ({
       {Boolean(metrics.sleepEfficiency) &&
         metrics.sleepEfficiency !== undefined && (
           <MetricCard
+            metricId="sleep"
+            isPlaying={changedKeys?.has("sleepEfficiency")}
             title="Sleep"
             value={metrics.sleepEfficiency}
             icon={Moon}
@@ -87,6 +104,7 @@ const LifestyleMetrics: React.FC<LifestyleMetricsProps> = ({
 
       {Boolean(sportScore) && sportScore !== undefined && (
         <MetricCard
+          metricId="ipf-gl"
           title="IPF GL"
           value={sportScore}
           icon={Dumbbell}

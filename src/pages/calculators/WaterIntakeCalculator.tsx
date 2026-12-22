@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import CalculatorLayout from "@/components/ui-custom/CalculatorLayout";
 import { Button } from "@/components/ui/button";
 import { Droplet } from "lucide-react";
+import { INPUT_LIMITS } from "@/utils/calculators/inputLimits";
 import { storage } from "@/utils/storage";
 import { toast } from "sonner";
 import { useForm } from "react-hook-form";
@@ -149,11 +150,14 @@ const WaterIntakeCalculator = () => {
                           aria-label="Weight (kg)"
                           value={[
                             Number.isFinite(field.value)
-                              ? Math.max(20, Math.min(200, field.value))
+                              ? Math.max(
+                                  INPUT_LIMITS.waterIntake.weight.min,
+                                  Math.min(INPUT_LIMITS.waterIntake.weight.max, field.value)
+                                )
                               : 70,
                           ]}
-                          min={20}
-                          max={200}
+                          min={INPUT_LIMITS.waterIntake.weight.min}
+                          max={INPUT_LIMITS.waterIntake.weight.max}
                           step={0.5}
                           onValueChange={(value) => field.onChange(value[0])}
                           className="py-2"
