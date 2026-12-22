@@ -7,7 +7,7 @@ export const SAFETY_COPY = {
     "New breathlessness, palpitations, or unexplained weight loss? Skip the calculator and talk to a clinician.",
   ageGateTitle: "Made for adults 18+",
   ageGateBody:
-    "These adult formulas don't apply under age 18 — growing bodies follow different growth curves and ranges. If you're checking for someone under 18, a pediatrician or family clinician is the best guide.",
+    "These adult formulas don't apply under age 18 — growing bodies follow different growth curves and ranges. If you're checking for someone under 18, a paediatrician or family clinician is the best guide.",
   specialSituationsTitle: "When standard formulas need extra context",
   specialSituationsItems: [
     {

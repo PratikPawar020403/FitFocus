@@ -11,7 +11,7 @@
 >   6. **Water intake:** Added fluid-limit caveat: *"If you've been told to limit fluids (for example with heart, kidney or liver conditions), follow your clinician's advice."*
 >   7. **Low-weight & BMI/WHtR hero copy:** Low-weight line updated to remove *"If this is unexpected"* implication; added dedicated `bmiLowWaistUsual` condition so underweight BMI never sees *"even though BMI is a little higher"*.
 >   8. **Boundaries:** BMI explainer shows `18.5–24.9` (standard) / `18.5–22.9` (adjusted); WHtR explainer notes *"Under 0.5 (below 0.4 may be worth checking if expected)"*.
->   9. **Confirmed existing safety copy (in `clinicalExplorers.ts` & `safetyGuards.ts`):** BP crisis rule (`≥ 180/120` with emergency symptoms → call local emergency number); `< 90/60` neutral note asks about faint/dizzy/lightheaded; two-tier symptom banner, beta-blocker/calcium-channel-blocker caveat, and pregnancy note all exist in `SAFETY_COPY`.
+>   9. **Confirmed existing safety copy (in `clinicalExplorers.ts` & `safetyGuards.ts`):** BP crisis rule (`≥ 180` top **or** `≥ 120` bottom): with emergency symptoms → call local emergency number right away; without symptoms → rest 5 minutes, recheck seated with a properly fitted cuff, and call a clinician promptly if still this high. `< 90/60` neutral note asks about faint/dizzy/lightheaded; two-tier symptom banner, beta-blocker/calcium-channel-blocker caveat, and pregnancy note all exist in `SAFETY_COPY`.
 > - **Status thresholds used (single source of truth in `src/utils/calculators/clinicalConfig.ts`):**
 >   - `BMI`: `18.5–24.9` standard (`< 25`); `18.5–22.9` adjusted (`< 23`, `asian-middle-eastern-black`).
 >   - `WHtR`: `< 0.5` usual (with `< 0.4` noted as worth checking if expected), `0.5–0.59` worth a peek, `≥ 0.6` clinician chat.
@@ -36,7 +36,7 @@ All lines are selected dynamically in `src/utils/calculators/pipCopy.ts` from ex
 
 | Condition | Line |
 |---|---|
-| Under 18 (`isUnder18` or `age < 18`) | These adult formulas don't apply under 18. A pediatrician or family clinician is the best guide. |
+| Under 18 (`isUnder18` or `age < 18`) | These adult formulas don't apply under 18. A paediatrician or family clinician is the best guide. |
 | Low-weight / low-fat guard (`isLowWeightOrLowFat`) | There's no need to push these numbers lower. Talking to a clinician or someone you trust can help. |
 | Any `"risk"` status + at least one `"optimal"` status | Some numbers sit in the usual range, while one or two are worth a chat with a clinician. Estimates are just a starting point. |
 | Any `"risk"` status (no `"optimal"` statuses) | A few recorded numbers sit outside the usual range and may be worth a clinician chat. Context always comes first. |
@@ -240,7 +240,7 @@ All prior open questions (RHR `60–100 bpm` and protein kidney caveat) are reso
 |---|---|
 | Symptom banner (urgent) | `Chest pain, severe breathlessness, or fainting? Call your local emergency number.` |
 | Symptom banner (non-urgent) | `New breathlessness, palpitations, or unexplained weight loss? Skip the calculator and talk to a clinician.` |
-| Under-18 notice (`ageGateTitle` / `ageGateBody`) | `Made for adults 18+` — `These adult formulas don't apply under age 18 — growing bodies follow different growth curves and ranges. If you're checking for someone under 18, a pediatrician or family clinician is the best guide.` |
+| Under-18 notice (`ageGateTitle` / `ageGateBody`) | `Made for adults 18+` — `These adult formulas don't apply under age 18 — growing bodies follow different growth curves and ranges. If you're checking for someone under 18, a paediatrician or family clinician is the best guide.` |
 | Pregnancy / breastfeeding | `Body composition, BMI, waist, calorie, heart rate target, and fluid formulas are not calibrated for pregnancy or postpartum changes.` |
 | Beta-blockers / rate-limiting CCBs | `Heart rate zones and resting HR numbers can be blunted — perceived exertion (how hard it feels) is a better guide.` |
 | Older adults (70+) | `A BMI below ~22 may deserve a closer look, and muscle-preserving protein/strength matter more.` |
@@ -266,6 +266,6 @@ All prior open questions (RHR `60–100 bpm` and protein kidney caveat) are reso
 - **Actionable Tips (`useTips.ts`):**
   - `weight-management` (hidden when `isLowWeightOrLowFat`): `Gentle movement & nourishment` — `Small, sustainable habits — like adding a daily walk and balanced meals — support steady energy without harsh restriction.`
   - `hydration`: `Daily hydration` — `Your weight-based guide is about {L} L a day — not a strict target. Plain thirst helps guide you, and if you've been told to limit fluids, follow your clinician's advice.`
-  - `general-wellness`: `Steady movement` — `Regular physical activity of 150+ minutes per week supports overall health and well-being.`
+  - `general-wellness` (hidden when `isLowWeightOrLowFat`): `Steady movement` — `Regular physical activity of 150+ minutes per week supports overall health and well-being. Start gently if you're new to exercise, and check with a clinician first if you have a heart condition or symptoms.`
 - **Resting HR `> 100` (`fitness.ts`):** `Elevated resting rate (> 100 bpm at true rest — recheck at rest; caffeine, fever, stress, thyroid, anaemia, or meds can raise it. If it stays high or you feel unwell, talk to a clinician)`
 - **Playground minimums (`whatIfPlayground.ts`):** Weight slider bounded to `±10%` of recorded weight with a hard floor of `40 kg` (`min 45 cm` for waist), and hidden entirely for under-18 or low-weight/low-fat users.

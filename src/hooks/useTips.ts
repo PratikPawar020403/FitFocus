@@ -42,9 +42,9 @@ export const getTipsForMetrics = (
       id: "general-wellness",
       title: "Steady movement",
       content:
-        "Regular physical activity of 150+ minutes per week supports overall health and well-being.",
+        "Regular physical activity of 150+ minutes per week supports overall health and well-being. Start gently if you're new to exercise, and check with a clinician first if you have a heart condition or symptoms.",
       type: "optimal",
-      condition: () => true,
+      condition: () => !lowWeightOrFat,
     },
   ];
 

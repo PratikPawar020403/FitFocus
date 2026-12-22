@@ -1174,4 +1174,38 @@ describe("FitFocus Formula Verification", () => {
     expect(isUnder18Age(17)).toBe(true);
     expect(isUnder18Age(18)).toBe(false);
   });
+
+  it("Final clinical guardrails: low-weight tips, playground hide rules, weight floor, BP Stage 1", () => {
+    // Low-weight users do NOT get weight-loss or 150-min exercise nudge tips
+    const lowTips = getTipsForMetrics({ bmi: 17.4 }, { age: 28, gender: "female" });
+    expect(lowTips.some((t) => t.id === "weight-management")).toBe(false);
+    expect(lowTips.some((t) => t.id === "general-wellness")).toBe(false);
+
+    // Playground weight/waist sliders hidden for under-18 and low-weight users
+    const minorAvail = getPlaygroundSliderAvailability(
+      { bmi: 22.0 },
+      { age: 16, weight: 60, height: 165 }
+    );
+    expect(minorAvail.showWeight).toBe(false);
+    expect(minorAvail.showWaist).toBe(false);
+
+    const lowAvail = getPlaygroundSliderAvailability(
+      { bmi: 17.4 },
+      { age: 28, weight: 48, height: 166, waistWho: 64 }
+    );
+    expect(lowAvail.showWeight).toBe(false);
+    expect(lowAvail.showWaist).toBe(false);
+
+    // Weight slider hard floor is 40 kg
+    const lightAdultAvail = getPlaygroundSliderAvailability(
+      { bmi: 19.5 },
+      { age: 30, weight: 41, height: 145 }
+    );
+    expect(lightAdultAvail.weightRange?.min).toBeGreaterThanOrEqual(40);
+
+    // BP Stage 1 wording includes repeat-readings guidance
+    const stage1 = evaluateBloodPressure(135, 84);
+    expect(stage1.status).toBe("warning");
+    expect(stage1.guidance).toContain("Repeat readings on different days help confirm this.");
+  });
 });
