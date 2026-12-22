@@ -33,6 +33,11 @@ const SleepEfficiencyResults: React.FC<SleepEfficiencyResultsProps> = ({
   isSaved = false,
   resultHeadingRef,
 }) => {
+  const storedAge = storage.getProfile().age;
+  const [customAge, setCustomAge] = useState<number>(storedAge ?? 30);
+  const [editingAge, setEditingAge] = useState(false);
+  const [hasCustomAge, setHasCustomAge] = useState(Boolean(storedAge));
+
   if (efficiency === null) {
     return (
       <NeoNatureCard categoryId="lifestyle">
@@ -66,10 +71,6 @@ const SleepEfficiencyResults: React.FC<SleepEfficiencyResultsProps> = ({
   }
 
   const timeAwake = Math.max(0, timeInBed - timeSleeping);
-  const storedAge = storage.getProfile().age;
-  const [customAge, setCustomAge] = useState<number>(storedAge ?? 30);
-  const [editingAge, setEditingAge] = useState(false);
-  const [hasCustomAge, setHasCustomAge] = useState(Boolean(storedAge));
   const totalSleep = getTotalSleepAssessment(timeSleeping, customAge);
   const resolvedStatus = (
     status === "optimal" || status === "warning" || status === "risk"
