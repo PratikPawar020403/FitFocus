@@ -66,6 +66,8 @@ import {
   PIP_METABOLIC_LINES,
 } from "@/utils/calculators/pipCopy";
 import { isUnder18Age } from "@/utils/calculators/safetyGuards";
+import { getWHtRStatus } from "@/utils/calculators/waistRatios/whtr";
+import { getSleepEfficiencyStatus } from "@/utils/calculators/sleep";
 import {
   buildDashboardMetricItems,
   filterDashboardMetricItems,
@@ -1142,5 +1144,34 @@ describe("FitFocus Formula Verification", () => {
     expect(getRHRStatus(60)).toBe("optimal");
     expect(getRHRStatus(100)).toBe("optimal");
     expect(getRHRStatus(101)).toBe("risk");
+
+    // WHtR, WHR, BP, Steps, Sleep, and Age boundary tests
+    expect(getWHtRStatus(0.4)).toBe("optimal");
+    expect(getWHtRStatus(0.5)).toBe("warning");
+    expect(getWHtRStatus(0.6)).toBe("risk");
+
+    expect(getWHRStatus(0.9, "male")).toBe("optimal");
+    expect(getWHRStatus(0.901, "male")).toBe("warning");
+    expect(getWHRStatus(0.85, "female")).toBe("optimal");
+    expect(getWHRStatus(0.851, "female")).toBe("warning");
+
+    expect(evaluateBloodPressure(179, 119).isCrisis).toBe(false);
+    expect(evaluateBloodPressure(180, 119).isCrisis).toBe(true);
+    expect(evaluateBloodPressure(179, 120).isCrisis).toBe(true);
+    expect(evaluateBloodPressure(180, 120).isCrisis).toBe(true);
+    expect(evaluateBloodPressure(180, 120, true).guidance).toContain("A reading of 180/120 or higher is very high.");
+    expect(evaluateBloodPressure(90, 60).status).toBe("optimal");
+    expect(evaluateBloodPressure(89, 59).status).toBe("neutral");
+
+    expect(getStepsStatus(5999, 60)).toBe("warning");
+    expect(getStepsStatus(6000, 60)).toBe("optimal");
+    expect(getStepsStatus(7999, 59)).toBe("warning");
+    expect(getStepsStatus(8000, 59)).toBe("optimal");
+
+    expect(getSleepEfficiencyStatus(84.9)).toBe("warning");
+    expect(getSleepEfficiencyStatus(85)).toBe("optimal");
+
+    expect(isUnder18Age(17)).toBe(true);
+    expect(isUnder18Age(18)).toBe(false);
   });
 });

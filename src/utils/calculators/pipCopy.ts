@@ -38,7 +38,7 @@ export const PIP_HERO_LINES = {
   bmiPeekWaistUsual:
     "Your waist sits in the usual range even though BMI is a little higher. Muscle or frame size can nudge BMI up.",
   bmiLowWaistUsual:
-    "Your BMI is below the usual range, which isn't something to chase lower. If this is unexpected, a clinician can help.",
+    "Your BMI is below the usual range, which isn't something to chase lower. Talking to a clinician or someone you trust can help.",
   steadyAndPeek:
     "Most of your numbers look steady, with one or two worth getting curious about. Everyday habits matter most.",
   allUsual:

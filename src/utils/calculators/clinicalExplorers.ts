@@ -31,8 +31,8 @@ export function evaluateBloodPressure(
       isCrisis: true,
       emergency: hasSymptoms,
       guidance: hasSymptoms
-        ? "Crisis means above 180 or above 120 (exactly 180/120 is shown cautiously). With chest pain, shortness of breath, back pain, numbness, weakness, vision changes, or trouble speaking, call your local emergency number right away."
-        : "Crisis means above 180 or above 120 (exactly 180/120 is shown cautiously). Rest quietly for 5 minutes and recheck. If still this high without symptoms, call a clinician promptly.",
+        ? "A reading of 180/120 or higher is very high. With chest pain, shortness of breath, back pain, numbness, weakness, vision changes, or trouble speaking, call your local emergency number right away."
+        : "A reading of 180/120 or higher is very high. Rest quietly for 5 minutes and recheck. If still this high without symptoms, call a clinician promptly.",
     };
   }
 

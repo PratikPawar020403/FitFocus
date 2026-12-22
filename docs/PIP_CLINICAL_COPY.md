@@ -1,7 +1,7 @@
 # FitFocus Clinical Copy Review Packet
 
 > ## One-Page Summary for the Clinician
-> - **Scope:** User-visible guidance strings across Pip notes, metric explainers (20 metrics), chart captions, What-If Playground, Paste Numbers dialog, Export text/PNG, Celebration banner, and Simple/Detail toggle (`12` documented sections below; `~95` curated lines including safety copy).
+> - **Scope:** User-visible guidance strings across Pip notes, metric explainers (20 metrics), chart captions, What-If Playground, Paste Numbers dialog, Export text/PNG, Celebration banner, Simple/Detail toggle, and Safety copy (`13` documented sections below).
 > - **Flagged items updated per review:**
 >   1. **Resting heart rate (`rhr`):** Usual range updated to **`60–100 bpm`**. `81–100` reads *"Upper end of usual (60–100 bpm)"*. `< 60` reads *"Under 60 bpm (common in fit people; check in if dizzy or faint)"*.
 >   2. **Protein (`protein`):** Restored kidney caveat: *"If you have kidney disease, check protein targets with your clinician first."* Imperial `~0.36 g/lb` retained.
@@ -15,7 +15,7 @@
 > - **Status thresholds used (single source of truth in `src/utils/calculators/clinicalConfig.ts`):**
 >   - `BMI`: `18.5–24.9` standard (`< 25`); `18.5–22.9` adjusted (`< 23`, `asian-middle-eastern-black`).
 >   - `WHtR`: `< 0.5` usual (with `< 0.4` noted as worth checking if expected), `0.5–0.59` worth a peek, `≥ 0.6` clinician chat.
->   - `WHR`: `< 0.90` (male) / `< 0.85` (female) usual (WHO).
+>   - `WHR`: `≤ 0.90` (male) / `≤ 0.85` (female) usual (WHO 2008).
 >   - `Resting HR`: `60–100 bpm` usual (`81–100` noted as upper end of usual; `< 60` common in fit people, check in if dizzy/faint).
 >   - `Blood pressure`: AHA/ACC categories (normal `< 120/80`, elevated `120–129/<80`, stage 1 `130–139/80–89`, stage 2 `≥ 140/90`); crisis `≥ 180/120`; `< 90/60` neutral `"lower than usual"` note.
 >   - `Steps`: `≥ 6,000` (`60+`) / `≥ 8,000` (`< 60`).
@@ -41,7 +41,7 @@ All lines are selected dynamically in `src/utils/calculators/pipCopy.ts` from ex
 | Any `"risk"` status + at least one `"optimal"` status | Some numbers sit in the usual range, while one or two are worth a chat with a clinician. Estimates are just a starting point. |
 | Any `"risk"` status (no `"optimal"` statuses) | A few recorded numbers sit outside the usual range and may be worth a clinician chat. Context always comes first. |
 | BMI `"optimal"` & WHtR not `"optimal"` | Your weight sits in the usual range for your height, while your waist is worth a peek. Checking both gives a fuller picture. |
-| BMI `< 18.5` & WHtR `"optimal"` (`bmiLowWaistUsual`) | Your BMI is below the usual range, which isn't something to chase lower. If this is unexpected, a clinician can help. |
+| BMI `< 18.5` & WHtR `"optimal"` (`bmiLowWaistUsual`) | Your BMI is below the usual range, which isn't something to chase lower. Talking to a clinician or someone you trust can help. |
 | BMI `≥` upper cutoff & WHtR `"optimal"` (`bmiPeekWaistUsual`) | Your waist sits in the usual range even though BMI is a little higher. Muscle or frame size can nudge BMI up. |
 | Any `"warning"` status (no `"risk"`) | Most of your numbers look steady, with one or two worth getting curious about. Everyday habits matter most. |
 | All banded metrics `"optimal"` | Your recorded numbers sit right in their usual ranges. Keep doing what feels sustainable — these are guides, not grades. |
@@ -137,7 +137,7 @@ All 20 Dashboard `MetricCard`s read their expanded explainer copy from `getMetri
 | `bmi` | `18.5–24.9` (standard) / `18.5–22.9` (adjusted by background) | A quick weight-to-height ratio — it can't tell muscle from fat on its own. | Resolved: `18.5–24.9` / `18.5–22.9` boundaries. |
 | `body-fat` | Age & sex band (`±4%` estimate band) | Tape estimates often carry about ±4% wiggle room compared with lab scans — and the margin can be larger for very lean or higher-BMI people. | Resolved. |
 | `rfm` | Age & sex band (`±4%` estimate band) | Uses just height and waist — handy to compare alongside the Navy estimate. | — |
-| `whr` | `< 0.90` (men) / `< 0.85` (women) — WHO sex-specific reference | Looks at body shape balance rather than total weight. | Resolved: matches `<` in code. |
+| `whr` | `≤ 0.90` (men) / `≤ 0.85` (women) — WHO (2008) sex-specific reference | Looks at body shape balance rather than total weight. | Resolved: matches `≤` in code. |
 | `whtr` | Under `0.5` (below `0.4` may be worth checking if expected) | Think of the string test: a common guide is a waist under half your height. | Resolved. |
 | `absi` | Informational only (requires age- and sex-specific z-scores) | Tracked for curiosity only — no single cutoff applies without population norms. | — |
 | `bri` | Informational only (cutoffs vary across populations) | Another way to picture waist-to-height proportion — informational only. | — |
@@ -238,16 +238,16 @@ All prior open questions (RHR `60–100 bpm` and protein kidney caveat) are now 
 
 | Element | Verbatim Copy |
 |---|---|
-| Symptom banner (urgent) | `Chest pain or fainting? Call your local emergency number.` |
+| Symptom banner (urgent) | `Chest pain, severe breathlessness, or fainting? Call your local emergency number.` |
 | Symptom banner (non-urgent) | `New breathlessness, palpitations, or unexplained weight loss? Skip the calculator and talk to a clinician.` |
 | Under-18 notice (`ageGateTitle` / `ageGateBody`) | `Made for adults 18+` — `These adult formulas don't apply under age 18 — growing bodies follow different growth curves and ranges. If you're checking for someone under 18, a pediatrician or family clinician is the best guide.` |
-| Pregnancy / breastfeeding | `Body composition, BMI, waist, and calorie formulas are not calibrated for pregnancy or postpartum changes.` |
+| Pregnancy / breastfeeding | `Body composition, BMI, waist, calorie, heart rate target, and fluid formulas are not calibrated for pregnancy or postpartum changes.` |
 | Beta-blockers / rate-limiting CCBs | `Heart rate zones and resting HR numbers can be blunted — perceived exertion (how hard it feels) is a better guide.` |
-| Older adults (65–70+) | `A BMI below ~22 may deserve attention rather than a gold star, and muscle-preserving protein/strength matter more.` |
+| Older adults (70+) | `A BMI below ~22 may deserve a closer look, and muscle-preserving protein/strength matter more.` |
 | Athletes & heavy strength training | `Higher muscle mass can push BMI up while resting heart rate and body fat sit low — look at waist ratios alongside BMI.` |
 | Heart failure, kidney disease, or oedema | `Fluid retention shifts weight and circumference; always follow your clinician's fluid and weight targets.` |
 | Low-weight support note | `There's no need to push these numbers lower. Every body has a different baseline, and if food, weight, or exercise feels heavy right now, talking to a clinician or someone you trust can help.` |
-| BP crisis (`≥ 180 / ≥ 120`, with symptoms) | `Crisis means above 180 or above 120 (exactly 180/120 is shown cautiously). With chest pain, shortness of breath, back pain, numbness, weakness, vision changes, or trouble speaking, call your local emergency number right away.` |
-| BP crisis (`≥ 180 / ≥ 120`, no symptoms) | `Crisis means above 180 or above 120 (exactly 180/120 is shown cautiously). Rest quietly for 5 minutes and recheck. If still this high without symptoms, call a clinician promptly.` |
+| BP crisis (`≥ 180 / ≥ 120` OR rule, with symptoms) | `A reading of 180/120 or higher is very high. With chest pain, shortness of breath, back pain, numbness, weakness, vision changes, or trouble speaking, call your local emergency number right away.` |
+| BP crisis (`≥ 180 / ≥ 120` OR rule, no symptoms) | `A reading of 180/120 or higher is very high. Rest quietly for 5 minutes and recheck. If still this high without symptoms, call a clinician promptly.` |
 | BP lower than usual (`< 90 / < 60`) | `Your reading is lower than usual. Some people sit here naturally, but if you feel faint, dizzy, or lightheaded, talk to a clinician.` |
 | Human disclaimer | `FitFocus shares general wellness estimates for curiosity — not medical advice or a diagnosis. Check in with a clinician for personal health decisions.` |
